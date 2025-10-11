@@ -1,44 +1,113 @@
-/* eslint-disable jsx-a11y/accessible-emoji */
-import React, { useRef, useState } from 'react';
-import {
-  SafeAreaView,
-  StyleSheet,
-  ScrollView,
-  View,
-  Text,
-  StatusBar,
-  TouchableOpacity,
-  Linking,
-} from 'react-native';
-import Svg, { G, Path } from 'react-native-svg';
-import { ApolloProvider, useQuery } from '@apollo/client';
+import React, { useState } from 'react';
+import { SafeAreaView, StyleSheet, StatusBar, ActivityIndicator, View, Text } from 'react-native';
+import { ApolloProvider } from '@apollo/client';
 import { apolloClient } from '../lib/apollo-client';
-import { GET_BOOKS } from '../lib/queries';
+import { AuthProvider, useAuth } from '../lib/auth-context';
+import { LoginScreen } from '../screens/LoginScreen';
+import { HomeScreen } from '../screens/HomeScreen';
+import { ExerciseDetailScreen } from '../screens/ExerciseDetailScreen';
+import { ExerciseSessionScreen } from '../screens/ExerciseSessionScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 
-// Books component that uses Apollo Client
-const BooksComponent = () => {
-  const { loading, error, data } = useQuery(GET_BOOKS);
+// Screen types for navigation
+type Screen =
+  | { type: 'home' }
+  | { type: 'exercise-detail'; exerciseId: string }
+  | { type: 'exercise-session'; exerciseId: string }
+  | { type: 'profile' }
+  | { type: 'sessions' };
 
-  if (loading) return <Text style={styles.sectionDescription}>Loading books...</Text>;
-  if (error) return <Text style={styles.sectionDescription}>Error: {error.message}</Text>;
+// Main app content with navigation
+const AppContent: React.FC = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [currentScreen, setCurrentScreen] = useState<Screen>({ type: 'home' });
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#143055" />
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginScreen />;
+  }
+
+  // Navigation handlers
+  const navigateToHome = () => setCurrentScreen({ type: 'home' });
+  const navigateToExercise = (exerciseId: string) =>
+    setCurrentScreen({ type: 'exercise-detail', exerciseId });
+  const navigateToSession = (exerciseId: string) =>
+    setCurrentScreen({ type: 'exercise-session', exerciseId });
+  const navigateToProfile = () => setCurrentScreen({ type: 'profile' });
+  const navigateToSessions = () => setCurrentScreen({ type: 'sessions' });
+
+  // Render current screen
+  const renderScreen = () => {
+    switch (currentScreen.type) {
+      case 'home':
+        return (
+          <HomeScreen
+            onNavigateToExercise={navigateToExercise}
+            onNavigateToSessions={navigateToSessions}
+            onNavigateToProfile={navigateToProfile}
+          />
+        );
+      case 'exercise-detail':
+        return (
+          <ExerciseDetailScreen
+            exerciseId={currentScreen.exerciseId}
+            onStartExercise={() => navigateToSession(currentScreen.exerciseId)}
+            onBack={navigateToHome}
+          />
+        );
+      case 'exercise-session':
+        return (
+          <ExerciseSessionScreen
+            exerciseId={currentScreen.exerciseId}
+            onComplete={() => navigateToHome()}
+            onCancel={navigateToHome}
+          />
+        );
+      case 'profile':
+        return <ProfileScreen onBack={navigateToHome} />;
+      case 'sessions':
+        return (
+          <View style={styles.placeholderScreen}>
+            <Text style={styles.placeholderText}>Sessions List</Text>
+            <Text style={styles.placeholderSubtext}>(Coming soon)</Text>
+          </View>
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
-    <View style={styles.sectionContainer}>
-      <Text style={styles.sectionTitle}>📚 Books from GraphQL</Text>
-      {data?.books?.map((book: any, index: number) => (
-        <View key={index} style={styles.bookItem}>
-          <Text style={styles.bookTitle}>{book.title}</Text>
-          <Text style={styles.bookAuthor}>by {book.author}</Text>
-        </View>
-      ))}
-    </View>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      {renderScreen()}
+    </SafeAreaView>
   );
 };
 
+// Main App export with providers
 export const App = () => {
-  const [whatsNextYCoord, setWhatsNextYCoord] = useState<number>(0);
-  const scrollViewRef = useRef<null | ScrollView>(null);
+  return (
+    <ApolloProvider client={apolloClient}>
+      <AuthProvider apolloClient={apolloClient}>
+        <AppContent />
+      </AuthProvider>
+    </ApolloProvider>
+  );
+};
 
+export default App;
+
+// Old code preserved for reference (can be deleted later)
+const OldApp = () => {
   return (
     <ApolloProvider client={apolloClient}>
       <StatusBar barStyle="dark-content" />
@@ -100,10 +169,11 @@ export const App = () => {
               </TouchableOpacity>
             </View>
           </View>
-          
+
           {/* Add Books Component */}
-          <BooksComponent />
-          
+          {/* <BooksComponent /> */}
+          <UserInfo />
+
           <View style={styles.section}>
             <View style={[styles.shadowBox]}>
               <Text style={[styles.marginBottomMd, styles.textLg]}>
@@ -776,7 +846,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     justifyContent: 'center',
   },
-  
+
   // Book styles
   bookItem: {
     backgroundColor: '#f8f9fa',
@@ -797,6 +867,36 @@ const styles = StyleSheet.create({
     color: '#666',
     fontStyle: 'italic',
   },
+  // New app styles
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
+  },
+  placeholderScreen: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  placeholderText: {
+    fontSize: 24,
+    fontWeight: '600',
+    color: '#143055',
+    marginBottom: 8,
+  },
+  placeholderSubtext: {
+    fontSize: 16,
+    color: '#666',
+  },
 });
-
-export default App;
