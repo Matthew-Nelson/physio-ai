@@ -66,6 +66,6 @@
     }
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "@as-integrations/express4": "^1.1.2"
   }
 }

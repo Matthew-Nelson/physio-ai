@@ -11,13 +11,36 @@ import {
   Linking,
 } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
+import { ApolloProvider, useQuery } from '@apollo/client';
+import { apolloClient } from '../lib/apollo-client';
+import { GET_BOOKS } from '../lib/queries';
+
+// Books component that uses Apollo Client
+const BooksComponent = () => {
+  const { loading, error, data } = useQuery(GET_BOOKS);
+
+  if (loading) return <Text style={styles.sectionDescription}>Loading books...</Text>;
+  if (error) return <Text style={styles.sectionDescription}>Error: {error.message}</Text>;
+
+  return (
+    <View style={styles.sectionContainer}>
+      <Text style={styles.sectionTitle}>📚 Books from GraphQL</Text>
+      {data?.books?.map((book: any, index: number) => (
+        <View key={index} style={styles.bookItem}>
+          <Text style={styles.bookTitle}>{book.title}</Text>
+          <Text style={styles.bookAuthor}>by {book.author}</Text>
+        </View>
+      ))}
+    </View>
+  );
+};
 
 export const App = () => {
   const [whatsNextYCoord, setWhatsNextYCoord] = useState<number>(0);
   const scrollViewRef = useRef<null | ScrollView>(null);
 
   return (
-    <>
+    <ApolloProvider client={apolloClient}>
       <StatusBar barStyle="dark-content" />
       <SafeAreaView
         style={{
@@ -77,6 +100,10 @@ export const App = () => {
               </TouchableOpacity>
             </View>
           </View>
+          
+          {/* Add Books Component */}
+          <BooksComponent />
+          
           <View style={styles.section}>
             <View style={[styles.shadowBox]}>
               <Text style={[styles.marginBottomMd, styles.textLg]}>
@@ -599,10 +626,23 @@ export const App = () => {
           </View>
         </ScrollView>
       </SafeAreaView>
-    </>
+    </ApolloProvider>
   );
 };
 const styles = StyleSheet.create({
+  sectionDescription: {
+    marginTop: 8,
+    fontSize: 18,
+    fontWeight: '400',
+  },
+  sectionContainer: {
+    marginVertical: 32,
+    alignItems: 'center',
+  },
+  sectionTitle: {
+    fontSize: 24,
+    fontWeight: '600',
+  },
   scrollView: {
     backgroundColor: '#ffffff',
   },
@@ -735,6 +775,27 @@ const styles = StyleSheet.create({
   love: {
     marginTop: 12,
     justifyContent: 'center',
+  },
+  
+  // Book styles
+  bookItem: {
+    backgroundColor: '#f8f9fa',
+    padding: 16,
+    marginVertical: 8,
+    borderRadius: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: '#007AFF',
+  },
+  bookTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  bookAuthor: {
+    fontSize: 14,
+    color: '#666',
+    fontStyle: 'italic',
   },
 });
 
