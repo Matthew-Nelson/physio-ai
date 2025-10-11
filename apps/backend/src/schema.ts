@@ -57,9 +57,16 @@ export const typeDefs = `#graphql
   }
 
   type Mutation {
+    login(email: String!, password: String!): AuthPayload
+    register(input: CreateUserInput!): AuthPayload
     logSession(input: LogSessionInput!): ExerciseSession
     createUser(input: CreateUserInput!): User
     updateUser(input: UpdateUserInput!): User
+  }
+
+  type AuthPayload {
+    token: String!
+    user: User!
   }
 
   input LogSessionInput {
@@ -208,24 +215,102 @@ interface UpdateUserArgs {
   };
 }
 
+// Import auth service
+import { AuthService, AuthContext } from './auth';
+
 // Resolvers define how to fetch the types defined in your schema
 export const resolvers = {
   Query: {
-    me: () => users[0], // For MVP, return first user
+    me: (_parent: unknown, _args: unknown, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+      return {
+        id: context.user.id,
+        email: context.user.email,
+        role: context.user.role,
+        name: context.user.name,
+        createdAt: new Date().toISOString(), // Mock for now
+      };
+    },
     exercises: () => exercises,
-    sessions: (_parent: unknown, { userId }: SessionArgs) => {
-      if (userId) {
+    sessions: (_parent: unknown, { userId }: SessionArgs, context: AuthContext) => {
+      // For MVP, allow therapists to see all sessions, patients only their own
+      if (context.user?.role === 'THERAPIST') {
+        if (userId) {
+          return sessions.filter(session => session.userId === userId);
+        }
+        return sessions;
+      } else if (context.user?.role === 'PATIENT') {
+        const userId = context.user.id;
         return sessions.filter(session => session.userId === userId);
       }
-      return sessions;
+      throw new Error('Authentication required');
     },
-    session: (_parent: unknown, { id }: SessionByIdArgs) => sessions.find(session => session.id === id),
+    session: (_parent: unknown, { id }: SessionByIdArgs, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+      const session = sessions.find(session => session.id === id);
+      if (!session) {
+        throw new Error('Session not found');
+      }
+      // Patients can only see their own sessions, therapists can see all
+      if (context.user.role === 'PATIENT' && session.userId !== context.user.id) {
+        throw new Error('Access denied');
+      }
+      return session;
+    },
   },
   Mutation: {
-    logSession: (_parent: unknown, { input }: LogSessionArgs) => {
+    login: async (_parent: unknown, { email, password }: { email: string; password: string }) => {
+      const user = await AuthService.authenticate(email, password);
+      if (!user) {
+        throw new Error('Invalid credentials');
+      }
+
+      const token = AuthService.generateToken(user);
+      return {
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          name: user.name,
+          createdAt: user.createdAt,
+        },
+      };
+    },
+    register: async (_parent: unknown, { input }: CreateUserArgs) => {
+      try {
+        const user = await AuthService.register(input.email, 'password', input.name, input.role);
+        if (!user) {
+          throw new Error('Registration failed');
+        }
+
+        const token = AuthService.generateToken(user);
+        return {
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            name: user.name,
+            createdAt: user.createdAt,
+          },
+        };
+      } catch (error) {
+        throw new Error(error instanceof Error ? error.message : 'Registration failed');
+      }
+    },
+    logSession: (_parent: unknown, { input }: LogSessionArgs, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
       const newSession = {
         id: String(sessions.length + 1),
-        userId: '2', // For MVP, default to patient user
+        userId: context.user.id,
         performedAt: new Date().toISOString(),
         duration: input.duration || 0,
         ...input,
@@ -243,7 +328,16 @@ export const resolvers = {
       users.push(newUser);
       return newUser;
     },
-    updateUser: (_parent: unknown, { input }: UpdateUserArgs) => {
+    updateUser: (_parent: unknown, { input }: UpdateUserArgs, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // Users can only update themselves
+      if (context.user.id !== input.id && context.user.role !== 'THERAPIST') {
+        throw new Error('Access denied');
+      }
+
       const userIndex = users.findIndex(user => user.id === input.id);
       if (userIndex === -1) {
         throw new Error('User not found');

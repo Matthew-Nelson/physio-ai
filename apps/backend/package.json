@@ -66,6 +66,14 @@
     }
   },
   "dependencies": {
-    "@as-integrations/express4": "^1.1.2"
+    "@as-integrations/express4": "^1.1.2",
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17"
   }
 }

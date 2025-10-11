@@ -131,11 +131,11 @@ input LogSessionInput {
 **Goal**: Get basic infrastructure running
 
 #### Week 1 Tasks
-- [ ] Set up GraphQL backend with basic schema
-- [ ] Create simple authentication system
+- [x] Set up GraphQL backend with basic schema
+- [x] Create simple authentication system
+- [ ] Create basic React Native app structure
 - [ ] Set up database (PostgreSQL)
 - [ ] Deploy backend to cloud platform
-- [ ] Create basic React Native app structure
 
 #### Week 2 Tasks
 - [ ] Integrate MediaPipe pose detection

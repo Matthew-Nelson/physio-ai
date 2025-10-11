@@ -4,7 +4,12 @@ import { expressMiddleware } from '@as-integrations/express4';
 import express from 'express';
 import http from 'http';
 import { typeDefs, resolvers } from './schema';
+import { createAuthMiddleware, createGraphQLContext } from './auth';
 import cors from 'cors';
+import dotenv from 'dotenv';
+
+// Load environment variables
+dotenv.config();
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -32,7 +37,10 @@ async function startServer() {
       ]
     }),
     express.json(),
-    expressMiddleware(server),
+    createAuthMiddleware(), // Add authentication middleware
+    expressMiddleware(server, {
+      context: createGraphQLContext, // Add GraphQL context with auth
+    }),
   );
 
   await new Promise<void>((resolve) => httpServer.listen({ port: 4000 }, resolve));
