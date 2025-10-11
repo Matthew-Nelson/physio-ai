@@ -24,6 +24,22 @@ const books = [
     title: 'City of Glass',
     author: 'Paul Auster',
   },
+  {
+    title: 'The Great Gatsby',
+    author: 'F. Scott Fitzgerald',
+  },
+  {
+    title: 'The Catcher in the Rye',
+    author: 'J.D. Salinger',
+  },
+  {
+    title: 'To Kill a Mockingbird',
+    author: 'Harper Lee',
+  },
+  {
+    title: '1984',
+    author: 'George Orwell',
+  },
 ];
 
 // Resolvers define how to fetch the types defined in your schema.
