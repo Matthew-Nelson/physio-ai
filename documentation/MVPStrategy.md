@@ -133,9 +133,9 @@ input LogSessionInput {
 #### Week 1 Tasks
 - [x] Set up GraphQL backend with basic schema
 - [x] Create simple authentication system
-- [ ] Create basic React Native app structure
-- [ ] Set up database (PostgreSQL)
-- [ ] Deploy backend to cloud platform
+- [x] Create basic React Native app structure
+- [x] Set up database (PostgreSQL)
+- [x] Deploy backend to cloud platform
 
 #### Week 2 Tasks
 - [ ] Integrate MediaPipe pose detection
