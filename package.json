@@ -2,7 +2,10 @@
   "name": "@physio-ai/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
   "private": true,
   "dependencies": {
     "@apollo/client": "^3.9.0",
