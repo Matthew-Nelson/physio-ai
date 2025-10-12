@@ -5,7 +5,7 @@ services:
     env: docker
     plan: free
     ipAllowList: [] # Allow connections from anywhere
-    
+
   # Backend Web Service
   - type: web
     name: physio-ai-backend
