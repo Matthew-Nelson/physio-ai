@@ -35,15 +35,38 @@ async function startServer() {
   app.use(
     '/graphql',
     cors<cors.CorsRequest>({
-      origin: [
-        'https://www.your-app.example',
-        'https://studio.apollographql.com',
-        'http://localhost:3000',
-        'http://localhost:3001',
-        'http://localhost:19006',
-        'exp://192.168.1.81:19000',
-        'http://192.168.1.81:19000'
-      ]
+      origin: (origin, callback) => {
+        // Allow requests with no origin (like mobile apps or Postman)
+        if (!origin) return callback(null, true);
+
+        // List of allowed origins
+        const allowedOrigins = [
+          'https://physio-ai-backend.onrender.com',
+          'https://studio.apollographql.com',
+          'http://localhost:3000',
+          'http://localhost:3001',
+          'http://localhost:19006',
+        ];
+
+        // Check if origin is in allowed list
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+
+        // Allow any expo:// URLs (for Expo development)
+        if (origin.startsWith('exp://')) {
+          return callback(null, true);
+        }
+
+        // Allow any http://192.168.*.* URLs (for local network testing)
+        if (/^http:\/\/192\.168\.\d+\.\d+(:\d+)?$/.test(origin)) {
+          return callback(null, true);
+        }
+
+        // Reject other origins
+        callback(new Error('Not allowed by CORS'));
+      },
+      credentials: true,
     }),
     express.json(),
     createAuthMiddleware(), // Add authentication middleware

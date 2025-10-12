@@ -161,12 +161,20 @@ https://physio-ai-backend.onrender.com
 This is your public API URL! 🎉
 
 ### 4.4: Test Your API
-Open in browser:
-```
-https://physio-ai-backend.onrender.com/graphql
-```
 
-You should see the Apollo GraphQL Playground!
+**Note:** Apollo Server 4+ doesn't include a built-in GraphQL Playground in production for security reasons.
+
+#### Option 1: Use Apollo Sandbox (Recommended)
+1. Go to https://studio.apollographql.com/sandbox/explorer
+2. Change the endpoint URL to: `https://physio-ai-backend.onrender.com/graphql`
+3. You can now run queries and mutations interactively!
+
+#### Option 2: Use curl
+```bash
+curl -X POST https://physio-ai-backend.onrender.com/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ exercises { id name description } }"}'
+```
 
 ### 4.5: Test Login Mutation
 In the playground, try:

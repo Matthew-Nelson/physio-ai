@@ -4,9 +4,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const AUTH_TOKEN_KEY = '@physio_ai:auth_token';
 
+// API URL configuration
+// For production: use your Render URL
+// For local development: use localhost
+const API_URL = __DEV__
+  ? 'http://localhost:4000/graphql'
+  : 'https://physio-ai-backend.onrender.com/graphql';
+
 // Create HTTP link to your GraphQL endpoint
 const httpLink = createHttpLink({
-  uri: 'http://localhost:4000/graphql',
+  uri: API_URL,
 });
 
 // Auth link to add JWT token to headers
