@@ -11,7 +11,7 @@ services:
     name: physio-ai-backend
     runtime: node
     plan: free
-    buildCommand: cd apps/backend && bash render-build.sh
+    buildCommand: bash apps/backend/render-build.sh
     startCommand: bash apps/backend/render-start.sh
     envVars:
       - key: NODE_ENV
