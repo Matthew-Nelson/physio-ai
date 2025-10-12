@@ -5,6 +5,7 @@ import express from 'express';
 import http from 'http';
 import { typeDefs, resolvers } from './schema';
 import { createAuthMiddleware, createGraphQLContext } from './auth';
+import { testConnection } from './database/db';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
@@ -21,6 +22,14 @@ const server = new ApolloServer({
 });
 
 async function startServer() {
+  // Test database connection first
+  console.log('Testing database connection...');
+  const dbConnected = await testConnection();
+  if (!dbConnected) {
+    console.error('Failed to connect to database. Please check your PostgreSQL setup.');
+    process.exit(1);
+  }
+
   await server.start();
 
   app.use(

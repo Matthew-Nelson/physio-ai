@@ -1,39 +1,18 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { UserRepository, User as DbUser } from './database/repositories';
 
-// Simple in-memory user storage for MVP
-// TODO: Replace with database in future iterations
+// JWT secret - in production, use environment variable
+const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
+
+// User type for auth (without password_hash)
 interface User {
   id: string;
   email: string;
-  password: string; // Hashed
   role: 'THERAPIST' | 'PATIENT';
   name: string;
   createdAt: string;
 }
-
-// Mock users with hashed passwords for MVP
-const users: User[] = [
-  {
-    id: '1',
-    email: 'therapist@example.com',
-    password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // "password"
-    role: 'THERAPIST',
-    name: 'Dr. Sarah Johnson',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    email: 'patient@example.com',
-    password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // "password"
-    role: 'PATIENT',
-    name: 'John Doe',
-    createdAt: new Date().toISOString(),
-  },
-];
-
-// JWT secret - in production, use environment variable
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
 
 export interface AuthContext {
   user?: {
@@ -49,17 +28,24 @@ export class AuthService {
    * Authenticate user with email and password
    */
   static async authenticate(email: string, password: string): Promise<User | null> {
-    const user = users.find(u => u.email === email);
-    if (!user) {
+    const dbUser = await UserRepository.findByEmail(email);
+    if (!dbUser) {
       return null;
     }
 
-    const isValidPassword = await bcrypt.compare(password, user.password);
+    const isValidPassword = await bcrypt.compare(password, dbUser.password_hash);
     if (!isValidPassword) {
       return null;
     }
 
-    return user;
+    // Return user without password hash
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      name: dbUser.name,
+      createdAt: dbUser.created_at.toISOString(),
+    };
   }
 
   /**
@@ -100,7 +86,7 @@ export class AuthService {
    */
   static async register(email: string, password: string, name: string, role: 'THERAPIST' | 'PATIENT'): Promise<User | null> {
     // Check if user already exists
-    const existingUser = users.find(u => u.email === email);
+    const existingUser = await UserRepository.findByEmail(email);
     if (existingUser) {
       throw new Error('User already exists');
     }
@@ -108,45 +94,71 @@ export class AuthService {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create new user
-    const newUser: User = {
-      id: String(users.length + 1),
-      email,
-      password: hashedPassword,
-      role,
-      name,
-      createdAt: new Date().toISOString(),
-    };
+    // Create new user in database
+    const dbUser = await UserRepository.create(email, hashedPassword, name, role);
 
-    users.push(newUser);
-    return newUser;
+    // Return user without password hash
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      name: dbUser.name,
+      createdAt: dbUser.created_at.toISOString(),
+    };
   }
 
   /**
    * Get user by ID
    */
-  static getUserById(id: string): User | null {
-    return users.find(u => u.id === id) || null;
+  static async getUserById(id: string): Promise<User | null> {
+    const dbUser = await UserRepository.findById(id);
+    if (!dbUser) {
+      return null;
+    }
+
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      name: dbUser.name,
+      createdAt: dbUser.created_at.toISOString(),
+    };
   }
 
   /**
    * Get user by email
    */
-  static getUserByEmail(email: string): User | null {
-    return users.find(u => u.email === email) || null;
+  static async getUserByEmail(email: string): Promise<User | null> {
+    const dbUser = await UserRepository.findByEmail(email);
+    if (!dbUser) {
+      return null;
+    }
+
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      name: dbUser.name,
+      createdAt: dbUser.created_at.toISOString(),
+    };
   }
 
   /**
    * Update user (for future use)
    */
-  static updateUser(id: string, updates: Partial<Omit<User, 'id' | 'createdAt'>>): User | null {
-    const userIndex = users.findIndex(u => u.id === id);
-    if (userIndex === -1) {
+  static async updateUser(id: string, updates: Partial<Pick<User, 'name' | 'email'>>): Promise<User | null> {
+    const dbUser = await UserRepository.update(id, updates);
+    if (!dbUser) {
       return null;
     }
 
-    users[userIndex] = { ...users[userIndex], ...updates };
-    return users[userIndex];
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      name: dbUser.name,
+      createdAt: dbUser.created_at.toISOString(),
+    };
   }
 }
 
