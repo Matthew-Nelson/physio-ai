@@ -6,12 +6,21 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import { useMutation } from '@apollo/client';
-import { LOG_SESSION } from '../lib/queries';
+import { useMutation, useQuery } from '@apollo/client';
+import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
+import { useAuth } from '../lib/auth-context';
+
+interface SessionData {
+  exerciseName: string;
+  repCount: number;
+  averageFormScore: number;
+  feedback: string[];
+  duration: number;
+}
 
 interface ExerciseSessionScreenProps {
   exerciseId: string;
-  onComplete: (sessionId: string) => void;
+  onComplete: (sessionData: SessionData) => void;
   onCancel: () => void;
 }
 
@@ -22,12 +31,30 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
 }) => {
   const [repCount, setRepCount] = useState(0);
   const [isActive, setIsActive] = useState(false);
-  const [logSession] = useMutation(LOG_SESSION);
+  const [startTime, setStartTime] = useState<number | null>(null);
+  const { user } = useAuth();
+
+  // Configure mutation to refetch sessions after logging
+  const [logSession] = useMutation(LOG_SESSION, {
+    refetchQueries: [
+      {
+        query: GET_SESSIONS,
+        variables: { userId: user?.id },
+      },
+    ],
+    awaitRefetchQueries: true,
+  });
+
+  // Fetch exercise data to get the name
+  const { data: exercisesData } = useQuery(GET_EXERCISES);
+  const exercise = exercisesData?.exercises?.find((ex: { id: string; name: string }) => ex.id === exerciseId);
+  const exerciseName = exercise?.name || 'Unknown Exercise';
 
   const handleStartStop = () => {
     setIsActive(!isActive);
     if (!isActive) {
-      // Start exercise
+      // Start exercise and track time
+      setStartTime(Date.now());
       Alert.alert('Exercise Started', 'Begin your exercise now!');
     }
   };
@@ -42,22 +69,40 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       return;
     }
 
+    // Calculate duration
+    const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 120;
+
+    // Placeholder data for MVP (will be replaced with real pose detection data)
+    const averageFormScore = 75 + Math.random() * 20; // Random score between 75-95
+    const feedback = [
+      'Good effort!',
+      'Keep your back straight',
+      'Try to go a bit deeper on the next set',
+    ];
+
     try {
       const { data } = await logSession({
         variables: {
           input: {
             exerciseId,
             repCount,
-            averageFormScore: 85, // Placeholder - will be calculated by pose detection
+            averageFormScore,
             jointMetrics: [], // Will be populated by pose detection
-            feedback: ['Good effort!'], // Placeholder feedback
-            duration: 120, // Placeholder - will track actual time
+            feedback,
+            duration,
           },
         },
       });
 
       if (data?.logSession) {
-        onComplete(data.logSession.id);
+        // Pass session data to summary screen
+        onComplete({
+          exerciseName,
+          repCount,
+          averageFormScore,
+          feedback,
+          duration,
+        });
       }
     } catch (error) {
       Alert.alert('Error', 'Failed to save session');

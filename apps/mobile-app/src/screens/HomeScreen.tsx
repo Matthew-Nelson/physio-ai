@@ -27,6 +27,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { data: sessionsData, loading: sessionsLoading } = useQuery(GET_SESSIONS, {
     variables: { userId: user?.id },
   });
+  console.log("sessionsData ::", sessionsData);
 
   const exercises = exercisesData?.exercises || [];
   const sessions = sessionsData?.sessions || [];
