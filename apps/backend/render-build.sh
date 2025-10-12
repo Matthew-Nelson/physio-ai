@@ -15,13 +15,13 @@ npx nx build backend --prod
 
 echo ""
 echo "Verifying build output..."
-if [ -f "dist/apps/backend/main.js" ]; then
-  echo "✅ Build successful! Found: dist/apps/backend/main.js"
-  ls -lh dist/apps/backend/main.js
+if [ -f "apps/backend/dist/main.js" ]; then
+  echo "✅ Build successful! Found: apps/backend/dist/main.js"
+  ls -lh apps/backend/dist/main.js
 else
-  echo "❌ Build failed! Cannot find dist/apps/backend/main.js"
-  echo "Directory structure:"
-  ls -la dist/ || echo "No dist directory found"
+  echo "❌ Build failed! Cannot find apps/backend/dist/main.js"
+  echo "Searching for build output..."
+  find . -name "main.js" -type f 2>/dev/null | head -10
   exit 1
 fi
 

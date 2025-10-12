@@ -6,21 +6,18 @@ echo "Starting Physio AI Backend..."
 echo "Current directory: $(pwd)"
 echo ""
 
-# Render should run this from the project root where dist/ was created
-if [ -f "dist/apps/backend/main.js" ]; then
-  echo "✅ Starting backend from: dist/apps/backend/main.js"
-  node dist/apps/backend/main.js
+# Webpack outputs to apps/backend/dist/main.js (not dist/apps/backend/)
+if [ -f "apps/backend/dist/main.js" ]; then
+  echo "✅ Starting backend from: apps/backend/dist/main.js"
+  node apps/backend/dist/main.js
 else
-  echo "❌ ERROR: Cannot find dist/apps/backend/main.js"
+  echo "❌ ERROR: Cannot find apps/backend/dist/main.js"
   echo ""
   echo "Current directory contents:"
-  ls -la
-  echo ""
-  echo "Looking for dist folder..."
-  find . -name "dist" -type d 2>/dev/null | head -5
+  ls -la apps/backend/ 2>/dev/null || echo "No apps/backend directory"
   echo ""
   echo "Looking for main.js..."
-  find . -name "main.js" 2>/dev/null | head -10
+  find . -name "main.js" -type f 2>/dev/null | head -10
   exit 1
 fi
 
