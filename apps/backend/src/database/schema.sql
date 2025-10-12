@@ -67,12 +67,19 @@ CREATE INDEX IF NOT EXISTS idx_sessions_exercise ON exercise_sessions(exercise_i
 CREATE INDEX IF NOT EXISTS idx_sessions_performed_at ON exercise_sessions(performed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_joint_metrics_session ON joint_metrics(session_id);
 
--- Insert sample data for development
+-- ============================================
+-- SAMPLE DATA FOR DEVELOPMENT/TESTING ONLY
+-- ============================================
+-- Note: Remove or comment out when deploying to production
+-- Password for all test users: "password"
+
+-- Sample users (therapist and patient for testing)
 INSERT INTO users (id, email, password_hash, name, role) VALUES
   ('550e8400-e29b-41d4-a716-446655440001', 'therapist@example.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Dr. Sarah Johnson', 'THERAPIST'),
   ('550e8400-e29b-41d4-a716-446655440002', 'patient@example.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'John Doe', 'PATIENT')
 ON CONFLICT (email) DO NOTHING;
 
+-- Sample exercise (squat)
 INSERT INTO exercises (id, name, description, instructions) VALUES
   ('550e8400-e29b-41d4-a716-446655440003', 'Squat', 'Basic bodyweight squat exercise',
    ARRAY[
@@ -84,6 +91,7 @@ INSERT INTO exercises (id, name, description, instructions) VALUES
    ])
 ON CONFLICT (id) DO NOTHING;
 
+-- Sample exercise angles
 INSERT INTO exercise_angles (exercise_id, joint, min_angle, max_angle, description) VALUES
   ('550e8400-e29b-41d4-a716-446655440003', 'knee', 80.00, 100.00, 'Knee angle at bottom of squat'),
   ('550e8400-e29b-41d4-a716-446655440003', 'hip', 70.00, 110.00, 'Hip angle for proper form')
