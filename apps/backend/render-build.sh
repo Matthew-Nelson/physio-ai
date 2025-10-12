@@ -30,11 +30,11 @@ const fs = require('fs');
 if (process.env.DATABASE_URL) {
   console.log('Running schema setup...');
   const schemaFile = fs.readFileSync('./apps/backend/src/database/schema-production.sql', 'utf8');
-  
+
   // We'll use the pg client to run the schema
   const { Client } = require('pg');
   const client = new Client({ connectionString: process.env.DATABASE_URL });
-  
+
   client.connect()
     .then(() => client.query(schemaFile))
     .then(() => {
