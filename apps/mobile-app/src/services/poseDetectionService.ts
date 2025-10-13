@@ -166,15 +166,22 @@ class PoseDetectionService {
       const rgbTensor = imageTensor.slice([0, 0, 0], [-1, -1, 3]);
 
       console.log('Running pose detection...');
+      console.log(`📏 Original image dimensions: ${rawImageData.width}x${rawImageData.height}`);
+
       const pose = await this.model.estimateSinglePose(rgbTensor, {
         flipHorizontal: false,
       });
+
+      // Store original image dimensions in the pose object for scaling
+      (pose as any).originalWidth = rawImageData.width;
+      (pose as any).originalHeight = rawImageData.height;
 
       // Clean up tensors
       imageTensor.dispose();
       rgbTensor.dispose();
 
       console.log(`✅ Pose detected with confidence: ${pose.score.toFixed(2)}`);
+      console.log(`📍 First keypoint position: (${pose.keypoints[0]?.position.x}, ${pose.keypoints[0]?.position.y})`);
       return pose as Pose;
     } catch (error) {
       console.error('❌ Failed to detect pose:', error);

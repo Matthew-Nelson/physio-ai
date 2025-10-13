@@ -39,9 +39,11 @@ const TEST_IMAGES = [
 ];
 
 interface TestResult {
-  image: any;
+  image: number; // React Native image require() returns a number
   name: string;
   pose: Pose | null;
+  originalImageWidth?: number; // Original image width from TensorFlow
+  originalImageHeight?: number; // Original image height from TensorFlow
   kneeAngle: number | null;
   hipAngle: number | null;
   backAngle: number | null;
@@ -55,6 +57,7 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
   const [currentTestIndex, setCurrentTestIndex] = useState(0);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [selectedResult, setSelectedResult] = useState<TestResult | null>(null);
+  const [imageDimensions, setImageDimensions] = useState({ width: 300, height: 400 });
 
   useEffect(() => {
     initializePoseDetection();
@@ -85,6 +88,8 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
           image: testImage.path,
           name: testImage.name,
           pose: null,
+          originalImageWidth: 0,
+          originalImageHeight: 0,
           kneeAngle: null,
           hipAngle: null,
           backAngle: null,
@@ -94,6 +99,12 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
         return;
       }
 
+      // Extract original dimensions from pose (added by poseDetectionService)
+      const poseWithDims = pose as unknown as { originalWidth?: number; originalHeight?: number };
+      const originalWidth = poseWithDims.originalWidth || 640;
+      const originalHeight = poseWithDims.originalHeight || 480;
+      console.log(`📐 Original image dimensions from pose: ${originalWidth}x${originalHeight}`);
+
       // Extract keypoints for angle calculations
       const squatKeypoints = poseDetectionService.getSquatKeypoints(pose);
 
@@ -102,6 +113,8 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
           image: testImage.path,
           name: testImage.name,
           pose,
+          originalImageWidth: originalWidth,
+          originalImageHeight: originalHeight,
           kneeAngle: null,
           hipAngle: null,
           backAngle: null,
@@ -136,6 +149,8 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
         image: testImage.path,
         name: testImage.name,
         pose,
+        originalImageWidth: originalWidth,
+        originalImageHeight: originalHeight,
         kneeAngle,
         hipAngle,
         backAngle,
@@ -144,21 +159,31 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
 
       setTestResults(prev => [...prev, result]);
       setSelectedResult(result);
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.error(`Test failed for ${testImage.name}:`, error);
       setTestResults(prev => [...prev, {
         image: testImage.path,
         name: testImage.name,
         pose: null,
+        originalImageWidth: 0,
+        originalImageHeight: 0,
         kneeAngle: null,
         hipAngle: null,
         backAngle: null,
         feedback: [],
-        error: error.message || 'Unknown error',
+        error: errorMessage,
       }]);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const runSingleTest = async (index: number) => {
+    setIsLoading(true);
+    setCurrentTestIndex(index);
+    await runTest(index);
+    setIsLoading(false);
   };
 
   const runAllTests = async () => {
@@ -219,6 +244,21 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
             </Text>
           </View>
         )}
+
+        <Text style={styles.orText}>— OR TEST INDIVIDUALLY —</Text>
+
+        <View style={styles.individualTestsContainer}>
+          {TEST_IMAGES.map((testImage, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.individualTestButton, isLoading && styles.buttonDisabled]}
+              onPress={() => runSingleTest(index)}
+              disabled={isLoading}
+            >
+              <Text style={styles.individualTestText}>{testImage.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {testResults.length > 0 && (
@@ -261,15 +301,46 @@ export const PoseDetectionTestScreen = ({ onBack }: { onBack: () => void }) => {
         <View style={styles.detailSection}>
           <Text style={styles.sectionTitle}>Detailed View: {selectedResult.name}</Text>
 
-          <View style={styles.imageContainer}>
-            <Image source={selectedResult.image} style={styles.image} resizeMode="contain" />
-            {selectedResult.pose && (
-              <SkeletonOverlay
-                pose={selectedResult.pose}
-                imageWidth={300}
-                imageHeight={400}
-              />
-            )}
+          <View
+            style={styles.imageContainer}
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              console.log('📐 Image container dimensions:', { width, height });
+              setImageDimensions({ width, height });
+            }}
+          >
+            <Image
+              source={selectedResult.image}
+              style={styles.image}
+              resizeMode="contain"
+              onLoad={() => {
+                console.log('🖼️  Image loaded successfully');
+              }}
+            />
+            {(() => {
+              if (selectedResult.pose) {
+                console.log('🎯 Rendering SkeletonOverlay with:', {
+                  keypointCount: selectedResult.pose.keypoints.length,
+                  displayWidth: imageDimensions.width,
+                  displayHeight: imageDimensions.height,
+                  originalWidth: selectedResult.originalImageWidth,
+                  originalHeight: selectedResult.originalImageHeight,
+                  firstKeypoint: selectedResult.pose.keypoints[0],
+                });
+                return (
+                  <SkeletonOverlay
+                    pose={selectedResult.pose}
+                    imageWidth={imageDimensions.width}
+                    imageHeight={imageDimensions.height}
+                    originalImageWidth={selectedResult.originalImageWidth}
+                    originalImageHeight={selectedResult.originalImageHeight}
+                  />
+                );
+              } else {
+                console.log('⚠️  No pose data available for overlay');
+                return null;
+              }
+            })()}
           </View>
 
           <View style={styles.metricsContainer}>
@@ -379,6 +450,32 @@ const styles = StyleSheet.create({
   progressText: {
     marginLeft: 8,
     color: '#666',
+  },
+  orText: {
+    marginTop: 20,
+    marginBottom: 12,
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#999',
+    letterSpacing: 1,
+  },
+  individualTestsContainer: {
+    marginTop: 8,
+  },
+  individualTestButton: {
+    backgroundColor: '#F0F0F0',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  individualTestText: {
+    color: '#007AFF',
+    fontSize: 14,
+    fontWeight: '500',
+    textAlign: 'center',
   },
   resultsSection: {
     padding: 20,

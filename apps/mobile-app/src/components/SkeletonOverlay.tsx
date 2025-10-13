@@ -5,8 +5,10 @@ import { Pose, KeypointIndex } from '../services/poseDetectionService';
 
 interface SkeletonOverlayProps {
   pose: Pose | null;
-  imageWidth: number;
-  imageHeight: number;
+  imageWidth: number; // Display width
+  imageHeight: number; // Display height
+  originalImageWidth?: number; // Original image width from TensorFlow
+  originalImageHeight?: number; // Original image height from TensorFlow
   minConfidence?: number; // Minimum confidence to display keypoint
 }
 
@@ -39,16 +41,68 @@ export const SkeletonOverlay: React.FC<SkeletonOverlayProps> = ({
   pose,
   imageWidth,
   imageHeight,
+  originalImageWidth,
+  originalImageHeight,
   minConfidence = 0.3,
 }) => {
+  console.log('🦴 SkeletonOverlay rendered with:', {
+    hasPose: !!pose,
+    imageWidth,
+    imageHeight,
+    originalImageWidth,
+    originalImageHeight,
+    keypointCount: pose?.keypoints.length,
+  });
+
   if (!pose) {
+    console.log('⚠️  SkeletonOverlay: No pose provided');
     return null;
   }
 
   const { keypoints } = pose;
 
+  // Get original dimensions (from pose or props)
+  const origWidth = originalImageWidth || (pose as any).originalWidth || imageWidth;
+  const origHeight = originalImageHeight || (pose as any).originalHeight || imageHeight;
+
+  // Calculate scaling factors
+  const scaleX = imageWidth / origWidth;
+  const scaleY = imageHeight / origHeight;
+
+  console.log('📊 Scaling factors:', {
+    origWidth,
+    origHeight,
+    displayWidth: imageWidth,
+    displayHeight: imageHeight,
+    scaleX: scaleX.toFixed(3),
+    scaleY: scaleY.toFixed(3),
+  });
+
+  // Scale keypoint positions
+  const scaledKeypoints = keypoints.map((kp) => ({
+    ...kp,
+    position: {
+      x: kp.position.x * scaleX,
+      y: kp.position.y * scaleY,
+    },
+  }));
+
   // Filter keypoints by confidence
-  const validKeypoints = keypoints.filter((kp) => kp.score >= minConfidence);
+  const validKeypoints = scaledKeypoints.filter((kp) => kp.score >= minConfidence);
+
+  console.log('🔍 SkeletonOverlay keypoint analysis:', {
+    totalKeypoints: keypoints.length,
+    validKeypoints: validKeypoints.length,
+    minConfidence,
+    sampleOriginal: keypoints[0] ? {
+      position: keypoints[0].position,
+      score: keypoints[0].score,
+    } : 'none',
+    sampleScaled: validKeypoints[0] ? {
+      position: validKeypoints[0].position,
+      score: validKeypoints[0].score,
+    } : 'none',
+  });
 
   // Get color based on confidence score
   const getKeypointColor = (score: number): string => {
@@ -57,13 +111,15 @@ export const SkeletonOverlay: React.FC<SkeletonOverlayProps> = ({
     return '#ff9900'; // Orange - low confidence
   };
 
+  console.log('✏️  About to render SVG with dimensions:', { imageWidth, imageHeight });
+
   return (
     <View style={[styles.container, { width: imageWidth, height: imageHeight }]}>
       <Svg width={imageWidth} height={imageHeight} style={styles.svg}>
         {/* Draw skeleton lines */}
         {SKELETON_CONNECTIONS.map(([startIdx, endIdx], index) => {
-          const startKeypoint = keypoints[startIdx];
-          const endKeypoint = keypoints[endIdx];
+          const startKeypoint = scaledKeypoints[startIdx];
+          const endKeypoint = scaledKeypoints[endIdx];
 
           // Only draw line if both keypoints are valid
           if (
