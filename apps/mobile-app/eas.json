@@ -18,7 +18,12 @@
     "development": {
       "extends": "base",
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "ios": {
+        "simulator": false,
+        "resourceClass": "m-medium",
+        "credentialsSource": "local"
+      }
     },
     "preview": {
       "extends": "base",
@@ -28,6 +33,13 @@
       },
       "android": {
         "buildType": "apk"
+      }
+    },
+    "simulator": {
+      "extends": "base",
+      "developmentClient": true,
+      "ios": {
+        "simulator": true
       }
     }
   },

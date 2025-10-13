@@ -9,6 +9,11 @@ import {
 import { useMutation, useQuery } from '@apollo/client';
 import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
 import { useAuth } from '../lib/auth-context';
+import { CameraView } from '../components/CameraView';
+import { FormFeedbackPanel, FormFeedback } from '../components/FormFeedbackPanel';
+import { CameraService } from '../services/CameraService';
+import { Pose } from '../services/poseDetectionService';
+import { calculateKneeAngle, calculateHipAngle, calculateBackAngle, validateSquatForm } from '../utils/angleCalculations';
 
 interface SessionData {
   exerciseName: string;
@@ -32,6 +37,9 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const [repCount, setRepCount] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<FormFeedback[]>([]);
+  const [formScore, setFormScore] = useState<number | undefined>(undefined);
+  const [cameraService] = useState(() => new CameraService({ useMock: true })); // Start with mock for testing
   const { user } = useAuth();
 
   // Configure mutation to refetch sessions after logging
@@ -50,12 +58,64 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const exercise = exercisesData?.exercises?.find((ex: { id: string; name: string }) => ex.id === exerciseId);
   const exerciseName = exercise?.name || 'Unknown Exercise';
 
+  // Handle pose detection updates
+  const handlePoseDetected = (pose: Pose | null) => {
+    if (!pose || !isActive) {
+      setFeedback([]);
+      setFormScore(undefined);
+      return;
+    }
+
+    // For now, use basic keypoints - this will be refined based on exercise type
+    const keypoints = pose.keypoints;
+
+    // Calculate angles (adjust based on exercise)
+    const leftHip = keypoints[11];
+    const leftKnee = keypoints[13];
+    const leftAnkle = keypoints[15];
+    const leftShoulder = keypoints[5];
+
+    if (!leftHip || !leftKnee || !leftAnkle || !leftShoulder) {
+      setFeedback([{ type: 'warning', message: 'Stand in frame - cannot see full body' }]);
+      return;
+    }
+
+    const kneeAngle = calculateKneeAngle(leftHip, leftKnee, leftAnkle);
+    const hipAngle = calculateHipAngle(leftShoulder, leftHip, leftKnee);
+    const backAngle = calculateBackAngle(leftShoulder, leftHip);
+
+    // Validate form
+    const validation = validateSquatForm(kneeAngle, hipAngle, backAngle);
+
+    // Convert feedback to FormFeedback format
+    const formFeedback: FormFeedback[] = validation.feedback.map(msg => {
+      if (msg.toLowerCase().includes('good') || msg.toLowerCase().includes('great')) {
+        return { type: 'success', message: msg };
+      } else if (msg.toLowerCase().includes('watch') || msg.toLowerCase().includes('try')) {
+        return { type: 'warning', message: msg };
+      } else {
+        return { type: 'error', message: msg };
+      }
+    });
+
+    setFeedback(formFeedback);
+    setFormScore(validation.score);
+
+    // Simple rep counting: detect squat bottom (knee angle < 100°)
+    // This is basic - will be refined with proper state machine
+    if (kneeAngle && kneeAngle < 100 && validation.isValid) {
+      // TODO: Add debouncing and state tracking for proper rep counting
+    }
+  };
+
   const handleStartStop = () => {
     setIsActive(!isActive);
     if (!isActive) {
       // Start exercise and track time
       setStartTime(Date.now());
-      Alert.alert('Exercise Started', 'Begin your exercise now!');
+      setRepCount(0);
+      setFeedback([]);
+      setFormScore(undefined);
     }
   };
 
@@ -72,13 +132,9 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     // Calculate duration
     const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 120;
 
-    // Placeholder data for MVP (will be replaced with real pose detection data)
-    const averageFormScore = 75 + Math.random() * 20; // Random score between 75-95
-    const feedback = [
-      'Good effort!',
-      'Keep your back straight',
-      'Try to go a bit deeper on the next set',
-    ];
+    // Use real form score and feedback from pose detection
+    const averageFormScore = formScore || 75;
+    const feedbackMessages = feedback.map(f => f.message);
 
     try {
       const { data } = await logSession({
@@ -88,7 +144,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
             repCount,
             averageFormScore,
             jointMetrics: [], // Will be populated by pose detection
-            feedback,
+            feedback: feedbackMessages,
             duration,
           },
         },
@@ -100,7 +156,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           exerciseName,
           repCount,
           averageFormScore,
-          feedback,
+          feedback: feedbackMessages,
           duration,
         });
       }
@@ -115,46 +171,26 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onCancel} style={styles.cancelButton}>
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Text style={styles.cancelButtonText}>← Cancel</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Exercise Session</Text>
+        <Text style={styles.headerTitle}>{exerciseName}</Text>
         <View style={styles.placeholder} />
       </View>
 
-      {/* Camera Preview Placeholder */}
-      <View style={styles.cameraContainer}>
-        <View style={styles.cameraPlaceholder}>
-          <Text style={styles.cameraPlaceholderText}>📹</Text>
-          <Text style={styles.cameraPlaceholderSubtext}>
-            Camera + Pose Detection
-          </Text>
-          <Text style={styles.placeholderNote}>
-            (To be implemented in Week 2)
-          </Text>
-        </View>
+      {/* Camera View with Pose Detection */}
+      <CameraView
+        cameraService={cameraService}
+        onPoseDetected={handlePoseDetected}
+        showSkeleton={true}
+      />
 
-        {/* Skeleton Overlay Placeholder */}
-        <View style={styles.skeletonOverlay}>
-          <Text style={styles.overlayText}>Skeleton overlay will appear here</Text>
-        </View>
-      </View>
-
-      {/* Rep Counter */}
-      <View style={styles.repCounter}>
-        <Text style={styles.repLabel}>Reps</Text>
-        <Text style={styles.repCount}>{repCount}</Text>
-        <TouchableOpacity style={styles.manualButton} onPress={handleIncrementRep}>
-          <Text style={styles.manualButtonText}>+1 (Manual)</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Feedback Area */}
-      <View style={styles.feedbackArea}>
-        <Text style={styles.feedbackText}>
-          {isActive
-            ? '✅ Form looks good!'
-            : 'Press Start to begin exercise'}
-        </Text>
+      {/* Feedback Panel */}
+      <View style={styles.feedbackContainer}>
+        <FormFeedbackPanel
+          feedback={feedback}
+          repCount={repCount}
+          formScore={formScore}
+        />
       </View>
 
       {/* Controls */}
@@ -164,21 +200,23 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           onPress={handleStartStop}
         >
           <Text style={styles.controlButtonText}>
-            {isActive ? 'Pause' : 'Start'}
+            {isActive ? '⏸ Pause' : '▶ Start'}
           </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.manualRepButton}
+          onPress={handleIncrementRep}
+        >
+          <Text style={styles.manualRepButtonText}>+1 Rep</Text>
         </TouchableOpacity>
 
         {repCount > 0 && (
           <TouchableOpacity style={styles.finishButton} onPress={handleComplete}>
-            <Text style={styles.finishButtonText}>Finish</Text>
+            <Text style={styles.finishButtonText}>✓ Finish</Text>
           </TouchableOpacity>
         )}
       </View>
-
-      {/* Note */}
-      <Text style={styles.note}>
-        Note: Pose detection and real-time feedback will be implemented in Week 2-3
-      </Text>
     </View>
   );
 };
@@ -194,7 +232,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 16,
     paddingTop: 48,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
   },
   cancelButton: {
     padding: 8,
@@ -211,114 +254,54 @@ const styles = StyleSheet.create({
   placeholder: {
     width: 60,
   },
-  cameraContainer: {
-    flex: 1,
-    position: 'relative',
-  },
-  cameraPlaceholder: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#1a1a1a',
-  },
-  cameraPlaceholderText: {
-    fontSize: 64,
-    marginBottom: 16,
-  },
-  cameraPlaceholderSubtext: {
-    color: '#fff',
-    fontSize: 18,
-    marginBottom: 8,
-  },
-  placeholderNote: {
-    color: '#999',
-    fontSize: 14,
-  },
-  skeletonOverlay: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: [{ translateX: -100 }, { translateY: -20 }],
-  },
-  overlayText: {
-    color: '#00ff00',
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  repCounter: {
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-  },
-  repLabel: {
-    color: '#fff',
-    fontSize: 16,
-    marginBottom: 8,
-  },
-  repCount: {
-    color: '#fff',
-    fontSize: 64,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  manualButton: {
-    backgroundColor: '#143055',
-    paddingHorizontal: 24,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  manualButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  feedbackArea: {
-    padding: 16,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    alignItems: 'center',
-  },
-  feedbackText: {
-    color: '#fff',
-    fontSize: 16,
-    textAlign: 'center',
+  feedbackContainer: {
+    height: 220,
+    backgroundColor: '#fff',
   },
   controls: {
     flexDirection: 'row',
-    padding: 24,
-    gap: 12,
+    padding: 16,
+    gap: 8,
+    backgroundColor: '#fff',
   },
   controlButton: {
     flex: 1,
-    backgroundColor: '#143055',
+    backgroundColor: '#007AFF',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   controlButtonActive: {
-    backgroundColor: '#ff9500',
+    backgroundColor: '#FF9500',
   },
   controlButtonText: {
     color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  manualRepButton: {
+    flex: 1,
+    backgroundColor: '#5856D6',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  manualRepButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   finishButton: {
     flex: 1,
-    backgroundColor: '#34c759',
+    backgroundColor: '#34C759',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
   },
   finishButtonText: {
     color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  note: {
-    color: '#999',
-    fontSize: 12,
-    textAlign: 'center',
-    padding: 16,
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
