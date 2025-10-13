@@ -1,8 +1,9 @@
 import * as tf from '@tensorflow/tfjs';
+import '@tensorflow/tfjs-react-native';
 import * as posenet from '@tensorflow-models/posenet';
-import { bundleResourceIO } from '@tensorflow/tfjs-react-native';
 import { decode as decodeJpeg } from 'jpeg-js';
 import { Asset } from 'expo-asset';
+import { decode as atobPolyfill } from 'base-64';
 
 // PoseNet keypoint indices
 export enum KeypointIndex {
@@ -80,9 +81,11 @@ class PoseDetectionService {
       this.isInitializing = true;
       console.log('Initializing TensorFlow.js...');
 
-      // Initialize TensorFlow.js for React Native
+      // Wait for TensorFlow.js React Native to be ready
       await tf.ready();
+
       console.log('TensorFlow.js backend:', tf.getBackend());
+      console.log('TensorFlow.js version:', tf.version.tfjs);
 
       // Load PoseNet model
       console.log('Loading PoseNet model...');
@@ -131,10 +134,24 @@ class PoseDetectionService {
         throw new Error('Failed to load image asset');
       }
 
-      // Load image data
-      const response = await fetch(asset.localUri);
-      const imageDataArrayBuffer = await response.arrayBuffer();
-      const imageData = new Uint8Array(imageDataArrayBuffer);
+      // Load image data - use XMLHttpRequest as it's available in React Native
+      const imageData = await new Promise<Uint8Array>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', asset.localUri, true);
+        xhr.responseType = 'arraybuffer';
+
+        xhr.onload = () => {
+          if (xhr.status === 200) {
+            const arrayBuffer = xhr.response;
+            resolve(new Uint8Array(arrayBuffer));
+          } else {
+            reject(new Error(`Failed to load image: ${xhr.status}`));
+          }
+        };
+
+        xhr.onerror = () => reject(new Error('Network error loading image'));
+        xhr.send();
+      });
 
       // Decode JPEG
       const rawImageData = decodeJpeg(imageData, { useTArray: true });

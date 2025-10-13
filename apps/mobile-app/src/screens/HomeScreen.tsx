@@ -15,12 +15,14 @@ interface HomeScreenProps {
   onNavigateToExercise: (exerciseId: string) => void;
   onNavigateToSessions: () => void;
   onNavigateToProfile: () => void;
+  onNavigateToPoseTest?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToExercise,
   onNavigateToSessions,
   onNavigateToProfile,
+  onNavigateToPoseTest,
 }) => {
   const { user } = useAuth();
   const { data: exercisesData, loading: exercisesLoading } = useQuery(GET_EXERCISES);
@@ -61,7 +63,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <Text style={styles.statValue}>
             {sessions.length > 0
               ? Math.round(
-                  sessions.reduce((sum, s) => sum + s.averageFormScore, 0) / sessions.length
+                  sessions.reduce((sum: number, s: any) => sum + s.averageFormScore, 0) / sessions.length
                 )
               : 0}
           </Text>
@@ -70,11 +72,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
           <Text style={styles.statValue}>
-            {sessions.reduce((sum, s) => sum + s.repCount, 0)}
+            {sessions.reduce((sum: number, s: any) => sum + s.repCount, 0)}
           </Text>
           <Text style={styles.statLabel}>Total Reps</Text>
         </View>
       </View>
+
+      {/* Developer: Pose Detection Test */}
+      {onNavigateToPoseTest && (
+        <View style={styles.devSection}>
+          <TouchableOpacity
+            style={styles.devButton}
+            onPress={onNavigateToPoseTest}
+          >
+            <Text style={styles.devButtonIcon}>🧪</Text>
+            <Text style={styles.devButtonText}>Test Pose Detection</Text>
+            <Text style={styles.devButtonSubtext}>Developer Tools</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Available Exercises */}
       <View style={styles.section}>
@@ -338,6 +354,34 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
+  },
+  devSection: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  devButton: {
+    backgroundColor: '#FFF3CD',
+    borderWidth: 2,
+    borderColor: '#FFC107',
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+  },
+  devButtonIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  devButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#856404',
+    marginBottom: 4,
+  },
+  devButtonSubtext: {
+    fontSize: 12,
+    color: '#856404',
+    opacity: 0.7,
   },
 });
 

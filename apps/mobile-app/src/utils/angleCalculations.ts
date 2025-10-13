@@ -214,3 +214,69 @@ export function averageAngles(angles: number[]): number {
   return sum / angles.length;
 }
 
+/**
+ * Validate squat form based on joint angles
+ * @param kneeAngle - Knee angle in degrees
+ * @param hipAngle - Hip angle in degrees
+ * @param backAngle - Back angle from vertical in degrees
+ * @returns Validation result with feedback
+ */
+export function validateSquatForm(
+  kneeAngle: number | null,
+  hipAngle: number | null,
+  backAngle: number | null
+): { isValid: boolean; feedback: string[]; score: number } {
+  const feedback: string[] = [];
+  let score = 100;
+
+  // Ideal ranges (from exercise database)
+  const IDEAL_KNEE_RANGE = { min: 80, max: 100 };
+  const IDEAL_HIP_RANGE = { min: 70, max: 110 };
+  const IDEAL_BACK_RANGE = { min: 70, max: 110 };
+
+  // Check knee angle
+  if (kneeAngle === null) {
+    feedback.push('Unable to detect knee angle');
+    score -= 30;
+  } else if (kneeAngle < IDEAL_KNEE_RANGE.min) {
+    feedback.push('Squat too deep - ease up slightly');
+    score -= 15;
+  } else if (kneeAngle > IDEAL_KNEE_RANGE.max) {
+    feedback.push('Not deep enough - squat lower');
+    score -= 20;
+  } else {
+    feedback.push('Perfect squat depth!');
+  }
+
+  // Check hip angle
+  if (hipAngle === null) {
+    feedback.push('Unable to detect hip angle');
+    score -= 30;
+  } else if (hipAngle < IDEAL_HIP_RANGE.min || hipAngle > IDEAL_HIP_RANGE.max) {
+    feedback.push('Adjust hip position for better form');
+    score -= 15;
+  } else {
+    feedback.push('Good hip alignment');
+  }
+
+  // Check back angle
+  if (backAngle === null) {
+    feedback.push('Unable to detect back position');
+    score -= 30;
+  } else if (backAngle < IDEAL_BACK_RANGE.min) {
+    feedback.push('Back too rounded - keep chest up');
+    score -= 25;
+  } else if (backAngle > IDEAL_BACK_RANGE.max) {
+    feedback.push('Leaning too far back - adjust posture');
+    score -= 15;
+  } else {
+    feedback.push('Excellent back position!');
+  }
+
+  return {
+    isValid: score >= 70,
+    feedback,
+    score: Math.max(0, score),
+  };
+}
+
