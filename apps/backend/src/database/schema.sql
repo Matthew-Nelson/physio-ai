@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS exercises (
   name VARCHAR(255) NOT NULL,
   description TEXT,
   instructions TEXT[], -- Array of instruction steps
+  camera_angle VARCHAR(50) CHECK (camera_angle IN ('SIDE_VIEW', 'FRONT_VIEW', 'ANGLED_VIEW')),
+  setup_instructions TEXT, -- Instructions for camera placement
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -80,7 +82,7 @@ INSERT INTO users (id, email, password_hash, name, role) VALUES
 ON CONFLICT (email) DO NOTHING;
 
 -- Sample exercise (squat)
-INSERT INTO exercises (id, name, description, instructions) VALUES
+INSERT INTO exercises (id, name, description, instructions, camera_angle, setup_instructions) VALUES
   ('550e8400-e29b-41d4-a716-446655440003', 'Squat', 'Basic bodyweight squat exercise',
    ARRAY[
      'Stand with feet shoulder-width apart',
@@ -88,7 +90,9 @@ INSERT INTO exercises (id, name, description, instructions) VALUES
      'Keep your back straight and chest up',
      'Go down until your thighs are parallel to the floor',
      'Push through your heels to return to starting position'
-   ])
+   ],
+   'SIDE_VIEW',
+   'Place your phone to your side at hip height, about 6-8 feet away. Make sure your full body is visible from head to toe. Face perpendicular to the camera.')
 ON CONFLICT (id) DO NOTHING;
 
 -- Sample exercise angles

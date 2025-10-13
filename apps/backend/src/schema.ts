@@ -15,7 +15,15 @@ export const typeDefs = `#graphql
     description: String
     idealAngles: [JointAngleRange]
     instructions: [String]
+    cameraAngle: CameraAngle
+    setupInstructions: String
     createdAt: String!
+  }
+
+  enum CameraAngle {
+    SIDE_VIEW
+    FRONT_VIEW
+    ANGLED_VIEW
   }
 
   type ExerciseSession {
@@ -120,6 +128,8 @@ const exercises = [
     id: '1',
     name: 'Squat',
     description: 'Basic bodyweight squat exercise',
+    cameraAngle: 'SIDE_VIEW',
+    setupInstructions: 'Place your phone to your side at hip height, about 6-8 feet away. Make sure your full body is visible from head to toe. Face perpendicular to the camera.',
     idealAngles: [
       {
         joint: 'knee',

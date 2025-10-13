@@ -52,6 +52,8 @@ export const GET_EXERCISES = gql`
       name
       description
       instructions
+      cameraAngle
+      setupInstructions
       idealAngles {
         joint
         min

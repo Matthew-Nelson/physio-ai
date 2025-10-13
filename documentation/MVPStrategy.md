@@ -24,7 +24,9 @@ After analyzing the comprehensive goal state and current documentation, this doc
 
 #### Core Features
 - **Single Exercise Type**: Squats (most common, well-defined form criteria)
-- **Basic Pose Detection**: MediaPipe integration with 2D joint detection
+- **Exercise-Specific Camera Angles**: Side view for squats (see CameraAngleDecision.md)
+- **Camera Setup Guidance**: Visual instructions for proper camera placement
+- **Basic Pose Detection**: PoseNet integration with 2D joint detection
 - **Heuristic Form Evaluation**: Rule-based feedback (knee angle, depth, alignment)
 - **Real-time Feedback**: Visual and textual cues during exercise
 - **Rep Counting**: Automatic repetition detection and counting
