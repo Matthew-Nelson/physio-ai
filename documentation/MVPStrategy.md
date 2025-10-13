@@ -24,22 +24,24 @@ After analyzing the comprehensive goal state and current documentation, this doc
 
 #### Core Features
 - **Single Exercise Type**: Squats (most common, well-defined form criteria)
-- **Exercise-Specific Camera Angles**: Side view for squats (see CameraAngleDecision.md)
+- **Exercise-Specific Camera Angles**: Front camera (selfie mode) for user convenience
 - **Camera Setup Guidance**: Visual instructions for proper camera placement
-- **Basic Pose Detection**: PoseNet integration with 2D joint detection
-- **Heuristic Form Evaluation**: Rule-based feedback (knee angle, depth, alignment)
-- **Real-time Feedback**: Visual and textual cues during exercise
-- **Rep Counting**: Automatic repetition detection and counting
-- **Session Logging**: Basic session data storage and retrieval
+- **Keyframe Capture**: Record exercise frames during set (2 FPS)
+- **Batch Analysis**: Server-side pose detection and form evaluation after set completion
+- **Comprehensive Feedback**: Detailed per-rep analysis with trend detection
+- **Rep Counting**: Manual counting (automatic detection in backend analysis)
+- **Session Logging**: Store frames, analysis results, and session metadata
 - **Therapist Portal**: Simple web interface for viewing patient sessions
 - **Basic Authentication**: Simple login system for therapists and patients
 
+**⚠️ ARCHITECTURE CHANGE (Oct 13, 2025)**: Pivoted from real-time on-device analysis to batch server-side analysis. See `ArchitecturePivot-BatchAnalysis.md` for full rationale.
+
 #### Technical Stack (Simplified)
 - **Mobile**: React Native with Expo (iOS focus initially)
-- **Backend**: Apollo Server with GraphQL
-- **Database**: SQLite (local) + PostgreSQL (cloud)
-- **Pose Detection**: MediaPipe via TensorFlow.js
-- **Hosting**: Vercel (web) + Railway/Render (backend)
+- **Backend**: Apollo Server with GraphQL + Python ML Service
+- **Database**: PostgreSQL (cloud) + S3 for frame storage
+- **Pose Detection**: MediaPipe or MoveNet (server-side Python/TensorFlow)
+- **Hosting**: Vercel (web) + Render (backend) + AWS Lambda (ML processing)
 
 ### 2.2 What's EXCLUDED from MVP
 

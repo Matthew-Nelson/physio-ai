@@ -39,7 +39,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const [startTime, setStartTime] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<FormFeedback[]>([]);
   const [formScore, setFormScore] = useState<number | undefined>(undefined);
-  const [cameraService] = useState(() => new CameraService({ useMock: true })); // Start with mock for testing
+  const [cameraService] = useState(() => new CameraService()); // Use real camera on device, mock on simulator
   const { user } = useAuth();
 
   // Configure mutation to refetch sessions after logging
@@ -178,11 +178,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       </View>
 
       {/* Camera View with Pose Detection */}
-      <CameraView
-        cameraService={cameraService}
-        onPoseDetected={handlePoseDetected}
-        showSkeleton={true}
-      />
+      <View style={styles.cameraWrapper}>
+        <CameraView
+          cameraService={cameraService}
+          onPoseDetected={handlePoseDetected}
+          showSkeleton={true}
+        />
+      </View>
 
       {/* Feedback Panel */}
       <View style={styles.feedbackContainer}>
@@ -230,9 +232,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-    paddingTop: 48,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    paddingHorizontal: 16,
+    paddingTop: 50,
+    paddingBottom: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     position: 'absolute',
     top: 0,
     left: 0,
@@ -253,6 +256,10 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 60,
+  },
+  cameraWrapper: {
+    flex: 1,
+    marginTop: 74, // Height of header (50 + 12 + 12 for padding)
   },
   feedbackContainer: {
     height: 220,

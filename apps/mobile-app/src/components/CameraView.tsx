@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { View, Image, StyleSheet, Text, Dimensions } from 'react-native';
-import { Camera } from 'expo-camera';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Image, StyleSheet, Text, Dimensions, TouchableOpacity } from 'react-native';
+import { CameraView as ExpoCamera, CameraType } from 'expo-camera';
 import { CameraService, CameraFrame } from '../services/CameraService';
 import { poseDetectionService, Pose } from '../services/poseDetectionService';
 import { SkeletonOverlay } from './SkeletonOverlay';
+import { logger, startTimer } from '../utils/logger';
 
 interface CameraViewProps {
   cameraService: CameraService;
@@ -23,32 +24,40 @@ export const CameraView: React.FC<CameraViewProps> = ({
   const [currentFrame, setCurrentFrame] = useState<CameraFrame | null>(null);
   const [currentPose, setCurrentPose] = useState<Pose | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'front' | 'back'>('front'); // Front camera for selfie
   const [containerDimensions, setContainerDimensions] = useState({
     width: SCREEN_WIDTH,
     height: CAMERA_HEIGHT,
   });
+  const cameraRef = useRef<any>(null);
+  const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    console.log('📹 CameraView mounted');
+    logger.camera('CameraView mounted');
     initializeAll();
 
     return () => {
-      console.log('📹 CameraView unmounting - stopping camera');
+      logger.camera('CameraView unmounting - stopping camera');
       cameraService.stopCamera();
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+      }
     };
   }, []);
 
   const initializeAll = async () => {
+    const timer = startTimer('Full initialization');
     try {
       // Initialize pose detection first
-      console.log('🤖 Initializing pose detection...');
+      logger.pose('Initializing TensorFlow.js and PoseNet...');
       await poseDetectionService.initialize();
-      console.log('✅ Pose detection initialized');
+      logger.pose('✅ Pose detection initialized');
 
       // Then initialize camera
       await initializeCamera();
+      timer.end();
     } catch (error) {
-      console.error('❌ Failed to initialize:', error);
+      logger.error('Failed to initialize:', error);
     }
   };
 
@@ -57,16 +66,85 @@ export const CameraView: React.FC<CameraViewProps> = ({
       // Request permissions
       const hasPermission = await cameraService.requestPermissions();
       if (!hasPermission) {
-        console.error('❌ Camera permissions denied');
+        logger.error('Camera permissions denied');
         return;
       }
 
       // Start camera with frame callback
       await cameraService.startCamera(handleFrame);
-      console.log('✅ Camera started successfully');
+      logger.camera('✅ Camera started successfully');
+
+      // For real camera, DON'T capture frames yet
+      // The takePictureAsync API seems to be causing crashes
+      // We'll need to use a different approach for real-time pose detection
+      if (!cameraService.isMockMode()) {
+        logger.warn('⚠️ Real camera pose detection temporarily disabled');
+        logger.warn('Camera preview works, but frame capture needs different approach');
+        // TODO: Implement using onLayout + snapshot or react-native-vision-camera
+      }
     } catch (error) {
-      console.error('❌ Failed to initialize camera:', error);
+      logger.error('Failed to initialize camera:', error);
     }
+  };
+
+  const startRealCameraCapture = () => {
+    logger.camera('Starting real camera frame capture (1 FPS)');
+
+    // Wait a bit for camera to be fully ready
+    setTimeout(() => {
+      // Capture a frame every 2 seconds (0.5 FPS for safety)
+      captureIntervalRef.current = setInterval(async () => {
+        if (!cameraRef.current || isProcessing) {
+          return;
+        }
+
+        try {
+          // Check if camera is ready
+          if (!cameraRef.current.takePictureAsync) {
+            logger.warn('Camera not ready for picture capture');
+            return;
+          }
+
+          logger.camera('Attempting frame capture...');
+
+          const photo = await cameraRef.current.takePictureAsync({
+            quality: 0.3, // Lower quality for speed
+            base64: false,
+            skipProcessing: true,
+            exif: false, // Skip EXIF data
+          });
+
+          if (photo && photo.uri) {
+            logger.camera('✅ Frame captured:', photo.uri.substring(0, 50) + '...');
+            await handleFrame({
+              uri: photo.uri,
+              width: photo.width || 640,
+              height: photo.height || 480,
+              timestamp: Date.now(),
+            });
+          } else {
+            logger.warn('Photo capture returned null/undefined');
+          }
+        } catch (error: any) {
+          logger.error('Frame capture failed:', error.message || error);
+
+          // If camera crashes repeatedly, stop trying
+          if (error.message?.includes('Camera') || error.message?.includes('session')) {
+            logger.error('Camera error detected, stopping capture');
+            if (captureIntervalRef.current) {
+              clearInterval(captureIntervalRef.current);
+              captureIntervalRef.current = null;
+            }
+          }
+        }
+      }, 2000); // 2 seconds = 0.5 FPS (safer)
+    }, 2000); // Wait 2 seconds before starting
+  };
+
+  const toggleCamera = () => {
+    const newFacing = cameraFacing === 'front' ? 'back' : 'front';
+    setCameraFacing(newFacing);
+    logger.camera('🔄 Camera flipped to:', newFacing);
   };
 
   const handleFrame = async (frame: CameraFrame) => {
@@ -78,6 +156,7 @@ export const CameraView: React.FC<CameraViewProps> = ({
       return;
     }
 
+    const timer = startTimer('Pose detection');
     try {
       setIsProcessing(true);
 
@@ -93,10 +172,13 @@ export const CameraView: React.FC<CameraViewProps> = ({
       }
 
       if (pose) {
-        console.log('✅ Pose detected with confidence:', pose.score.toFixed(2));
+        logger.pose(`✅ Detected (confidence: ${pose.score.toFixed(2)})`);
+        timer.end();
+      } else {
+        logger.pose('⚠️ No pose detected in frame');
       }
     } catch (error) {
-      console.error('❌ Pose detection error:', error);
+      logger.error('Pose detection error:', error);
     } finally {
       setIsProcessing(false);
     }
@@ -168,9 +250,10 @@ export const CameraView: React.FC<CameraViewProps> = ({
           setContainerDimensions({ width, height });
         }}
       >
-        <Camera
+        <ExpoCamera
+          ref={cameraRef}
           style={styles.camera}
-          facing="back"
+          facing={cameraFacing}
           onCameraReady={() => {
             console.log('📹 Real camera ready');
           }}
@@ -184,7 +267,12 @@ export const CameraView: React.FC<CameraViewProps> = ({
               originalImageHeight={originalDimensions.height}
             />
           )}
-        </Camera>
+
+          {/* Camera flip button */}
+          <TouchableOpacity style={styles.flipButton} onPress={toggleCamera}>
+            <Text style={styles.flipButtonText}>🔄</Text>
+          </TouchableOpacity>
+        </ExpoCamera>
       </View>
     </View>
   );
@@ -221,6 +309,22 @@ const styles = StyleSheet.create({
     color: '#000',
     fontSize: 12,
     fontWeight: '600',
+  },
+  flipButton: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+  },
+  flipButtonText: {
+    fontSize: 28,
   },
 });
 

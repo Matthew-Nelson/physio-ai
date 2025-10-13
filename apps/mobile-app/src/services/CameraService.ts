@@ -32,8 +32,8 @@ export class CameraService {
   private onFrameCallback: ((frame: CameraFrame) => void) | null = null;
 
   constructor(config: CameraConfig = {}) {
-    // Auto-detect: use mock on simulator or if explicitly requested
-    this.useMock = config.useMock ?? (Platform.OS === 'ios' && !Platform.isPad);
+    // Use real camera by default, unless explicitly set to mock
+    this.useMock = config.useMock ?? false;
     this.frameRate = config.frameRate ?? 10; // 10 FPS for mock
     this.cameraType = config.cameraType ?? 'back';
 
