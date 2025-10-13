@@ -11,8 +11,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.matthewnelson18.physioaimobileapp",
+      "deploymentTarget": "18.0",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "This app needs camera access to analyze your exercise form in real-time.",
+        "NSPhotoLibraryUsageDescription": "This app needs photo library access to save exercise session images."
       }
     },
     "android": {
@@ -34,6 +37,12 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Physio AI to access your camera to analyze your exercise form."
         }
       ]
     ],
