@@ -42,7 +42,11 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const [currentFrame, setCurrentFrame] = useState<CameraFrame | null>(null);
   const [useTestRecording] = useState(() => {
     // Auto-detect: use test recording on simulator, real camera on device
-    return Platform.OS === 'ios' && !Constants.isDevice;
+    // Note: Constants.isDevice is unreliable in Release builds, so we check deviceName
+    const deviceName = Constants.deviceName || '';
+    const isSimulator = deviceName.toLowerCase().includes('simulator') ||
+                       deviceName.toLowerCase().includes('iphone simulator');
+    return isSimulator;
   });
   const [cameraService] = useState(() => new CameraService());
   const { user } = useAuth();
@@ -52,6 +56,8 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     if (useTestRecording) {
       testRecordingService.loadRecording('squat-good-form');
       console.log('📹 Test recording mode enabled (simulator detected)');
+    } else {
+      console.log('📱 Real camera mode enabled (device detected)');
     }
   }, [useTestRecording]);
 

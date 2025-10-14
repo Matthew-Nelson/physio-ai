@@ -403,6 +403,175 @@ PORT=4000
 
 ---
 
+## 📱 iOS App Deployment
+
+### Deploy to Physical iPhone
+
+#### Prerequisites
+- Mac with Xcode 15.2+ (or latest)
+- iPhone connected via USB cable
+- Apple ID configured in Xcode
+- iPhone and Mac on same network (optional, for faster dev)
+
+#### Step 1: Clean & Rebuild iOS Project
+
+```bash
+cd /Users/matthewnelson/Workspace/physio-ai/apps/mobile-app
+
+# Clean the iOS native project
+npx expo prebuild --platform ios --clean
+```
+
+**What this does:**
+- Removes old iOS native files
+- Regenerates Xcode project with latest config
+- Installs CocoaPods dependencies
+- Fixes any native module mismatches
+
+#### Step 2: Open in Xcode
+
+```bash
+# Open the workspace (not .xcodeproj!)
+open ios/PhysioAI.xcworkspace
+```
+
+#### Step 3: Configure Xcode
+
+1. **Select Your iPhone**
+   - Top toolbar → Device dropdown → Select your iPhone
+   - Make sure iPhone is unlocked and trusted
+
+2. **Select Build Configuration**
+   - Product → Scheme → Edit Scheme
+   - Click "Run" on left sidebar
+   - Build Configuration → **Release**
+   - Click "Close"
+
+3. **Verify Signing** (should be auto-configured)
+   - Left sidebar → PhysioAI project
+   - Select "PhysioAI" target
+   - "Signing & Capabilities" tab
+   - Team: Should show your Apple ID
+   - Bundle Identifier: `com.matthewnelson18.physioaimobileapp`
+
+#### Step 4: Build & Deploy
+
+1. **Build & Run**
+   - Click ▶️ (Play button) or press `Cmd + R`
+   - Wait 5-10 minutes for first build
+   - App will automatically install and launch on iPhone
+
+2. **Monitor Build Progress**
+   - View → Navigators → Show Report Navigator (Cmd + 9)
+   - Watch for errors in the build log
+
+#### Step 5: Test on iPhone
+
+Once deployed, test the workflow:
+
+1. **Login**: `patient@example.com` / `password`
+2. **Select Exercise**: Tap "Squats"
+3. **Test Real Camera**:
+   - Should see **real camera preview** (not test recording)
+   - Tap **⟲** to flip front/back camera
+   - Position phone to your side (back camera recommended)
+4. **Record Session**:
+   - Press Start ▶️
+   - Do 5-10 squats
+   - Press Stop ⏹️
+   - Use +1 Rep to count reps
+   - Press Finish ✓
+5. **Verify**: Session should save to production backend
+
+---
+
+### Troubleshooting iOS Deployment
+
+#### Build Error: "expo-file-system not found"
+**Solution:**
+```bash
+cd /Users/matthewnelson/Workspace/physio-ai/apps/mobile-app
+npx expo prebuild --platform ios --clean
+```
+
+#### Device Not Showing in Xcode
+**Solution:**
+- Unlock iPhone
+- Trust computer (pop-up on iPhone)
+- Reconnect USB cable
+- Window → Devices and Simulators (check if iPhone appears)
+
+#### "Developer Mode" Required (iOS 16+)
+**Solution:**
+- iPhone: Settings → Privacy & Security → Developer Mode → ON
+- Restart iPhone
+- Retry deployment
+
+#### App Using Test Recording Instead of Real Camera
+**Solution:**
+Check Xcode console logs for:
+```
+🔍 Device detection: { platform: 'ios', deviceName: 'iPhone 13 Pro', useTestRecording: false }
+📱 Real camera mode enabled (device detected)
+```
+
+**Known Issue:** `Constants.isDevice` can be `false` even on physical devices in Release builds. The app uses `deviceName` detection instead (checks for "simulator" in the name).
+
+If still showing test recording on device:
+1. Check `deviceName` in console logs
+2. Verify it doesn't contain "simulator"
+3. If detection is wrong, manually override in `ExerciseSessionScreen.tsx`:
+   ```typescript
+   const isSimulator = false; // Force real camera
+   ```
+
+#### Build Succeeds but App Crashes on Launch
+**Solution:**
+1. Check Xcode console for errors
+2. Common issues:
+   - Missing native modules → Run `npx expo prebuild --clean`
+   - AsyncStorage missing → Already in dependencies
+   - Camera permissions → Check `app.json` has camera permissions
+
+---
+
+### Command Line Deployment (Alternative)
+
+If you prefer terminal over Xcode:
+
+```bash
+cd /Users/matthewnelson/Workspace/physio-ai/apps/mobile-app
+
+# List connected devices
+xcrun devicectl list devices
+
+# Deploy to device (will prompt to select device)
+npx expo run:ios --device --configuration Release
+
+# Or specify device ID directly
+npx expo run:ios --device <DEVICE_ID> --configuration Release
+```
+
+**Note:** Command line deployment may fail in non-interactive mode. Xcode is more reliable.
+
+---
+
+### Deployment Checklist
+
+- [ ] iPhone connected via USB
+- [ ] iPhone unlocked and computer trusted
+- [ ] Developer Mode enabled (iOS 16+)
+- [ ] Xcode workspace opened (`PhysioAI.xcworkspace`)
+- [ ] Build configuration set to **Release**
+- [ ] Apple ID signed in to Xcode
+- [ ] Bundle identifier matches: `com.matthewnelson18.physioaimobileapp`
+- [ ] Build succeeds (may take 5-10 min first time)
+- [ ] App launches on iPhone
+- [ ] Real camera works (not test recording)
+- [ ] Session saves to production backend
+
+---
+
 ## Quick Reference
 
 ### Your URLs
@@ -436,3 +605,6 @@ git push origin main
 **Status:** Ready to deploy! 🚀
 **Estimated Time:** 15-20 minutes
 **Cost:** $0 (Free tier)
+
+<!-- HERE - MATT -->
+cd /Users/matthewnelson/Workspace/physio-ai/apps/mobile-app && npx expo run:ios --device --configuration Release
