@@ -23,6 +23,8 @@ interface SessionData {
   keyframeMoments?: Array<{
     timestamp: number;
     frameImage: string;
+    frameWidth: number;
+    frameHeight: number;
     keypoints: Array<{ x: number; y: number; z: number; visibility: number }>;
     momentType: string;
     formScore: number;
@@ -48,6 +50,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const [videoSizeKB, setVideoSizeKB] = useState<number>(0);
   const [cameraType, setCameraType] = useState<CameraType>('back');
   const [isUploading, setIsUploading] = useState(false);
+  const [isCameraReady, setIsCameraReady] = useState(false);
 
   const [useTestRecording] = useState(() => {
     // Auto-detect: use test recording on simulator, real camera on device
@@ -78,6 +81,12 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     (ex: { id: string; name: string }) => ex.id === exerciseId
   );
   const exerciseName = exercise?.name || 'Unknown Exercise';
+
+  // Camera ready callback
+  const handleCameraReady = () => {
+    console.log('📷 Camera is ready');
+    setIsCameraReady(true);
+  };
 
   const handleStartRecording = async () => {
     if (useTestRecording) {
@@ -123,6 +132,12 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     // Real device: record actual video
     if (!cameraRef.current) {
       Alert.alert('Error', 'Camera not ready');
+      return;
+    }
+
+    // Wait for camera to be ready
+    if (!isCameraReady) {
+      Alert.alert('Camera Not Ready', 'Please wait a moment for the camera to initialize');
       return;
     }
 
@@ -327,11 +342,22 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </View>
         ) : (
           // Real camera mode
-          <ExpoCamera ref={cameraRef} style={styles.camera} facing={cameraType}>
+          <ExpoCamera
+            ref={cameraRef}
+            style={styles.camera}
+            facing={cameraType}
+            onCameraReady={handleCameraReady}
+          >
             {isRecording && (
               <View style={styles.recordingIndicator}>
                 <View style={styles.recordingDot} />
                 <Text style={styles.recordingText}>REC</Text>
+              </View>
+            )}
+            {!isCameraReady && (
+              <View style={styles.cameraLoadingOverlay}>
+                <ActivityIndicator size="large" color="#fff" />
+                <Text style={styles.cameraLoadingText}>Initializing camera...</Text>
               </View>
             )}
             <TouchableOpacity style={styles.flipButton} onPress={toggleCamera}>
@@ -378,11 +404,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           style={[
             styles.controlButton,
             isRecording && styles.controlButtonActive,
+            (!isCameraReady && !useTestRecording) && styles.controlButtonDisabled,
           ]}
           onPress={handleStartStop}
+          disabled={!isCameraReady && !useTestRecording}
         >
           <Text style={styles.controlButtonText}>
-            {isRecording ? '⏹ Stop' : '▶ Start'}
+            {isRecording ? '⏹ Stop' : (!isCameraReady && !useTestRecording) ? '⏳ Camera Loading...' : '▶ Start'}
           </Text>
         </TouchableOpacity>
 
@@ -458,6 +486,23 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
+  },
+  cameraLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  cameraLoadingText: {
+    color: '#fff',
+    fontSize: 16,
+    marginTop: 12,
+    fontWeight: '600',
   },
   flipButton: {
     position: 'absolute',
@@ -581,6 +626,10 @@ const styles = StyleSheet.create({
   },
   controlButtonActive: {
     backgroundColor: '#FF9500',
+  },
+  controlButtonDisabled: {
+    backgroundColor: '#A0A0A0',
+    opacity: 0.6,
   },
   controlButtonText: {
     color: '#fff',

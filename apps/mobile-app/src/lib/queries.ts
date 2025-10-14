@@ -98,6 +98,21 @@ export const GET_SESSION = gql`
         angle
         timestamp
       }
+      keyframeMoments {
+        timestamp
+        frameImage
+        frameWidth
+        frameHeight
+        keypoints {
+          x
+          y
+          z
+          visibility
+        }
+        momentType
+        formScore
+        feedback
+      }
       createdAt
     }
   }

@@ -123,27 +123,13 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
           </View>
         )}
 
-        {/* Keyframe Moments - TESTING: Show only first one */}
+        {/* Keyframe Moments - All frames with skeleton overlay */}
         {keyframeMoments && keyframeMoments.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
-              Keyframe Test (showing 1/{keyframeMoments.length})
+              Keyframe Analysis ({keyframeMoments.length} moments)
             </Text>
-            {(() => {
-              const moment = keyframeMoments.find(m => m !== null); // Find first non-null keyframe
-
-              if (!moment) {
-                return (
-                  <View style={{ padding: 20, backgroundColor: '#ffebee' }}>
-                    <Text style={{ color: '#c62828', fontSize: 16, fontWeight: '600' }}>
-                      ⚠️ No valid keyframe moments received
-                    </Text>
-                    <Text style={{ color: '#666', fontSize: 14, marginTop: 8 }}>
-                      Backend may need to be restarted. Check console logs.
-                    </Text>
-                  </View>
-                );
-              }
+            {keyframeMoments.filter(m => m !== null).map((moment, index) => {
               const debugInfo = {
                 keypointsCount: moment.keypoints?.length || 0,
                 firstKeypoint: moment.keypoints?.[0] || null,
@@ -151,12 +137,10 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
                 momentType: moment.momentType,
               };
 
-              console.log('🔍 [DEBUG] Keyframe moment:', debugInfo);
-              console.log('🔍 [DEBUG] Image URI length:', moment.frameImage?.length || 0);
-              console.log('🔍 [DEBUG] Display dimensions:', { imageWidth, imageHeight });
+              console.log(`🔍 [DEBUG] Keyframe ${index + 1}:`, debugInfo);
 
               return (
-                <View key={0} style={styles.keyframeCard}>
+                <View key={index} style={styles.keyframeCard}>
                   {/* Moment Header */}
                   <View style={styles.momentHeader}>
                     <Text style={styles.momentLabel}>
@@ -173,27 +157,6 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
                     >
                       {Math.round(moment.formScore)}
                     </Text>
-                  </View>
-
-                  {/* Debug Info */}
-                  <View style={{ padding: 12, backgroundColor: '#f0f0f0' }}>
-                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
-                      📊 Keypoints: {moment.keypoints?.length || 0}
-                    </Text>
-                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
-                      🖼️ Image: {moment.frameImage ? `${(moment.frameImage.length / 1024).toFixed(1)} KB` : 'N/A'}
-                    </Text>
-                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
-                      📐 Frame: {moment.frameWidth} x {moment.frameHeight}
-                    </Text>
-                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
-                      📱 Display: {imageWidth} x {imageHeight}
-                    </Text>
-                    {moment.keypoints?.[0] && (
-                      <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
-                        🎯 Sample KP: ({moment.keypoints[0].x.toFixed(1)}, {moment.keypoints[0].y.toFixed(1)})
-                      </Text>
-                    )}
                   </View>
 
                   {/* Image with Skeleton Overlay */}
@@ -234,8 +197,7 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
                             name: landmarkNames[index] || `point_${index}`,
                             x: kp.x,  // Already in pixels from ML service
                             y: kp.y,  // Already in pixels from ML service
-                            z: kp.z || 0,
-                            confidence: kp.visibility || 0,
+                            confidence: (kp as any).visibility || 0, // Type assertion for visibility
                           };
                         })}
                         imageWidth={imageWidth}
@@ -260,7 +222,7 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
                   )}
                 </View>
               );
-            })()}
+            })}
           </View>
         )}
 

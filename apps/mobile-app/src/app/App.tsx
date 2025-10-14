@@ -10,6 +10,7 @@ import { ExerciseSessionScreen } from '../screens/ExerciseSessionScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { SessionSummaryScreen } from '../screens/SessionSummaryScreen';
 import { SessionHistoryScreen } from '../screens/SessionHistoryScreen';
+import { SessionDetailScreen } from '../screens/SessionDetailScreen';
 
 // Screen types for navigation
 type Screen =
@@ -31,6 +32,8 @@ type SessionData = {
   keyframeMoments?: Array<{
     timestamp: number;
     frameImage: string;
+    frameWidth: number;
+    frameHeight: number;
     keypoints: Array<{ x: number; y: number; z: number; visibility: number }>;
     momentType: string;
     formScore: number;
@@ -121,14 +124,10 @@ const AppContent: React.FC = () => {
         );
       case 'session-detail':
         return (
-          <View style={styles.placeholderScreen}>
-            <TouchableOpacity style={styles.backButtonPlaceholder} onPress={navigateToSessions}>
-              <Text style={styles.backButtonPlaceholderText}>← Back to Sessions</Text>
-            </TouchableOpacity>
-            <Text style={styles.placeholderText}>Session Detail</Text>
-            <Text style={styles.placeholderSubtext}>ID: {currentScreen.sessionId}</Text>
-            <Text style={styles.placeholderSubtext}>(Coming soon)</Text>
-          </View>
+          <SessionDetailScreen
+            sessionId={currentScreen.sessionId}
+            onBack={navigateToSessions}
+          />
         );
       default:
         return null;

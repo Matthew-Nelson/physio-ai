@@ -11,6 +11,8 @@ interface SessionSummaryScreenProps {
     keyframeMoments?: Array<{
       timestamp: number;
       frameImage: string;
+      frameWidth: number;
+      frameHeight: number;
       keypoints: Array<{ x: number; y: number; z: number; visibility: number }>;
       momentType: string;
       formScore: number;

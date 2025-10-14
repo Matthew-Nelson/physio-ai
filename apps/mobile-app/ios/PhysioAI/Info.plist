@@ -56,7 +56,7 @@
     <key>NSCameraUsageDescription</key>
     <string>Allow Physio AI to access your camera to analyze your exercise form.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Allow $(PRODUCT_NAME) to access your microphone</string>
+    <string>This app needs microphone access to record exercise videos.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>This app needs photo library access to save exercise session images.</string>
     <key>UILaunchStoryboardName</key>
