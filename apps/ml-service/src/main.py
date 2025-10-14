@@ -537,7 +537,7 @@ async def analyze_video(request: VideoAnalyzeRequest):
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         original_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         original_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        
+
         print(f"📹 [ML-SERVICE] Video: {fps} FPS, {total_frames} frames")
         print(f"📐 [ML-SERVICE] Original dimensions: {original_width}x{original_height}")
 
@@ -580,7 +580,7 @@ async def analyze_video(request: VideoAnalyzeRequest):
         # 5. Calculate adaptive quality settings
         total_keyframes = len(reps) * 3  # 3 moments per rep
         quality_settings = calculate_adaptive_quality(total_keyframes, original_width, original_height)
-        
+
         print(f"📊 [ML-SERVICE] Adaptive quality: {quality_settings['resolution']} @ Q{quality_settings['quality']}")
         print(f"📦 [ML-SERVICE] Expected payload: ~{total_keyframes * quality_settings['expected_size_kb']} KB")
 
