@@ -15,14 +15,12 @@ interface HomeScreenProps {
   onNavigateToExercise: (exerciseId: string) => void;
   onNavigateToSessions: () => void;
   onNavigateToProfile: () => void;
-  onNavigateToPoseTest?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToExercise,
   onNavigateToSessions,
   onNavigateToProfile,
-  onNavigateToPoseTest,
 }) => {
   const { user } = useAuth();
   const { data: exercisesData, loading: exercisesLoading } = useQuery(GET_EXERCISES);
@@ -78,19 +76,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </View>
 
-      {/* Developer: Pose Detection Test */}
-      {onNavigateToPoseTest && (
-        <View style={styles.devSection}>
-          <TouchableOpacity
-            style={styles.devButton}
-            onPress={onNavigateToPoseTest}
-          >
-            <Text style={styles.devButtonIcon}>🧪</Text>
-            <Text style={styles.devButtonText}>Test Pose Detection</Text>
-            <Text style={styles.devButtonSubtext}>Developer Tools</Text>
-          </TouchableOpacity>
-        </View>
-      )}
 
       {/* Available Exercises */}
       <View style={styles.section}>

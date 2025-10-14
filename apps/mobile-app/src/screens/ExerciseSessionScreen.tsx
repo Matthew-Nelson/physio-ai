@@ -1,19 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Alert,
+  Platform,
+  Image,
 } from 'react-native';
 import { useMutation, useQuery } from '@apollo/client';
+import Constants from 'expo-constants';
 import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
 import { useAuth } from '../lib/auth-context';
 import { CameraView } from '../components/CameraView';
-import { FormFeedbackPanel, FormFeedback } from '../components/FormFeedbackPanel';
-import { CameraService } from '../services/CameraService';
-import { Pose } from '../services/poseDetectionService';
-import { calculateKneeAngle, calculateHipAngle, calculateBackAngle, validateSquatForm } from '../utils/angleCalculations';
+import { CameraService, CameraFrame } from '../services/CameraService';
+import { testRecordingService } from '../services/TestRecordingService';
 
 interface SessionData {
   exerciseName: string;
@@ -35,12 +36,24 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   onCancel,
 }) => {
   const [repCount, setRepCount] = useState(0);
-  const [isActive, setIsActive] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<FormFeedback[]>([]);
-  const [formScore, setFormScore] = useState<number | undefined>(undefined);
-  const [cameraService] = useState(() => new CameraService()); // Use real camera on device, mock on simulator
+  const [capturedFrames, setCapturedFrames] = useState<CameraFrame[]>([]);
+  const [currentFrame, setCurrentFrame] = useState<CameraFrame | null>(null);
+  const [useTestRecording] = useState(() => {
+    // Auto-detect: use test recording on simulator, real camera on device
+    return Platform.OS === 'ios' && !Constants.isDevice;
+  });
+  const [cameraService] = useState(() => new CameraService());
   const { user } = useAuth();
+
+  // Load test recording if on simulator
+  useEffect(() => {
+    if (useTestRecording) {
+      testRecordingService.loadRecording('squat-good-form');
+      console.log('📹 Test recording mode enabled (simulator detected)');
+    }
+  }, [useTestRecording]);
 
   // Configure mutation to refetch sessions after logging
   const [logSession] = useMutation(LOG_SESSION, {
@@ -58,64 +71,38 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const exercise = exercisesData?.exercises?.find((ex: { id: string; name: string }) => ex.id === exerciseId);
   const exerciseName = exercise?.name || 'Unknown Exercise';
 
-  // Handle pose detection updates
-  const handlePoseDetected = (pose: Pose | null) => {
-    if (!pose || !isActive) {
-      setFeedback([]);
-      setFormScore(undefined);
+  // Handle frame capture for batch analysis
+  const handleFrameCaptured = (frame: CameraFrame) => {
+    if (!isRecording) {
       return;
     }
 
-    // For now, use basic keypoints - this will be refined based on exercise type
-    const keypoints = pose.keypoints;
-
-    // Calculate angles (adjust based on exercise)
-    const leftHip = keypoints[11];
-    const leftKnee = keypoints[13];
-    const leftAnkle = keypoints[15];
-    const leftShoulder = keypoints[5];
-
-    if (!leftHip || !leftKnee || !leftAnkle || !leftShoulder) {
-      setFeedback([{ type: 'warning', message: 'Stand in frame - cannot see full body' }]);
-      return;
-    }
-
-    const kneeAngle = calculateKneeAngle(leftHip, leftKnee, leftAnkle);
-    const hipAngle = calculateHipAngle(leftShoulder, leftHip, leftKnee);
-    const backAngle = calculateBackAngle(leftShoulder, leftHip);
-
-    // Validate form
-    const validation = validateSquatForm(kneeAngle, hipAngle, backAngle);
-
-    // Convert feedback to FormFeedback format
-    const formFeedback: FormFeedback[] = validation.feedback.map(msg => {
-      if (msg.toLowerCase().includes('good') || msg.toLowerCase().includes('great')) {
-        return { type: 'success', message: msg };
-      } else if (msg.toLowerCase().includes('watch') || msg.toLowerCase().includes('try')) {
-        return { type: 'warning', message: msg };
-      } else {
-        return { type: 'error', message: msg };
-      }
-    });
-
-    setFeedback(formFeedback);
-    setFormScore(validation.score);
-
-    // Simple rep counting: detect squat bottom (knee angle < 100°)
-    // This is basic - will be refined with proper state machine
-    if (kneeAngle && kneeAngle < 100 && validation.isValid) {
-      // TODO: Add debouncing and state tracking for proper rep counting
-    }
+    // Store frame for later upload to backend
+    setCapturedFrames(prev => [...prev, frame]);
   };
 
   const handleStartStop = () => {
-    setIsActive(!isActive);
-    if (!isActive) {
-      // Start exercise and track time
+    setIsRecording(!isRecording);
+    if (!isRecording) {
+      // Start recording
       setStartTime(Date.now());
       setRepCount(0);
-      setFeedback([]);
-      setFormScore(undefined);
+      setCapturedFrames([]);
+
+      if (useTestRecording) {
+        // Use test recording service
+        console.log('🎬 Starting test recording playback...');
+        testRecordingService.startPlayback((frame) => {
+          setCapturedFrames(prev => [...prev, frame]);
+          setCurrentFrame(frame); // Show current frame
+        });
+      }
+    } else {
+      // Stop recording
+      if (useTestRecording) {
+        testRecordingService.stopPlayback();
+        console.log('⏹️ Test recording stopped. Captured frames:', capturedFrames.length);
+      }
     }
   };
 
@@ -132,23 +119,38 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     // Calculate duration
     const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 120;
 
-    // Use real form score and feedback from pose detection
-    const averageFormScore = formScore || 75;
-    const feedbackMessages = feedback.map(f => f.message);
+    // TODO: Upload capturedFrames to backend for analysis
+    // For now, use placeholder values until backend ML service is ready
+    const averageFormScore = 75; // Will come from backend analysis
+    const feedbackMessages = [
+      'Session recorded successfully',
+      `Captured ${capturedFrames.length} frames`,
+      'Full analysis will be available after backend implementation'
+    ];
 
     try {
+      console.log('💾 Saving session with:', {
+        exerciseId,
+        repCount,
+        averageFormScore,
+        duration,
+        framesCount: capturedFrames.length,
+      });
+
       const { data } = await logSession({
         variables: {
           input: {
             exerciseId,
             repCount,
             averageFormScore,
-            jointMetrics: [], // Will be populated by pose detection
+            jointMetrics: [], // Will be populated by backend pose detection
             feedback: feedbackMessages,
             duration,
           },
         },
       });
+
+      console.log('✅ Session save response:', data);
 
       if (data?.logSession) {
         // Pass session data to summary screen
@@ -159,10 +161,20 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           feedback: feedbackMessages,
           duration,
         });
+      } else {
+        console.warn('⚠️ No session data returned from backend');
+        // Still show summary even if backend returns null
+        onComplete({
+          exerciseName,
+          repCount,
+          averageFormScore,
+          feedback: feedbackMessages,
+          duration,
+        });
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to save session');
-      console.error('Failed to log session:', error);
+      console.error('❌ Failed to log session:', error);
+      Alert.alert('Error', 'Failed to save session. Check console for details.');
     }
   };
 
@@ -177,43 +189,93 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
         <View style={styles.placeholder} />
       </View>
 
-      {/* Camera View with Pose Detection */}
+      {/* Camera View */}
       <View style={styles.cameraWrapper}>
-        <CameraView
-          cameraService={cameraService}
-          onPoseDetected={handlePoseDetected}
-          showSkeleton={true}
-        />
+        {useTestRecording ? (
+          // Test recording mode - show current frame
+          <View style={styles.testRecordingContainer}>
+            {currentFrame ? (
+              <Image
+                source={
+                  typeof currentFrame.uri === 'number'
+                    ? currentFrame.uri
+                    : { uri: currentFrame.uri }
+                }
+                style={styles.testRecordingImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <View style={styles.placeholderView}>
+                <Text style={styles.placeholderText}>
+                  Press Start to begin test recording
+                </Text>
+              </View>
+            )}
+            <View style={styles.testBadge}>
+              <Text style={styles.testBadgeText}>TEST RECORDING</Text>
+            </View>
+            {isRecording && (
+              <View style={styles.recordingIndicator}>
+                <View style={styles.recordingDot} />
+                <Text style={styles.recordingText}>REC</Text>
+              </View>
+            )}
+          </View>
+        ) : (
+          // Real camera mode
+          <CameraView
+            cameraService={cameraService}
+            onFrameCaptured={handleFrameCaptured}
+            isRecording={isRecording}
+          />
+        )}
       </View>
 
-      {/* Feedback Panel */}
-      <View style={styles.feedbackContainer}>
-        <FormFeedbackPanel
-          feedback={feedback}
-          repCount={repCount}
-          formScore={formScore}
-        />
+      {/* Simple Status Panel */}
+      <View style={styles.statusContainer}>
+        <View style={styles.statusRow}>
+          <View style={styles.statusItem}>
+            <Text style={styles.statusLabel}>Reps</Text>
+            <Text style={styles.statusValue}>{repCount}</Text>
+          </View>
+          <View style={styles.statusItem}>
+            <Text style={styles.statusLabel}>Frames</Text>
+            <Text style={styles.statusValue}>{capturedFrames.length}</Text>
+          </View>
+          <View style={styles.statusItem}>
+            <Text style={styles.statusLabel}>Status</Text>
+            <Text style={[styles.statusValue, isRecording && styles.recordingText]}>
+              {isRecording ? '● REC' : 'READY'}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.statusHint}>
+          {isRecording
+            ? '🎥 Recording... Press Stop when done'
+            : '📹 Press Start to begin recording your set'}
+        </Text>
       </View>
 
       {/* Controls */}
       <View style={styles.controls}>
         <TouchableOpacity
-          style={[styles.controlButton, isActive && styles.controlButtonActive]}
+          style={[styles.controlButton, isRecording && styles.controlButtonActive]}
           onPress={handleStartStop}
         >
           <Text style={styles.controlButtonText}>
-            {isActive ? '⏸ Pause' : '▶ Start'}
+            {isRecording ? '⏹ Stop' : '▶ Start'}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.manualRepButton}
           onPress={handleIncrementRep}
+          disabled={!isRecording}
         >
           <Text style={styles.manualRepButtonText}>+1 Rep</Text>
         </TouchableOpacity>
 
-        {repCount > 0 && (
+        {repCount > 0 && !isRecording && (
           <TouchableOpacity style={styles.finishButton} onPress={handleComplete}>
             <Text style={styles.finishButtonText}>✓ Finish</Text>
           </TouchableOpacity>
@@ -261,9 +323,96 @@ const styles = StyleSheet.create({
     flex: 1,
     marginTop: 74, // Height of header (50 + 12 + 12 for padding)
   },
-  feedbackContainer: {
-    height: 220,
+  statusContainer: {
     backgroundColor: '#fff',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 12,
+  },
+  statusItem: {
+    alignItems: 'center',
+  },
+  statusLabel: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    fontWeight: '500',
+  },
+  statusValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#000',
+  },
+  testRecordingContainer: {
+    flex: 1,
+    backgroundColor: '#000',
+    position: 'relative',
+  },
+  testRecordingImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholderView: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#000',
+  },
+  placeholderText: {
+    color: '#666',
+    fontSize: 16,
+  },
+  testBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(255, 193, 7, 0.9)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    zIndex: 10,
+  },
+  testBadgeText: {
+    color: '#000',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  recordingIndicator: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 59, 48, 0.9)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    zIndex: 10,
+  },
+  recordingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#fff',
+    marginRight: 6,
+  },
+  recordingText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  statusHint: {
+    textAlign: 'center',
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
   },
   controls: {
     flexDirection: 'row',

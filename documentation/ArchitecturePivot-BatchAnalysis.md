@@ -386,6 +386,12 @@ interface RepAnalysis {
 - [MediaPipe Pose Detection](https://google.github.io/mediapipe/solutions/pose)
 - [TensorFlow Lite for Mobile](https://www.tensorflow.org/lite)
 
+## 🔒 Related Documentation
+
+- **HIPAA Compliance**: See `HIPAA-Privacy-Plan.md` for privacy and de-identification strategy
+- **Skeleton Overlay**: See `SkeletonOverlayDecision.md` for UI/UX approach
+- **Deployment**: See `iOSDeploymentWorkflow.md` for build and deployment processes
+
 ---
 
 ## ✅ Approval & Next Steps

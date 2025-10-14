@@ -10,7 +10,6 @@ import { ExerciseSessionScreen } from '../screens/ExerciseSessionScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { SessionSummaryScreen } from '../screens/SessionSummaryScreen';
 import { SessionHistoryScreen } from '../screens/SessionHistoryScreen';
-import { PoseDetectionTestScreen } from '../screens/PoseDetectionTestScreen';
 
 // Screen types for navigation
 type Screen =
@@ -20,8 +19,7 @@ type Screen =
   | { type: 'profile' }
   | { type: 'sessions' }
   | { type: 'session-summary'; sessionData: SessionData }
-  | { type: 'session-detail'; sessionId: string }
-  | { type: 'pose-test' };
+  | { type: 'session-detail'; sessionId: string };
 
 // Session data type for summary screen
 type SessionData = {
@@ -69,7 +67,6 @@ const AppContent: React.FC = () => {
     setCurrentScreen({ type: 'session-summary', sessionData });
   const navigateToSessionDetail = (sessionId: string) =>
     setCurrentScreen({ type: 'session-detail', sessionId });
-  const navigateToPoseTest = () => setCurrentScreen({ type: 'pose-test' });
 
   // Render current screen
   const renderScreen = () => {
@@ -80,7 +77,6 @@ const AppContent: React.FC = () => {
             onNavigateToExercise={navigateToExercise}
             onNavigateToSessions={navigateToSessions}
             onNavigateToProfile={navigateToProfile}
-            onNavigateToPoseTest={navigateToPoseTest}
           />
         );
       case 'exercise-detail':
@@ -126,8 +122,6 @@ const AppContent: React.FC = () => {
             <Text style={styles.placeholderSubtext}>(Coming soon)</Text>
           </View>
         );
-      case 'pose-test':
-        return <PoseDetectionTestScreen onBack={navigateToHome} />;
       default:
         return null;
     }

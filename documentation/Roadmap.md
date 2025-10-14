@@ -133,12 +133,54 @@
 
 ---
 
-## Phase 7 – Optional ML Upgrade (Later Phase)
+## Phase 7 – Privacy & HIPAA Compliance (Week 9-12)
+
+**Goals:** Implement image de-identification and prepare for production launch.
+
+**⚠️ IMPORTANT:** Must be completed before public launch or healthcare partnerships.
+
+### Checklist:
+- [ ] **Image De-identification** (See `HIPAA-Privacy-Plan.md`)
+  - [ ] Integrate face detection library (expo-face-detector or ML Kit)
+  - [ ] Implement face blurring/removal algorithm
+  - [ ] Test on various skin tones, lighting conditions
+  - [ ] Ensure pose detection still works with blurred faces
+  - [ ] Performance testing (<500ms per frame)
+- [ ] **Metadata Removal**
+  - [ ] Strip EXIF data (GPS, timestamps, device info)
+  - [ ] Remove any identifying information from uploads
+  - [ ] Verify metadata fully removed
+- [ ] **Local Storage**
+  - [ ] Implement secure local storage for original frames
+  - [ ] Show non-blurred frames in results (locally only)
+  - [ ] Add data cleanup policies
+- [ ] **Feature Flags**
+  - [ ] Add de-identification toggle for gradual rollout
+  - [ ] Test with beta users before full deployment
+- [ ] **Compliance Documentation**
+  - [ ] Update privacy policy
+  - [ ] Update terms of service
+  - [ ] Add user consent flows
+  - [ ] Document data retention policies
+- [ ] **Security Audit**
+  - [ ] Verify HTTPS/TLS everywhere
+  - [ ] Test encryption at rest
+  - [ ] Validate access controls
+  - [ ] Implement audit logging
+
+### Learn:
+- HIPAA De-identification Standards: https://www.hhs.gov/hipaa/for-professionals/privacy/special-topics/de-identification/
+- iOS Vision Framework: https://developer.apple.com/documentation/vision
+- ML Kit Face Detection: https://developers.google.com/ml-kit/vision/face-detection
+
+---
+
+## Phase 8 – Optional ML Upgrade (Later Phase)
 
 **Goals:** Use stored metrics to train ML model for automatic feedback.
 
 ### Checklist:
-- [ ] Collect anonymized joint metrics
+- [ ] Collect anonymized joint metrics (de-identified!)
 - [ ] Train model (TensorFlow / PyTorch)
 - [ ] Add cloud inference endpoint
 - [ ] Compare ML vs heuristic feedback

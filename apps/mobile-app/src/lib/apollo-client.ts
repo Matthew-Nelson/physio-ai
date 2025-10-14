@@ -5,8 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const AUTH_TOKEN_KEY = '@physio_ai:auth_token';
 
 // API URL configuration
-// Always use production backend for now (simplest for device testing)
-// To use local backend on simulator, change this to 'http://localhost:4000/graphql'
+// Using production backend
+// const API_URL = 'http://localhost:4000/graphql';
 const API_URL = 'https://physio-ai-backend.onrender.com/graphql';
 
 // Create HTTP link to your GraphQL endpoint

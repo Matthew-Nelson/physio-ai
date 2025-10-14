@@ -253,7 +253,11 @@ input LogSessionInput {
 - Improve UI/UX based on feedback
 
 ### 7.2 Short-term Expansion (Months 4-6)
-- HIPAA compliance implementation
+- **HIPAA compliance implementation** (See `HIPAA-Privacy-Plan.md`)
+  - Image de-identification (face blurring)
+  - Metadata removal
+  - Privacy policy updates
+  - Security audit
 - Payment processing integration
 - Mobile app store deployment
 - Advanced analytics dashboard
