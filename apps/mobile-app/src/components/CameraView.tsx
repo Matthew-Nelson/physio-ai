@@ -10,9 +10,7 @@ interface CameraViewProps {
   isRecording?: boolean;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CAMERA_ASPECT_RATIO = 4 / 3; // Standard camera ratio
-const CAMERA_HEIGHT = SCREEN_WIDTH / CAMERA_ASPECT_RATIO;
+// Camera will fill all available space (no fixed height)
 
 export const CameraView: React.FC<CameraViewProps> = ({
   cameraService,
@@ -182,8 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   cameraContainer: {
-    width: SCREEN_WIDTH,
-    height: CAMERA_HEIGHT,
+    flex: 1,
     position: 'relative',
     backgroundColor: '#000',
   },

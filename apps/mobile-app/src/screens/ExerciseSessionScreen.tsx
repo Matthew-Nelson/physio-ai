@@ -186,16 +186,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onCancel} style={styles.cancelButton}>
-          <Text style={styles.cancelButtonText}>← Cancel</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{exerciseName}</Text>
-        <View style={styles.placeholder} />
-      </View>
-
-      {/* Camera View */}
+      {/* Camera View - Full screen */}
       <View style={styles.cameraWrapper}>
         {useTestRecording ? (
           // Test recording mode - show current frame
@@ -287,6 +278,15 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Header - Overlay on top */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={onCancel} style={styles.cancelButton}>
+          <Text style={styles.cancelButtonText}>← Cancel</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>{exerciseName}</Text>
+        <View style={styles.placeholder} />
+      </View>
     </View>
   );
 };
@@ -297,18 +297,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    zIndex: 100,
   },
   cancelButton: {
     padding: 8,
@@ -327,7 +327,6 @@ const styles = StyleSheet.create({
   },
   cameraWrapper: {
     flex: 1,
-    marginTop: 74, // Height of header (50 + 12 + 12 for padding)
   },
   statusContainer: {
     backgroundColor: '#fff',
