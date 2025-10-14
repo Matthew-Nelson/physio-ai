@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useMutation, useQuery } from '@apollo/client';
 import { CameraView as ExpoCamera, CameraType } from 'expo-camera';
@@ -38,6 +39,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const [recordedVideoUri, setRecordedVideoUri] = useState<string | null>(null);
   const [videoSizeKB, setVideoSizeKB] = useState<number>(0);
   const [cameraType, setCameraType] = useState<CameraType>('back');
+  const [isUploading, setIsUploading] = useState(false);
 
   const [useTestRecording] = useState(() => {
     // Auto-detect: use test recording on simulator, real camera on device
@@ -185,12 +187,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       return;
     }
 
-    const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 120;
-    const estimatedReps = Math.max(1, Math.floor(duration / 3));
+    const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 0;
 
     console.log('🎬 Starting video upload...');
     console.log('📊 Video URI:', recordedVideoUri);
-    console.log(`⏱️ Duration: ${duration}s (estimated ${estimatedReps} reps)`);
+    console.log(`⏱️ Duration: ${duration}s`);
+
+    setIsUploading(true);
 
     try {
       // Upload video (works for both test mode and real device)
@@ -222,7 +225,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
         variables: {
           input: {
             exerciseId,
-            repCount: estimatedReps, // ML service will detect actual reps
+            repCount: 0, // ML service will detect actual reps
             averageFormScore: 0, // Will be overwritten by ML service
             jointMetrics: [],
             feedback: [],
@@ -246,7 +249,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
         console.warn('⚠️ No session data returned from backend');
         onComplete({
           exerciseName,
-          repCount: estimatedReps,
+          repCount: 0,
           averageFormScore: 0,
           feedback: ['Session saved but analysis unavailable'],
           duration,
@@ -255,6 +258,8 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     } catch (error) {
       console.error('❌ Failed to log session:', error);
       Alert.alert('Error', 'Failed to save session. Check console for details.');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -357,8 +362,19 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
         </TouchableOpacity>
 
         {!isRecording && recordedVideoUri && (
-          <TouchableOpacity style={styles.finishButton} onPress={handleComplete}>
-            <Text style={styles.finishButtonText}>✓ Finish & Analyze</Text>
+          <TouchableOpacity
+            style={[styles.finishButton, isUploading && styles.finishButtonDisabled]}
+            onPress={handleComplete}
+            disabled={isUploading}
+          >
+            {isUploading ? (
+              <View style={styles.buttonContent}>
+                <ActivityIndicator color="#fff" style={styles.spinner} />
+                <Text style={styles.finishButtonText}>Analyzing...</Text>
+              </View>
+            ) : (
+              <Text style={styles.finishButtonText}>✓ Finish & Analyze</Text>
+            )}
           </TouchableOpacity>
         )}
       </View>
@@ -549,6 +565,16 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
+  },
+  finishButtonDisabled: {
+    backgroundColor: '#A0A0A0',
+  },
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  spinner: {
+    marginRight: 8,
   },
   finishButtonText: {
     color: '#fff',
