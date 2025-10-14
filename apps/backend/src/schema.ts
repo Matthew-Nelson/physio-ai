@@ -36,7 +36,30 @@ export const typeDefs = `#graphql
     jointMetrics: [JointMetric]
     feedback: [String]
     duration: Int # in seconds
+    keyframeMoments: [KeyframeMoment]
     createdAt: String!
+  }
+
+  type KeyframeMoment {
+    timestamp: Float!
+    frameImage: String!
+    keypoints: [Keypoint!]!
+    momentType: MomentType!
+    formScore: Float!
+    feedback: [String!]!
+  }
+
+  type Keypoint {
+    x: Float!
+    y: Float!
+    z: Float!
+    visibility: Float!
+  }
+
+  enum MomentType {
+    REP_START
+    REP_BOTTOM
+    REP_TOP
   }
 
   type JointMetric {
@@ -84,6 +107,7 @@ export const typeDefs = `#graphql
     jointMetrics: [JointMetricInput!]
     feedback: [String!]
     duration: Int
+    videoData: String # Base64 encoded H.264 video for ML analysis (optional for test mode)
   }
 
   input JointMetricInput {
@@ -206,6 +230,7 @@ interface LogSessionArgs {
     }>;
     feedback: string[];
     duration?: number;
+    videoData?: string; // Base64 encoded H.264 video
   };
 }
 
@@ -227,6 +252,9 @@ interface UpdateUserArgs {
 
 // Import auth service
 import { AuthService, AuthContext } from './auth';
+
+// Import ML service client
+import { mlServiceClient } from './ml-client';
 
 // Resolvers define how to fetch the types defined in your schema
 export const resolvers = {
@@ -313,9 +341,79 @@ export const resolvers = {
         throw new Error(error instanceof Error ? error.message : 'Registration failed');
       }
     },
-    logSession: (_parent: unknown, { input }: LogSessionArgs, context: AuthContext) => {
+    logSession: async (_parent: unknown, { input }: LogSessionArgs, context: AuthContext) => {
       if (!context.user) {
         throw new Error('Authentication required');
+      }
+
+      console.log('📝 [GRAPHQL] logSession called');
+      console.log('👤 [GRAPHQL] User:', context.user.id, context.user.name);
+      console.log('🏋️ [GRAPHQL] Exercise ID:', input.exerciseId);
+      console.log('🔢 [GRAPHQL] Estimated rep count:', input.repCount);
+
+      let finalFeedback = input.feedback || [];
+      let finalScore = input.averageFormScore;
+      let jointMetrics = input.jointMetrics || [];
+      let keyframeMoments: any[] = [];
+
+      // If video data is provided, send to ML service for analysis
+      if (input.videoData && input.videoData.length > 0) {
+        console.log('🎥 [GRAPHQL] Video data received');
+
+        // Log video size
+        const sizeInBytes = (input.videoData.length * 3) / 4;
+        const sizeInKB = (sizeInBytes / 1024).toFixed(2);
+        const sizeInMB = (sizeInBytes / 1024 / 1024).toFixed(2);
+        console.log(`📦 [GRAPHQL] Video size: ${sizeInKB} KB (${sizeInMB} MB)`);
+
+        try {
+          // Get exercise name for ML service
+          const exercise = exercises.find(ex => ex.id === input.exerciseId);
+          const exerciseType = exercise?.name.toLowerCase() || 'squat';
+
+          console.log('🚀 [GRAPHQL] Sending video to ML service...');
+          const mlResult = await mlServiceClient.analyzeVideo(
+            input.videoData,
+            exerciseType,
+            input.duration || 30
+          );
+
+          console.log('✅ [GRAPHQL] ML video analysis complete');
+          console.log('📈 [GRAPHQL] ML Score:', mlResult.overall_score);
+          console.log(`🎯 [GRAPHQL] Detected reps: ${mlResult.detected_reps} (user estimated: ${input.repCount})`);
+          console.log('🎬 [GRAPHQL] Keyframe moments:', mlResult.keyframe_moments.length);
+          console.log('💬 [GRAPHQL] ML Feedback:', mlResult.summary_feedback);
+
+          // Use ML results
+          finalScore = mlResult.overall_score;
+          finalFeedback = mlResult.summary_feedback;
+
+          // Update rep count with ML-detected value
+          if (mlResult.detected_reps > 0) {
+            input.repCount = mlResult.detected_reps;
+            console.log(`🔄 [GRAPHQL] Updated rep count to ML-detected: ${mlResult.detected_reps}`);
+          }
+
+          // Store keyframe moments
+          keyframeMoments = mlResult.keyframe_moments.map(moment => ({
+            timestamp: moment.timestamp,
+            frameImage: moment.frame_image,
+            keypoints: moment.keypoints,
+            momentType: moment.moment_type,
+            formScore: moment.form_score,
+            feedback: moment.feedback
+          }));
+
+        } catch (error) {
+          console.error('❌ [GRAPHQL] ML service failed:', error);
+          finalFeedback = [
+            'Analysis service temporarily unavailable',
+            'Session recorded with manual scoring',
+            ...(input.feedback || [])
+          ];
+        }
+      } else {
+        console.log('⚠️ [GRAPHQL] No video data provided - using manual scoring');
       }
 
       const newSession = {
@@ -323,10 +421,18 @@ export const resolvers = {
         userId: context.user.id,
         performedAt: new Date().toISOString(),
         duration: input.duration || 0,
-        ...input,
+        exerciseId: input.exerciseId,
+        repCount: input.repCount,
+        averageFormScore: finalScore,
+        jointMetrics,
+        feedback: finalFeedback,
+        keyframeMoments,
         createdAt: new Date().toISOString(),
       };
+
       sessions.push(newSession);
+      console.log('💾 [GRAPHQL] Session saved:', newSession.id);
+
       return newSession;
     },
     createUser: (_parent: unknown, { input }: CreateUserArgs) => {

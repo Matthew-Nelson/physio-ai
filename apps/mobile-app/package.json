@@ -12,6 +12,7 @@
     "@react-native-async-storage/async-storage": "*",
     "@testing-library/react-native": "*",
     "expo": "*",
+    "expo-asset": "*",
     "expo-camera": "*",
     "expo-dev-client": "~5.2.4",
     "expo-gl": "*",

@@ -6,8 +6,8 @@ const AUTH_TOKEN_KEY = '@physio_ai:auth_token';
 
 // API URL configuration
 // Using production backend
-// const API_URL = 'http://localhost:4000/graphql';
-const API_URL = 'https://physio-ai-backend.onrender.com/graphql';
+const API_URL = 'http://localhost:4000/graphql';
+// const API_URL = 'https://physio-ai-backend.onrender.com/graphql';
 
 // Create HTTP link to your GraphQL endpoint
 const httpLink = createHttpLink({

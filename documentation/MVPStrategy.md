@@ -26,18 +26,21 @@ After analyzing the comprehensive goal state and current documentation, this doc
 - **Single Exercise Type**: Squats (most common, well-defined form criteria)
 - **Exercise-Specific Camera Angles**: Side view for optimal squat analysis
 - **Camera Setup Guidance**: Visual instructions for proper camera placement
-- **Keyframe Capture**: Record exercise frames during set (5 FPS - updated from 2 FPS)
+- **Video Recording**: Record exercise as H.264 video during set (720p @ 30 FPS)
 - **Batch Analysis**: Server-side pose detection and form evaluation after set completion
-- **MediaPipe Integration**: 33-keypoint pose detection with angle calculation
+- **MediaPipe Integration**: 33-keypoint pose detection with temporal analysis
+- **ML-Based Rep Detection**: Automatic rep counting using velocity and smoothing algorithms
+- **Movement Quality Analysis**: Tempo, smoothness, and symmetry evaluation
 - **Rule-Based Feedback**: Heuristic form evaluation (knee angle, hip angle, back alignment)
-- **Rep Counting**: Manual counting on client, automatic detection in backend analysis
 - **Session Logging**: Store frames, pose data, analysis results, and session metadata
 - **Results Screen**: Display per-rep analysis with skeleton overlay on key frames
 - **Session History**: View past sessions with progression tracking
 - **Therapist Portal**: Simple web interface for viewing patient sessions (Phase 3)
 - **Basic Authentication**: Simple login system for therapists and patients
 
-**⚠️ ARCHITECTURE CHANGE (Oct 13, 2025)**: Pivoted from real-time on-device analysis to batch server-side analysis. See `ArchitecturePivot-BatchAnalysis.md` for full rationale.
+**⚠️ ARCHITECTURE CHANGES**:
+- **Oct 13, 2025**: Pivoted from real-time on-device analysis to batch server-side analysis. See `ArchitecturePivot-BatchAnalysis.md`.
+- **Oct 14, 2025**: Pivoted from discrete JPEG frames to H.264 video processing for superior ML analysis and efficiency. See `VideoArchitecturePivot.md`.
 
 #### Technical Stack (Updated Oct 2025)
 - **Mobile**: React Native with Expo (iOS focus initially)

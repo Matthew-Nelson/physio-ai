@@ -115,7 +115,22 @@ export const LOG_SESSION = gql`
       averageFormScore
       feedback
       duration
+      keyframeMoments {
+        timestamp
+        frameImage
+        keypoints {
+          x
+          y
+          z
+          visibility
+        }
+        momentType
+        formScore
+        feedback
+      }
       createdAt
     }
   }
 `;
+
+// Note: LogSessionInput now accepts videoData: String! for base64 encoded H.264 video

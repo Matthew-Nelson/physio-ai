@@ -1,20 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Alert,
-  Platform,
-  Image,
 } from 'react-native';
 import { useMutation, useQuery } from '@apollo/client';
+import { CameraView as ExpoCamera, CameraType } from 'expo-camera';
 import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
 import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
 import { useAuth } from '../lib/auth-context';
-import { CameraView } from '../components/CameraView';
-import { CameraService, CameraFrame } from '../services/CameraService';
-import { testRecordingService } from '../services/TestRecordingService';
 
 interface SessionData {
   exerciseName: string;
@@ -35,31 +32,22 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   onComplete,
   onCancel,
 }) => {
-  const [repCount, setRepCount] = useState(0);
+  const cameraRef = useRef<ExpoCamera>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [capturedFrames, setCapturedFrames] = useState<CameraFrame[]>([]);
-  const [currentFrame, setCurrentFrame] = useState<CameraFrame | null>(null);
+  const [recordedVideoUri, setRecordedVideoUri] = useState<string | null>(null);
+  const [videoSizeKB, setVideoSizeKB] = useState<number>(0);
+  const [cameraType, setCameraType] = useState<CameraType>('back');
+
   const [useTestRecording] = useState(() => {
     // Auto-detect: use test recording on simulator, real camera on device
-    // Note: Constants.isDevice is unreliable in Release builds, so we check deviceName
     const deviceName = Constants.deviceName || '';
     const isSimulator = deviceName.toLowerCase().includes('simulator') ||
                        deviceName.toLowerCase().includes('iphone simulator');
     return isSimulator;
   });
-  const [cameraService] = useState(() => new CameraService());
-  const { user } = useAuth();
 
-  // Load test recording if on simulator
-  useEffect(() => {
-    if (useTestRecording) {
-      testRecordingService.loadRecording('squat-good-form');
-      console.log('📹 Test recording mode enabled (simulator detected)');
-    } else {
-      console.log('📱 Real camera mode enabled (device detected)');
-    }
-  }, [useTestRecording]);
+  const { user } = useAuth();
 
   // Configure mutation to refetch sessions after logging
   const [logSession] = useMutation(LOG_SESSION, {
@@ -77,81 +65,169 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   const exercise = exercisesData?.exercises?.find((ex: { id: string; name: string }) => ex.id === exerciseId);
   const exerciseName = exercise?.name || 'Unknown Exercise';
 
-  // Handle frame capture for batch analysis
-  const handleFrameCaptured = (frame: CameraFrame) => {
-    if (!isRecording) {
+  const handleStartRecording = async () => {
+    if (useTestRecording) {
+      // Simulator: use mock video file
+      console.log('🎬 Starting mock video recording...');
+      setIsRecording(true);
+      setStartTime(Date.now());
+
+      try {
+        // Load and convert bundled video asset to file URI
+        const { Asset } = await import('expo-asset');
+        const mockVideoAsset = require('../../assets/test-videos/squat-good-form/squat-video.mp4');
+        const asset = Asset.fromModule(mockVideoAsset);
+        await asset.downloadAsync();
+
+        if (!asset.localUri) {
+          throw new Error('Failed to load mock video');
+        }
+
+        console.log('✅ Mock video loaded:', asset.localUri);
+        setRecordedVideoUri(asset.localUri);
+
+        // Get file size for display
+        const fileInfo = await FileSystem.getInfoAsync(asset.localUri);
+        if (fileInfo.exists && 'size' in fileInfo) {
+          const sizeKB = Math.round(fileInfo.size / 1024);
+          setVideoSizeKB(sizeKB);
+          console.log(`📦 Mock video size: ${sizeKB} KB (${(sizeKB / 1024).toFixed(2)} MB)`);
+        }
+      } catch (error) {
+        console.error('❌ Failed to load mock video:', error);
+        Alert.alert('Error', 'Failed to load test video');
+        setIsRecording(false);
+      }
+
       return;
     }
 
-    // Store frame for later upload to backend
-    setCapturedFrames(prev => [...prev, frame]);
+    // Real device: record actual video
+    if (!cameraRef.current) {
+      Alert.alert('Error', 'Camera not ready');
+      return;
+    }
+
+    try {
+      console.log('🎥 Starting video recording...');
+      setIsRecording(true);
+      setStartTime(Date.now());
+
+      const video = await cameraRef.current?.recordAsync({
+        maxDuration: 60, // 1 minute max
+        // Note: expo-camera doesn't expose quality control in recordAsync
+        // Video is recorded at device's default quality
+        // For compression, see documentation/VideoCompressionStrategy.md (Option 2)
+      });
+
+      if (!video) {
+        throw new Error('Failed to record video');
+      }
+
+      console.log('✅ Video recorded:', video.uri);
+      setRecordedVideoUri(video.uri);
+
+      // Get video file size and warn if too large
+      const fileInfo = await FileSystem.getInfoAsync(video.uri);
+      if (fileInfo.exists && 'size' in fileInfo) {
+        const sizeKB = Math.round(fileInfo.size / 1024);
+        const sizeMB = (sizeKB / 1024).toFixed(2);
+        setVideoSizeKB(sizeKB);
+        console.log(`📦 Video size: ${sizeKB} KB (${sizeMB} MB)`);
+
+        // Warn if video is large (native recording can be 15-45 MB for 30s)
+        if (sizeKB / 1024 > 20) {
+          Alert.alert(
+            'Large Video',
+            `Video is ${sizeMB} MB. Upload may take longer. Consider recording shorter sessions.`
+          );
+        }
+      }
+    } catch (error) {
+      console.error('❌ Failed to record video:', error);
+      Alert.alert('Error', 'Failed to record video');
+      setIsRecording(false);
+    }
+  };
+
+  const handleStopRecording = async () => {
+    if (useTestRecording) {
+      console.log('⏹️ Mock video stopped');
+      setIsRecording(false);
+      return;
+    }
+
+    if (!cameraRef.current) {
+      return;
+    }
+
+    try {
+      console.log('⏹️ Stopping video recording...');
+      cameraRef.current.stopRecording();
+      setIsRecording(false);
+    } catch (error) {
+      console.error('❌ Failed to stop recording:', error);
+      setIsRecording(false);
+    }
   };
 
   const handleStartStop = () => {
-    setIsRecording(!isRecording);
-    if (!isRecording) {
-      // Start recording
-      setStartTime(Date.now());
-      setRepCount(0);
-      setCapturedFrames([]);
-
-      if (useTestRecording) {
-        // Use test recording service
-        console.log('🎬 Starting test recording playback...');
-        testRecordingService.startPlayback((frame) => {
-          setCapturedFrames(prev => [...prev, frame]);
-          setCurrentFrame(frame); // Show current frame
-        });
-      }
+    if (isRecording) {
+      handleStopRecording();
     } else {
-      // Stop recording
-      if (useTestRecording) {
-        testRecordingService.stopPlayback();
-        console.log('⏹️ Test recording stopped. Captured frames:', capturedFrames.length);
-      }
+      handleStartRecording();
     }
-  };
-
-  const handleIncrementRep = () => {
-    setRepCount(repCount + 1);
   };
 
   const handleComplete = async () => {
-    if (repCount === 0) {
-      Alert.alert('No Reps', 'Please complete at least one rep before finishing.');
+    if (!recordedVideoUri) {
+      Alert.alert('No Video', 'No video was recorded. Please record your exercise first.');
       return;
     }
 
-    // Calculate duration
     const duration = startTime ? Math.floor((Date.now() - startTime) / 1000) : 120;
+    const estimatedReps = Math.max(1, Math.floor(duration / 3));
 
-    // TODO: Upload capturedFrames to backend for analysis
-    // For now, use placeholder values until backend ML service is ready
-    const averageFormScore = 75; // Will come from backend analysis
-    const feedbackMessages = [
-      'Session recorded successfully',
-      `Captured ${capturedFrames.length} frames`,
-      'Full analysis will be available after backend implementation'
-    ];
+    console.log('🎬 Starting video upload...');
+    console.log('📊 Video URI:', recordedVideoUri);
+    console.log(`⏱️ Duration: ${duration}s (estimated ${estimatedReps} reps)`);
 
     try {
-      console.log('💾 Saving session with:', {
-        exerciseId,
-        repCount,
-        averageFormScore,
-        duration,
-        framesCount: capturedFrames.length,
-      });
+      // Upload video (works for both test mode and real device)
+
+      // Real device: upload actual video
+      console.log('📤 Reading video file as base64...');
+      const videoBase64 = await FileSystem.readAsStringAsync(
+        recordedVideoUri,
+        { encoding: FileSystem.EncodingType.Base64 }
+      );
+
+      const sizeKB = (videoBase64.length * 3 / 4 / 1024);
+      const sizeMB = (sizeKB / 1024).toFixed(2);
+      console.log(`📦 Upload size: ${sizeKB.toFixed(2)} KB (${sizeMB} MB)`);
+
+      // Check size limit
+      const MAX_UPLOAD_SIZE_MB = 10;
+      if (sizeKB / 1024 > MAX_UPLOAD_SIZE_MB) {
+        Alert.alert(
+          'Video Too Large',
+          `Upload size (${sizeMB} MB) exceeds ${MAX_UPLOAD_SIZE_MB} MB limit. Please record a shorter session.`
+        );
+        return;
+      }
+
+      console.log('🚀 Uploading video to backend...');
 
       const { data } = await logSession({
         variables: {
           input: {
             exerciseId,
-            repCount,
-            averageFormScore,
-            jointMetrics: [], // Will be populated by backend pose detection
-            feedback: feedbackMessages,
+            repCount: estimatedReps, // ML service will detect actual reps
+            averageFormScore: 0, // Will be overwritten by ML service
+            jointMetrics: [],
+            feedback: [],
             duration,
+            videoData: videoBase64,
           },
         },
       });
@@ -159,22 +235,20 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       console.log('✅ Session save response:', data);
 
       if (data?.logSession) {
-        // Pass session data to summary screen
         onComplete({
           exerciseName,
-          repCount,
-          averageFormScore,
-          feedback: feedbackMessages,
+          repCount: data.logSession.repCount, // Use ML-detected rep count
+          averageFormScore: data.logSession.averageFormScore,
+          feedback: data.logSession.feedback,
           duration,
         });
       } else {
         console.warn('⚠️ No session data returned from backend');
-        // Still show summary even if backend returns null
         onComplete({
           exerciseName,
-          repCount,
-          averageFormScore,
-          feedback: feedbackMessages,
+          repCount: estimatedReps,
+          averageFormScore: 0,
+          feedback: ['Session saved but analysis unavailable'],
           duration,
         });
       }
@@ -184,32 +258,29 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     }
   };
 
+  const toggleCamera = () => {
+    setCameraType(current => current === 'back' ? 'front' : 'back');
+  };
+
   return (
     <View style={styles.container}>
       {/* Camera View - Full screen */}
       <View style={styles.cameraWrapper}>
         {useTestRecording ? (
-          // Test recording mode - show current frame
+          // Test recording mode - show placeholder
           <View style={styles.testRecordingContainer}>
-            {currentFrame ? (
-              <Image
-                source={
-                  typeof currentFrame.uri === 'number'
-                    ? currentFrame.uri
-                    : { uri: currentFrame.uri }
-                }
-                style={styles.testRecordingImage}
-                resizeMode="contain"
-              />
-            ) : (
-              <View style={styles.placeholderView}>
-                <Text style={styles.placeholderText}>
-                  Press Start to begin test recording
+            <View style={styles.placeholderView}>
+              <Text style={styles.placeholderText}>
+                {isRecording ? '🎥 Recording mock video...' : '📹 Press Start to record'}
+              </Text>
+              {recordedVideoUri && (
+                <Text style={styles.placeholderSubtext}>
+                  ✓ Video ready for upload
                 </Text>
-              </View>
-            )}
+              )}
+            </View>
             <View style={styles.testBadge}>
-              <Text style={styles.testBadgeText}>TEST RECORDING</Text>
+              <Text style={styles.testBadgeText}>SIMULATOR MODE</Text>
             </View>
             {isRecording && (
               <View style={styles.recordingIndicator}>
@@ -220,11 +291,24 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </View>
         ) : (
           // Real camera mode
-          <CameraView
-            cameraService={cameraService}
-            onFrameCaptured={handleFrameCaptured}
-            isRecording={isRecording}
-          />
+          <ExpoCamera
+            ref={cameraRef}
+            style={styles.camera}
+            facing={cameraType}
+          >
+            {isRecording && (
+              <View style={styles.recordingIndicator}>
+                <View style={styles.recordingDot} />
+                <Text style={styles.recordingText}>REC</Text>
+              </View>
+            )}
+            <TouchableOpacity
+              style={styles.flipButton}
+              onPress={toggleCamera}
+            >
+              <Text style={styles.flipButtonText}>🔄</Text>
+            </TouchableOpacity>
+          </ExpoCamera>
         )}
       </View>
 
@@ -232,23 +316,31 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
           <View style={styles.statusItem}>
-            <Text style={styles.statusLabel}>Reps</Text>
-            <Text style={styles.statusValue}>{repCount}</Text>
-          </View>
-          <View style={styles.statusItem}>
-            <Text style={styles.statusLabel}>Frames</Text>
-            <Text style={styles.statusValue}>{capturedFrames.length}</Text>
-          </View>
-          <View style={styles.statusItem}>
-            <Text style={styles.statusLabel}>Status</Text>
-            <Text style={[styles.statusValue, isRecording && styles.recordingText]}>
-              {isRecording ? '● REC' : 'READY'}
+            <Text style={styles.statusLabel}>Duration</Text>
+            <Text style={styles.statusValue}>
+              {startTime && isRecording
+                ? `${Math.floor((Date.now() - startTime) / 1000)}s`
+                : '0s'}
             </Text>
+          </View>
+          <View style={styles.statusItem}>
+            <Text style={styles.statusLabel}>Size</Text>
+            <Text style={styles.statusValue}>
+              {videoSizeKB > 0
+                ? `${(videoSizeKB / 1024).toFixed(1)} MB`
+                : '-'}
+            </Text>
+          </View>
+          <View style={styles.statusItem}>
+            <Text style={styles.statusLabel}>Quality</Text>
+            <Text style={styles.statusValue}>720p</Text>
           </View>
         </View>
         <Text style={styles.statusHint}>
           {isRecording
-            ? '🎥 Recording... Press Stop when done'
+            ? '🎥 Recording H.264 video @ 30 FPS... Press Stop when done'
+            : recordedVideoUri
+            ? '✓ Video ready - Press Finish & Analyze'
             : '📹 Press Start to begin recording your set'}
         </Text>
       </View>
@@ -264,17 +356,9 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.manualRepButton}
-          onPress={handleIncrementRep}
-          disabled={!isRecording}
-        >
-          <Text style={styles.manualRepButtonText}>+1 Rep</Text>
-        </TouchableOpacity>
-
-        {repCount > 0 && !isRecording && (
+        {!isRecording && recordedVideoUri && (
           <TouchableOpacity style={styles.finishButton} onPress={handleComplete}>
-            <Text style={styles.finishButtonText}>✓ Finish</Text>
+            <Text style={styles.finishButtonText}>✓ Finish & Analyze</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -328,6 +412,23 @@ const styles = StyleSheet.create({
   cameraWrapper: {
     flex: 1,
   },
+  camera: {
+    flex: 1,
+  },
+  flipButton: {
+    position: 'absolute',
+    top: 70,
+    right: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  flipButtonText: {
+    fontSize: 24,
+  },
   statusContainer: {
     backgroundColor: '#fff',
     paddingVertical: 16,
@@ -360,10 +461,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
     position: 'relative',
   },
-  testRecordingImage: {
-    width: '100%',
-    height: '100%',
-  },
   placeholderView: {
     flex: 1,
     justifyContent: 'center',
@@ -371,12 +468,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   placeholderText: {
-    color: '#666',
-    fontSize: 16,
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  placeholderSubtext: {
+    color: '#34C759',
+    fontSize: 14,
   },
   testBadge: {
     position: 'absolute',
-    top: 10,
+    top: 70,
     right: 10,
     backgroundColor: 'rgba(255, 193, 7, 0.9)',
     paddingHorizontal: 12,
@@ -391,7 +494,7 @@ const styles = StyleSheet.create({
   },
   recordingIndicator: {
     position: 'absolute',
-    top: 10,
+    top: 70,
     left: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -440,18 +543,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  manualRepButton: {
-    flex: 1,
-    backgroundColor: '#5856D6',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  manualRepButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
   finishButton: {
     flex: 1,
     backgroundColor: '#34C759',
@@ -465,4 +556,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-

@@ -68,7 +68,7 @@ async function startServer() {
       },
       credentials: true,
     }),
-    express.json(),
+    express.json({ limit: '50mb' }), // Video uploads: Native quality = ~15-45 MB raw, ~20-60 MB base64 (will compress in post-MVP)
     createAuthMiddleware(), // Add authentication middleware
     expressMiddleware(server, {
       context: createGraphQLContext, // Add GraphQL context with auth

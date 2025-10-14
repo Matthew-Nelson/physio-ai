@@ -1,4 +1,5 @@
 import { CameraFrame } from './CameraService';
+import { Asset } from 'expo-asset';
 
 /**
  * Test Recording Service
@@ -194,7 +195,7 @@ export class TestRecordingService {
 
   /**
    * Start playback of loaded recording
-   * Simulates recording at 2 FPS (1 frame every 500ms)
+   * Simulates recording at 5 FPS (1 frame every 200ms) - matches real camera
    */
   startPlayback(onFrame: (frame: CameraFrame) => void): void {
     if (!this.currentRecording) {
@@ -208,7 +209,7 @@ export class TestRecordingService {
     // Emit first frame immediately
     this.emitCurrentFrame();
 
-    // Emit subsequent frames at 2 FPS (every 500ms)
+    // Emit subsequent frames at 5 FPS (every 200ms) - matches real camera
     this.playbackIntervalId = setInterval(() => {
       if (!this.isPlaying) {
         return;
@@ -223,7 +224,7 @@ export class TestRecordingService {
       }
 
       this.emitCurrentFrame();
-    }, 500); // 2 FPS
+    }, 200); // 5 FPS - matches real camera
   }
 
   /**
@@ -238,8 +239,49 @@ export class TestRecordingService {
   }
 
   /**
-   * Get all frames from current recording
-   * Used for uploading to backend
+   * Get all frames as file URIs for ML analysis
+   * Converts bundled assets to downloadable file URIs
+   */
+  async getAllFramesAsFileURIs(): Promise<CameraFrame[]> {
+    if (!this.currentRecording) {
+      return [];
+    }
+
+    console.log('📥 Converting test recording assets to file URIs...');
+    const framePromises = this.currentRecording.frames.map(async (frameAsset, index) => {
+      try {
+        // Convert require() asset to Asset object and download
+        const asset = Asset.fromModule(frameAsset);
+        await asset.downloadAsync();
+
+        if (!asset.localUri) {
+          throw new Error(`Failed to download asset ${index}`);
+        }
+
+        const frame: CameraFrame = {
+          uri: asset.localUri, // File URI (string) - CameraFrame allows string | number
+          width: asset.width || 1920,
+          height: asset.height || 1080,
+          timestamp: index * 200, // 200ms apart (5 FPS)
+        };
+
+        return frame;
+      } catch (error) {
+        console.error(`❌ Failed to convert frame ${index}:`, error);
+        return null;
+      }
+    });
+
+    const frames = await Promise.all(framePromises);
+    const validFrames = frames.filter((f): f is CameraFrame => f !== null);
+
+    console.log(`✅ Converted ${validFrames.length}/${frames.length} test frames to file URIs`);
+    return validFrames;
+  }
+
+  /**
+   * Get all frames from current recording (legacy - returns asset IDs)
+   * @deprecated Use getAllFramesAsFileURIs() for ML analysis
    */
   getAllFrames(): CameraFrame[] {
     if (!this.currentRecording) {
@@ -250,7 +292,7 @@ export class TestRecordingService {
       uri: frameAsset, // require() number
       width: 640, // Mock dimensions
       height: 480,
-      timestamp: index * 500, // 500ms apart (2 FPS)
+      timestamp: index * 200, // 200ms apart (5 FPS)
     }));
   }
 
