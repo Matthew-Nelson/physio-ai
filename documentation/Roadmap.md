@@ -1,55 +1,98 @@
 # Physio AI Development Roadmap
 
-## Phase 1 – Environment Setup (Week 1–2)
+**Last Updated:** October 14, 2025  
+**Status:** Phase 1 Complete, Phase 2 In Progress  
+**Architecture:** Batch server-side analysis with MediaPipe
 
-**Goals:** Get all development tools running locally and ready to iterate.
-
-### Checklist:
-- [ ] Install Node.js (v18+) and Yarn or npm
-- [ ] Set up a monorepo (using Nx, Turborepo, or a simple folder structure):
-  ```
-  /mobile-app
-  /web-portal
-  /backend
-  ```
-- [ ] Install React Native CLI and Expo CLI
-  - Docs: https://docs.expo.dev/get-started/installation/
-- [ ] Create a new Expo React Native app
-  ```bash
-  npx create-expo-app@latest physio-ai
-  ```
-- [ ] Run the app in the iOS simulator (Xcode required) or Expo Go app
-- [ ] Initialize GitHub repo and connect to CI/CD (GitHub Actions)
-- [ ] Set up a GraphQL playground using Apollo Server locally
-  - Docs: https://www.apollographql.com/docs/apollo-server/getting-started/
-- [ ] Plan your schema: User, Therapist, Exercise, Session
-
-### Learn:
-- React Native basics: https://reactnative.dev/docs/getting-started
-- Expo camera setup: https://docs.expo.dev/versions/latest/sdk/camera/
-- Apollo Client setup in React Native
+> **📝 Note:** This roadmap has been updated to reflect the architectural pivot from real-time client-side analysis to batch server-side analysis. See `ArchitecturePivot-BatchAnalysis.md` and `MLBackendStrategy.md` for details.
 
 ---
 
-## Phase 2 – Pose Detection Prototype (Week 2–3)
+## ✅ Phase 1 – Foundation & Camera Integration (COMPLETE)
 
-**Goals:** Display real-time skeleton overlay and collect joint data.
+**Duration:** 2 weeks (Oct 1-14, 2025)  
+**Status:** ✅ 100% Complete
 
-### Checklist:
-- [ ] Integrate MediaPipe Pose (via TensorFlow.js or React Native wrapper)
-  - Docs: https://developers.google.com/mediapipe/solutions/vision/pose
-- [ ] Display the camera feed and overlay detected skeleton joints
-- [ ] Extract 2D keypoints (x, y) for each major joint
-- [ ] Store joint data locally (in memory or AsyncStorage)
-- [ ] Test with sample movements (e.g., squats, shoulder raises)
+**Goals:** Get infrastructure running and camera capture working.
 
-### Learn:
-- TensorFlow.js Pose model: https://github.com/tensorflow/tfjs-models/tree/master/pose-detection
-- Canvas overlays in React Native (for skeleton visualization)
+### Completed:
+- [x] Set up Nx monorepo with mobile-app and backend
+- [x] Install Node.js, React Native, and Expo
+- [x] Create Expo React Native app
+- [x] Run app on iOS simulator and physical iPhone
+- [x] Initialize GitHub repo (github.com/Matthew-Nelson/physio-ai)
+- [x] Set up GraphQL backend with Apollo Server
+- [x] Deploy backend to Render with PostgreSQL
+- [x] Implement authentication (login/logout)
+- [x] Create GraphQL schema (User, Exercise, ExerciseSession)
+- [x] Implement camera capture at 5 FPS
+- [x] Add recording indicators and frame counter
+- [x] Create test recording service for simulator
+- [x] Implement session logging (metadata)
+- [x] Add session history and summary screens
+- [x] Establish iOS deployment workflow via Xcode
+
+### Key Achievements:
+- ✅ Production backend live on Render
+- ✅ PostgreSQL database operational
+- ✅ Mobile app capturing frames on physical iPhone
+- ✅ Authentication working end-to-end
+- ✅ Session metadata saving to production database
 
 ---
 
-## Phase 3 – Heuristic Form Evaluation (Week 3–4)
+## 🔄 Phase 2 – ML Integration & Frame Upload (Week 3)
+
+**Duration:** 3-4 days (Oct 15-18, 2025)  
+**Status:** 🔄 In Progress (0% complete)
+
+**Goals:** Set up Python ML service and implement frame upload pipeline.
+
+### Checklist:
+- [ ] **Python ML Service Setup**
+  - [ ] Create `apps/ml-service` directory
+  - [ ] Install FastAPI, MediaPipe, OpenCV, NumPy
+  - [ ] Implement `/analyze` endpoint
+  - [ ] Add MediaPipe pose detection (33 keypoints)
+  - [ ] Calculate joint angles (knee, hip, back)
+  - [ ] Test locally with sample images
+
+- [ ] **Backend Integration**
+  - [ ] Update GraphQL schema to accept frames
+  - [ ] Add `FrameInput` type (base64Data, width, height, timestamp)
+  - [ ] Update `logSession` resolver to call Python service
+  - [ ] Add error handling for ML service failures
+  - [ ] Update database schema for pose data
+  - [ ] Test Node.js → Python communication
+
+- [ ] **Mobile App Frame Upload**
+  - [ ] Install `expo-file-system` in mobile-app
+  - [ ] Convert captured frames to base64
+  - [ ] Update `LOG_SESSION` mutation to include frames
+  - [ ] Add loading state during upload/analysis
+  - [ ] Test with 50-frame upload (~2-5 MB)
+  - [ ] Optimize payload size
+
+- [ ] **Deployment & Testing**
+  - [ ] Deploy Python ML service to Render
+  - [ ] Test end-to-end flow on physical iPhone
+  - [ ] Verify pose data storage
+  - [ ] Performance optimization
+
+### Key Deliverables:
+- ✅ Python ML service running on Render
+- ✅ Frames uploading from mobile app
+- ✅ MediaPipe analyzing poses (>90% confidence)
+- ✅ Pose data stored in database
+
+### Resources:
+- MediaPipe Pose: https://developers.google.com/mediapipe/solutions/vision/pose_landmarker
+- FastAPI: https://fastapi.tiangolo.com/
+- Render Python Deployment: https://render.com/docs/deploy-fastapi
+
+---
+
+## Phase 3 – Form Analysis & Results Display (Week 4)
 
 **Goals:** Turn keypoint data into useful form feedback.
 
