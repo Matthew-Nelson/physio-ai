@@ -213,6 +213,16 @@ export class MLServiceClient {
           return acc;
         }, {} as Record<string, number>);
         console.log('  ', momentCounts);
+
+        // Log sample keyframe data
+        const sample = result.keyframe_moments[0];
+        console.log('🔍 [ML-CLIENT] Sample keyframe received:');
+        console.log('   timestamp:', sample.timestamp);
+        console.log('   moment_type:', sample.moment_type);
+        console.log('   frame_width:', sample.frame_width);
+        console.log('   frame_height:', sample.frame_height);
+        console.log('   keypoints count:', sample.keypoints?.length);
+        console.log('   frame_image length:', sample.frame_image?.length);
       }
 
       return result;

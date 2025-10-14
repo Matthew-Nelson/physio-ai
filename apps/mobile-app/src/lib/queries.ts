@@ -118,6 +118,8 @@ export const LOG_SESSION = gql`
       keyframeMoments {
         timestamp
         frameImage
+        frameWidth
+        frameHeight
         keypoints {
           x
           y

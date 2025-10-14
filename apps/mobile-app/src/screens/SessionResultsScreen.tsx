@@ -6,66 +6,74 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
+  Dimensions,
 } from 'react-native';
 import { SkeletonOverlay, Keypoint } from '../components/SkeletonOverlay';
-import { CameraFrame } from '../services/CameraService';
 
-// Backend analysis response types
-interface PoseDataPerFrame {
-  frameIndex: number;
+// Keyframe moment from backend (video analysis)
+interface KeyframeMoment {
   timestamp: number;
+  frameImage: string; // Base64 JPEG
+  frameWidth: number;  // Actual pixel width from ML service
+  frameHeight: number; // Actual pixel height from ML service
   keypoints: Keypoint[];
-  angles: {
-    left_knee: number;
-    right_knee: number;
-    left_hip: number;
-    right_hip: number;
-    back: number;
-  };
-  originalWidth: number;
-  originalHeight: number;
-}
-
-interface RepAnalysis {
-  repNumber: number;
-  startFrame: number;
-  endFrame: number;
-  score: number;
+  momentType: 'REP_START' | 'REP_BOTTOM' | 'REP_TOP';
+  formScore: number;
   feedback: string[];
-  keyFrame: number; // Best frame to show (e.g., bottom of squat)
 }
 
-interface AnalysisResult {
-  sessionId: string;
-  overallScore: number;
-  frames: PoseDataPerFrame[];
-  reps: RepAnalysis[];
-  trends: string[];
-  recommendations: string[];
+// Session data from backend
+interface SessionData {
+  exerciseName: string;
+  repCount: number;
+  averageFormScore: number;
+  feedback: string[];
+  duration: number;
+  keyframeMoments?: KeyframeMoment[];
 }
 
 interface SessionResultsScreenProps {
-  frames: CameraFrame[];       // Original frames stored locally
-  analysisResult: AnalysisResult; // From backend
-  exerciseName: string;
+  sessionData: SessionData;
   onBack: () => void;
   onContinue: () => void;
 }
 
 export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
-  frames,
-  analysisResult,
-  exerciseName,
+  sessionData,
   onBack,
   onContinue,
 }) => {
-  const { overallScore, reps, trends, recommendations } = analysisResult;
+  const {
+    exerciseName,
+    repCount,
+    averageFormScore,
+    feedback,
+    keyframeMoments = [],
+  } = sessionData;
+
+  const screenWidth = Dimensions.get('window').width;
+  const imageWidth = screenWidth - 32; // Account for padding
+  const imageHeight = (imageWidth * 4) / 3; // 4:3 aspect ratio
 
   // Get score color based on value
   const getScoreColor = (score: number) => {
     if (score >= 80) return '#34C759'; // Green
     if (score >= 60) return '#FF9500'; // Orange
     return '#FF3B30'; // Red
+  };
+
+  // Get moment type label
+  const getMomentLabel = (type: string) => {
+    switch (type) {
+      case 'REP_START':
+        return '🔵 Start';
+      case 'REP_BOTTOM':
+        return '🔴 Bottom';
+      case 'REP_TOP':
+        return '🟢 Top';
+      default:
+        return type;
+    }
   };
 
   return (
@@ -86,100 +94,173 @@ export const SessionResultsScreen: React.FC<SessionResultsScreenProps> = ({
           <View
             style={[
               styles.scoreCircle,
-              { borderColor: getScoreColor(overallScore) },
+              { borderColor: getScoreColor(averageFormScore) },
             ]}
           >
             <Text
-              style={[styles.scoreText, { color: getScoreColor(overallScore) }]}
+              style={[
+                styles.scoreText,
+                { color: getScoreColor(averageFormScore) },
+              ]}
             >
-              {overallScore}%
+              {Math.round(averageFormScore)}
             </Text>
             <Text style={styles.scoreLabel}>Overall Score</Text>
           </View>
-          <Text style={styles.repsCompleted}>{reps.length} Reps Completed</Text>
+          <Text style={styles.repsCompleted}>{repCount} Reps Completed</Text>
         </View>
 
-        {/* Rep-by-Rep Analysis */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Rep Analysis</Text>
-          {reps.map((rep) => {
-            const frame = frames[rep.keyFrame];
-            const poseData = analysisResult.frames[rep.keyFrame];
-
-            return (
-              <View key={rep.repNumber} style={styles.repCard}>
-                {/* Rep Header */}
-                <View style={styles.repHeader}>
-                  <Text style={styles.repNumber}>Rep {rep.repNumber}</Text>
-                  <Text
-                    style={[
-                      styles.repScore,
-                      { color: getScoreColor(rep.score) },
-                    ]}
-                  >
-                    {rep.score}%
-                  </Text>
-                </View>
-
-                {/* Image with Skeleton Overlay */}
-                <View style={styles.imageContainer}>
-                  <Image
-                    source={
-                      typeof frame.uri === 'number'
-                        ? frame.uri
-                        : { uri: frame.uri }
-                    }
-                    style={styles.image}
-                    resizeMode="cover"
-                  />
-                  {poseData && (
-                    <SkeletonOverlay
-                      keypoints={poseData.keypoints}
-                      imageWidth={300}
-                      imageHeight={400}
-                      originalWidth={poseData.originalWidth}
-                      originalHeight={poseData.originalHeight}
-                      color={getScoreColor(rep.score)}
-                    />
-                  )}
-                </View>
-
-                {/* Feedback */}
-                <View style={styles.feedbackContainer}>
-                  {rep.feedback.map((fb, index) => (
-                    <View key={index} style={styles.feedbackItem}>
-                      <Text style={styles.feedbackBullet}>•</Text>
-                      <Text style={styles.feedbackText}>{fb}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Trends & Insights */}
-        {trends.length > 0 && (
+        {/* Overall Feedback */}
+        {feedback && feedback.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Trends</Text>
-            {trends.map((trend, index) => (
-              <View key={index} style={styles.insightCard}>
-                <Text style={styles.insightText}>{trend}</Text>
+            <Text style={styles.sectionTitle}>Summary Feedback</Text>
+            {feedback.map((fb, index) => (
+              <View key={index} style={styles.feedbackItem}>
+                <Text style={styles.feedbackBullet}>•</Text>
+                <Text style={styles.feedbackText}>{fb}</Text>
               </View>
             ))}
           </View>
         )}
 
-        {/* Recommendations */}
-        {recommendations.length > 0 && (
+        {/* Keyframe Moments - TESTING: Show only first one */}
+        {keyframeMoments && keyframeMoments.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Recommendations</Text>
-            {recommendations.map((rec, index) => (
-              <View key={index} style={styles.recommendationCard}>
-                <Text style={styles.recommendationIcon}>💡</Text>
-                <Text style={styles.recommendationText}>{rec}</Text>
-              </View>
-            ))}
+            <Text style={styles.sectionTitle}>
+              Keyframe Test (showing 1/{keyframeMoments.length})
+            </Text>
+            {(() => {
+              const moment = keyframeMoments.find(m => m !== null); // Find first non-null keyframe
+
+              if (!moment) {
+                return (
+                  <View style={{ padding: 20, backgroundColor: '#ffebee' }}>
+                    <Text style={{ color: '#c62828', fontSize: 16, fontWeight: '600' }}>
+                      ⚠️ No valid keyframe moments received
+                    </Text>
+                    <Text style={{ color: '#666', fontSize: 14, marginTop: 8 }}>
+                      Backend may need to be restarted. Check console logs.
+                    </Text>
+                  </View>
+                );
+              }
+              const debugInfo = {
+                keypointsCount: moment.keypoints?.length || 0,
+                firstKeypoint: moment.keypoints?.[0] || null,
+                timestamp: moment.timestamp,
+                momentType: moment.momentType,
+              };
+
+              console.log('🔍 [DEBUG] Keyframe moment:', debugInfo);
+              console.log('🔍 [DEBUG] Image URI length:', moment.frameImage?.length || 0);
+              console.log('🔍 [DEBUG] Display dimensions:', { imageWidth, imageHeight });
+
+              return (
+                <View key={0} style={styles.keyframeCard}>
+                  {/* Moment Header */}
+                  <View style={styles.momentHeader}>
+                    <Text style={styles.momentLabel}>
+                      {getMomentLabel(moment.momentType)}
+                    </Text>
+                    <Text style={styles.momentTime}>
+                      {moment.timestamp.toFixed(1)}s
+                    </Text>
+                    <Text
+                      style={[
+                        styles.momentScore,
+                        { color: getScoreColor(moment.formScore) },
+                      ]}
+                    >
+                      {Math.round(moment.formScore)}
+                    </Text>
+                  </View>
+
+                  {/* Debug Info */}
+                  <View style={{ padding: 12, backgroundColor: '#f0f0f0' }}>
+                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
+                      📊 Keypoints: {moment.keypoints?.length || 0}
+                    </Text>
+                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
+                      🖼️ Image: {moment.frameImage ? `${(moment.frameImage.length / 1024).toFixed(1)} KB` : 'N/A'}
+                    </Text>
+                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
+                      📐 Frame: {moment.frameWidth} x {moment.frameHeight}
+                    </Text>
+                    <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
+                      📱 Display: {imageWidth} x {imageHeight}
+                    </Text>
+                    {moment.keypoints?.[0] && (
+                      <Text style={{ fontSize: 12, fontFamily: 'monospace' }}>
+                        🎯 Sample KP: ({moment.keypoints[0].x.toFixed(1)}, {moment.keypoints[0].y.toFixed(1)})
+                      </Text>
+                    )}
+                  </View>
+
+                  {/* Image with Skeleton Overlay */}
+                  <View
+                    style={[
+                      styles.imageContainer,
+                      { width: imageWidth, height: imageHeight },
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: `data:image/jpeg;base64,${moment.frameImage}` }}
+                      style={styles.image}
+                      resizeMode="contain"
+                      onLoad={(e) => {
+                        console.log('✅ [DEBUG] Image loaded:', e.nativeEvent);
+                      }}
+                      onError={(e) => {
+                        console.error('❌ [DEBUG] Image load error:', e.nativeEvent.error);
+                      }}
+                    />
+                    {moment.keypoints && moment.keypoints.length > 0 && (
+                      <SkeletonOverlay
+                        keypoints={moment.keypoints.map((kp, index) => {
+                          // MediaPipe Pose has 33 landmarks in specific order
+                          const landmarkNames = [
+                            'nose', 'left_eye_inner', 'left_eye', 'left_eye_outer',
+                            'right_eye_inner', 'right_eye', 'right_eye_outer',
+                            'left_ear', 'right_ear', 'mouth_left', 'mouth_right',
+                            'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
+                            'left_wrist', 'right_wrist', 'left_pinky', 'right_pinky',
+                            'left_index', 'right_index', 'left_thumb', 'right_thumb',
+                            'left_hip', 'right_hip', 'left_knee', 'right_knee',
+                            'left_ankle', 'right_ankle', 'left_heel', 'right_heel',
+                            'left_foot_index', 'right_foot_index'
+                          ];
+
+                          return {
+                            name: landmarkNames[index] || `point_${index}`,
+                            x: kp.x,  // Already in pixels from ML service
+                            y: kp.y,  // Already in pixels from ML service
+                            z: kp.z || 0,
+                            confidence: kp.visibility || 0,
+                          };
+                        })}
+                        imageWidth={imageWidth}
+                        imageHeight={imageHeight}
+                        originalWidth={moment.frameWidth}   // Use actual frame dimensions
+                        originalHeight={moment.frameHeight} // Use actual frame dimensions
+                        color={getScoreColor(moment.formScore)}
+                      />
+                    )}
+                  </View>
+
+                  {/* Moment Feedback */}
+                  {moment.feedback && moment.feedback.length > 0 && (
+                    <View style={styles.feedbackContainer}>
+                      {moment.feedback.map((fb, fbIndex) => (
+                        <View key={fbIndex} style={styles.feedbackItem}>
+                          <Text style={styles.feedbackBullet}>•</Text>
+                          <Text style={styles.feedbackText}>{fb}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              );
+            })()}
           </View>
         )}
 
@@ -272,29 +353,35 @@ const styles = StyleSheet.create({
     color: '#000',
     marginBottom: 16,
   },
-  repCard: {
+  keyframeCard: {
     marginBottom: 24,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#f9f9f9',
+    backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
-  repHeader: {
+  momentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#f9f9f9',
     borderBottomWidth: 1,
     borderBottomColor: '#e0e0e0',
   },
-  repNumber: {
-    fontSize: 18,
+  momentLabel: {
+    fontSize: 16,
     fontWeight: '600',
     color: '#000',
+    flex: 1,
   },
-  repScore: {
+  momentTime: {
+    fontSize: 14,
+    color: '#666',
+    marginRight: 12,
+  },
+  momentScore: {
     fontSize: 20,
     fontWeight: '700',
   },

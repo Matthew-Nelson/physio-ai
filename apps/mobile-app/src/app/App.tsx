@@ -28,6 +28,14 @@ type SessionData = {
   averageFormScore: number;
   feedback: string[];
   duration: number;
+  keyframeMoments?: Array<{
+    timestamp: number;
+    frameImage: string;
+    keypoints: Array<{ x: number; y: number; z: number; visibility: number }>;
+    momentType: string;
+    formScore: number;
+    feedback: string[];
+  }>;
 };
 
 // Main app content with navigation

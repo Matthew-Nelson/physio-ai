@@ -141,6 +141,8 @@ class VideoKeypoint(BaseModel):
 class VideoKeyframeMoment(BaseModel):
     timestamp: float
     frame_image: str
+    frame_width: int      # NEW: Actual frame width in pixels
+    frame_height: int     # NEW: Actual frame height in pixels
     keypoints: List[VideoKeypoint]
     moment_type: str
     form_score: float
@@ -533,8 +535,11 @@ async def analyze_video(request: VideoAnalyzeRequest):
         cap = cv2.VideoCapture(video_path)
         fps = cap.get(cv2.CAP_PROP_FPS)
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-
+        original_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        original_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        
         print(f"📹 [ML-SERVICE] Video: {fps} FPS, {total_frames} frames")
+        print(f"📐 [ML-SERVICE] Original dimensions: {original_width}x{original_height}")
 
         # 3. Process all frames to extract pose data
         all_keypoints = []
@@ -574,8 +579,8 @@ async def analyze_video(request: VideoAnalyzeRequest):
 
         # 5. Calculate adaptive quality settings
         total_keyframes = len(reps) * 3  # 3 moments per rep
-        quality_settings = calculate_adaptive_quality(total_keyframes)
-
+        quality_settings = calculate_adaptive_quality(total_keyframes, original_width, original_height)
+        
         print(f"📊 [ML-SERVICE] Adaptive quality: {quality_settings['resolution']} @ Q{quality_settings['quality']}")
         print(f"📦 [ML-SERVICE] Expected payload: ~{total_keyframes * quality_settings['expected_size_kb']} KB")
 
@@ -604,8 +609,16 @@ async def analyze_video(request: VideoAnalyzeRequest):
                     results = pose.process(frame_rgb)
 
                     if results.pose_landmarks:
-                        # Extract keypoints
-                        keypoints = extract_keypoints(results.pose_landmarks.landmark)
+                        # Extract keypoints and convert to pixel coordinates
+                        frame_width, frame_height = quality_settings['resolution']
+                        keypoints = []
+                        for landmark in results.pose_landmarks.landmark:
+                            keypoints.append({
+                                'x': landmark.x * frame_width,   # Convert normalized to pixels
+                                'y': landmark.y * frame_height,  # Convert normalized to pixels
+                                'z': landmark.z,
+                                'visibility': landmark.visibility
+                            })
 
                         # Calculate angles
                         angles = calculate_squat_angles(results.pose_landmarks.landmark)
@@ -621,14 +634,21 @@ async def analyze_video(request: VideoAnalyzeRequest):
                         )
                         frame_base64 = base64.b64encode(buffer).decode('utf-8')
 
-                        keyframe_moments.append({
+                        keyframe_moment = {
                             'timestamp': time,
                             'frame_image': frame_base64,
+                            'frame_width': frame_width,     # Add actual dimensions
+                            'frame_height': frame_height,   # Add actual dimensions
                             'keypoints': keypoints,
                             'moment_type': moment_type,
                             'form_score': score,
                             'feedback': feedback
-                        })
+                        }
+                        keyframe_moments.append(keyframe_moment)
+
+                        # Log keyframe details
+                        print(f"  🖼️ [ML-SERVICE] Keyframe added: t={time:.1f}s, type={moment_type}, "
+                              f"dims={frame_width}x{frame_height}, kp={len(keypoints)}, score={score:.1f}")
 
         cap.release()
 
@@ -648,6 +668,15 @@ async def analyze_video(request: VideoAnalyzeRequest):
         actual_size_kb = sum(len(m['frame_image']) * 3/4/1024 for m in keyframe_moments)
         print(f"📦 [ML-SERVICE] Actual payload: {actual_size_kb:.2f} KB ({len(keyframe_moments)} keyframes)")
         print(f"📈 [ML-SERVICE] Overall score: {overall_score:.1f}")
+
+        # Log sample keyframe before returning
+        if keyframe_moments:
+            sample = keyframe_moments[0]
+            print(f"🔍 [ML-SERVICE] Sample keyframe keys: {list(sample.keys())}")
+            print(f"🔍 [ML-SERVICE] Sample has frame_width: {'frame_width' in sample}")
+            print(f"🔍 [ML-SERVICE] Sample has frame_height: {'frame_height' in sample}")
+            print(f"🔍 [ML-SERVICE] Sample frame_width value: {sample.get('frame_width')}")
+            print(f"🔍 [ML-SERVICE] Sample frame_height value: {sample.get('frame_height')}")
 
         return VideoAnalyzeResponse(
             detected_reps=len(reps),

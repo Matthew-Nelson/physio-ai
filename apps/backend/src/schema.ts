@@ -40,14 +40,16 @@ export const typeDefs = `#graphql
     createdAt: String!
   }
 
-  type KeyframeMoment {
-    timestamp: Float!
-    frameImage: String!
-    keypoints: [Keypoint!]!
-    momentType: MomentType!
-    formScore: Float!
-    feedback: [String!]!
-  }
+type KeyframeMoment {
+  timestamp: Float!
+  frameImage: String!
+  frameWidth: Int!
+  frameHeight: Int!
+  keypoints: [Keypoint!]!
+  momentType: MomentType!
+  formScore: Float!
+  feedback: [String!]!
+}
 
   type Keypoint {
     x: Float!
@@ -395,14 +397,37 @@ export const resolvers = {
           }
 
           // Store keyframe moments
+          console.log('🔄 [GRAPHQL] Mapping keyframe moments from ML service...');
+          console.log('🔄 [GRAPHQL] ML result has keyframe_moments:', !!mlResult.keyframe_moments);
+          console.log('🔄 [GRAPHQL] ML keyframe_moments count:', mlResult.keyframe_moments?.length);
+
+          if (mlResult.keyframe_moments && mlResult.keyframe_moments.length > 0) {
+            const mlSample = mlResult.keyframe_moments[0];
+            console.log('🔍 [GRAPHQL] ML sample before mapping:');
+            console.log('   Keys:', Object.keys(mlSample));
+            console.log('   frame_width:', mlSample.frame_width);
+            console.log('   frame_height:', mlSample.frame_height);
+          }
+
           keyframeMoments = mlResult.keyframe_moments.map(moment => ({
             timestamp: moment.timestamp,
             frameImage: moment.frame_image,
+            frameWidth: moment.frame_width,   // NEW: Added frame dimensions
+            frameHeight: moment.frame_height, // NEW: Added frame dimensions
             keypoints: moment.keypoints,
             momentType: moment.moment_type,
             formScore: moment.form_score,
             feedback: moment.feedback
           }));
+
+          console.log('✅ [GRAPHQL] Mapped keyframe moments count:', keyframeMoments.length);
+          if (keyframeMoments.length > 0) {
+            const mappedSample = keyframeMoments[0];
+            console.log('🔍 [GRAPHQL] Mapped sample after mapping:');
+            console.log('   Keys:', Object.keys(mappedSample));
+            console.log('   frameWidth:', mappedSample.frameWidth);
+            console.log('   frameHeight:', mappedSample.frameHeight);
+          }
 
         } catch (error) {
           console.error('❌ [GRAPHQL] ML service failed:', error);
@@ -432,6 +457,15 @@ export const resolvers = {
 
       sessions.push(newSession);
       console.log('💾 [GRAPHQL] Session saved:', newSession.id);
+      console.log('📤 [GRAPHQL] Returning session with keyframeMoments count:', newSession.keyframeMoments?.length);
+      if (newSession.keyframeMoments && newSession.keyframeMoments.length > 0) {
+        const returnSample = newSession.keyframeMoments[0];
+        console.log('🔍 [GRAPHQL] Return sample:');
+        console.log('   Type:', typeof returnSample);
+        console.log('   Is null?:', returnSample === null);
+        console.log('   Keys:', returnSample ? Object.keys(returnSample) : 'N/A');
+        console.log('   frameWidth:', returnSample?.frameWidth);
+      }
 
       return newSession;
     },

@@ -7,40 +7,62 @@ import cv2
 from typing import List
 
 
-def calculate_adaptive_quality(total_keyframes: int) -> dict:
+def calculate_adaptive_quality(total_keyframes: int, original_width: int = 1920, original_height: int = 1080) -> dict:
     """
-    Dynamically adjust quality to keep payload reasonable
-
+    Dynamically adjust quality while preserving aspect ratio
+    
     Args:
         total_keyframes: Total number of keyframes to extract
-
+        original_width: Original video width
+        original_height: Original video height
+    
     Returns:
         Dictionary with quality, resolution, and expected size
     """
+    # Determine max dimension based on keyframe count
     if total_keyframes <= 20:
-        return {
-            'quality': 85,
-            'resolution': (1280, 720),  # 720p
-            'expected_size_kb': 30
-        }
+        max_dim = 720
+        quality = 85
+        expected_kb = 30
     elif total_keyframes <= 50:
-        return {
-            'quality': 75,
-            'resolution': (960, 540),   # 540p
-            'expected_size_kb': 20
-        }
+        max_dim = 540
+        quality = 75
+        expected_kb = 20
     elif total_keyframes <= 100:
-        return {
-            'quality': 65,
-            'resolution': (640, 360),   # 360p
-            'expected_size_kb': 12
-        }
+        max_dim = 360
+        quality = 65
+        expected_kb = 12
     else:
-        return {
-            'quality': 55,
-            'resolution': (480, 270),   # 270p
-            'expected_size_kb': 8
-        }
+        max_dim = 270
+        quality = 55
+        expected_kb = 8
+    
+    # Calculate aspect ratio
+    aspect_ratio = original_width / original_height
+    
+    # Preserve aspect ratio based on orientation
+    if original_width > original_height:
+        # Landscape: constrain width
+        width = max_dim
+        height = int(max_dim / aspect_ratio)
+        orientation = "landscape"
+    else:
+        # Portrait: constrain height
+        height = max_dim
+        width = int(max_dim * aspect_ratio)
+        orientation = "portrait"
+    
+    print(f"📐 [VIDEO-UTILS] Adaptive quality calculation:")
+    print(f"   Original: {original_width}x{original_height} ({orientation})")
+    print(f"   Target max dimension: {max_dim}px")
+    print(f"   Calculated: {width}x{height} (aspect ratio {aspect_ratio:.2f})")
+    print(f"   Quality: {quality}%")
+    
+    return {
+        'quality': quality,
+        'resolution': (width, height),
+        'expected_size_kb': expected_kb
+    }
 
 
 def detect_reps_from_video(hip_heights: List[float], timestamps: List[float], fps: float) -> List[dict]:
