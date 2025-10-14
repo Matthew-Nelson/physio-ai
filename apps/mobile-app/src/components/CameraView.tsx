@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Image, StyleSheet, Text, Dimensions, TouchableOpacity, Animated } from 'react-native';
+import { View, Image, StyleSheet, Text, TouchableOpacity, Animated } from 'react-native';
 import { CameraView as ExpoCamera } from 'expo-camera';
 import { CameraService, CameraFrame } from '../services/CameraService';
 import { logger } from '../utils/logger';
@@ -22,6 +22,7 @@ export const CameraView: React.FC<CameraViewProps> = ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cameraRef = useRef<any>(null);
   const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [isCameraReady, setIsCameraReady] = useState(false);
 
   // Pulsing animation for recording indicator
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -96,6 +97,51 @@ export const CameraView: React.FC<CameraViewProps> = ({
     }
   };
 
+  // Start/stop real camera frame capture based on recording state
+  useEffect(() => {
+    if (!cameraService.isMockMode() && isCameraReady && isRecording) {
+      // Start capturing frames at 2 FPS
+      logger.camera('🎥 Starting frame capture (2 FPS)');
+      const intervalMs = 500; // 2 FPS = 500ms interval
+
+      const captureInterval = setInterval(async () => {
+        if (cameraRef.current) {
+          try {
+            // Take a picture without sound or animation
+            const photo = await cameraRef.current.takePictureAsync({
+              quality: 0.8,
+              base64: false,
+              skipProcessing: true,
+            });
+
+            // Emit frame
+            const frame: CameraFrame = {
+              uri: photo.uri,
+              width: photo.width,
+              height: photo.height,
+              timestamp: Date.now(),
+            };
+
+            handleFrame(frame);
+          } catch (error) {
+            logger.error('Failed to capture frame:', error);
+          }
+        }
+      }, intervalMs);
+
+      captureIntervalRef.current = captureInterval;
+
+      return () => {
+        if (captureIntervalRef.current) {
+          clearInterval(captureIntervalRef.current);
+          captureIntervalRef.current = null;
+          logger.camera('⏹️ Stopped frame capture');
+        }
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecording, isCameraReady]);
+
   // Render mock camera (cycling images)
   if (cameraService.isMockMode()) {
     return (
@@ -144,14 +190,15 @@ export const CameraView: React.FC<CameraViewProps> = ({
           isRecording && styles.recordingBorder
         ]}
       >
-        <ExpoCamera
-          ref={cameraRef}
-          style={styles.camera}
-          facing={cameraFacing}
-          onCameraReady={() => {
-            logger.camera('📹 Real camera ready');
-          }}
-        >
+                <ExpoCamera
+                  ref={cameraRef}
+                  style={styles.camera}
+                  facing={cameraFacing}
+                  onCameraReady={() => {
+                    logger.camera('📹 Real camera ready');
+                    setIsCameraReady(true);
+                  }}
+                >
           {/* Recording indicator */}
           {isRecording && (
             <Animated.View
