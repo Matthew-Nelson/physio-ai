@@ -188,6 +188,8 @@ import { mlServiceClient } from './ml-client';
 
 ### Step 5: Deploy
 
+> **⚠️ Python Version Requirement**: MediaPipe 0.10.21+ supports Python 3.9-3.12. Python 3.13+ is not supported. The `.python-version` file in the repo root specifies Python 3.12 for compatibility.
+
 **Option A: Auto-deploy from GitHub** (Recommended)
 
 1. Commit changes:
@@ -214,6 +216,8 @@ import { mlServiceClient } from './ml-client';
    - Build Command: `cd apps/ml-service && pip install -r requirements.txt`
    - Start Command: `cd apps/ml-service && python -m src.main`
    - Plan: Free
+   - **Environment Variables:**
+     - `PYTHON_VERSION`: `3.12` (MediaPipe compatibility)
 
 ---
 
