@@ -14,6 +14,21 @@
     },
     {
       "path": "./apps/backend"
+    },
+    {
+      "path": "./libs/types"
+    },
+    {
+      "path": "./libs/utils"
+    },
+    {
+      "path": "./libs/ml"
+    },
+    {
+      "path": "./libs/auth"
+    },
+    {
+      "path": "./libs/ui"
     }
   ]
 }

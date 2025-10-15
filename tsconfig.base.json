@@ -16,6 +16,13 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "es2022",
-    "customConditions": ["@physio-ai/source"]
+    "customConditions": ["@physio-ai/source"],
+    "paths": {
+      "@physio-ai/types": ["libs/types/src/index.ts"],
+      "@physio-ai/utils": ["libs/utils/src/index.ts"],
+      "@physio-ai/ml": ["libs/ml/src/index.ts"],
+      "@physio-ai/auth": ["libs/auth/src/index.ts"],
+      "@physio-ai/ui": ["libs/ui/src/index.ts"]
+    }
   }
 }
