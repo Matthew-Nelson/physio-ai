@@ -41,6 +41,7 @@ app.add_middleware(
         "http://localhost:3000",  # Alternative port
         "http://127.0.0.1:4000",
         "http://127.0.0.1:3000",
+        "https://physio-ai-backend.onrender.com",  # ✅ Production backend
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -694,7 +695,8 @@ async def analyze_video(request: VideoAnalyzeRequest):
 
 if __name__ == "__main__":
     import uvicorn
+    port = int(os.environ.get("PORT", 8000))  # ✅ Use PORT env var for production
     print("🚀 Starting Physio AI ML Service...")
-    print("📍 Server will be available at http://localhost:8000")
-    print("📚 API docs at http://localhost:8000/docs")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print(f"📍 Server will be available at http://0.0.0.0:{port}")
+    print(f"📚 API docs at http://0.0.0.0:{port}/docs")
+    uvicorn.run(app, host="0.0.0.0", port=port)

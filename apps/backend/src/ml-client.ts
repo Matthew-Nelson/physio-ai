@@ -82,8 +82,10 @@ interface VideoAnalyzeResponse {
 export class MLServiceClient {
   private baseUrl: string;
 
-  constructor(baseUrl = 'http://localhost:8000') {
-    this.baseUrl = baseUrl;
+  constructor(baseUrl?: string) {
+    // Use environment variable or default
+    this.baseUrl = baseUrl || process.env.ML_SERVICE_URL || 'http://localhost:8000';
+    console.log(`🔧 [ML-CLIENT] Using ML service at: ${this.baseUrl}`);
   }
 
   /**
@@ -246,6 +248,8 @@ export class MLServiceClient {
   }
 }
 
-// Singleton instance
-export const mlServiceClient = new MLServiceClient();
+// Singleton instance with environment-based URL
+export const mlServiceClient = new MLServiceClient(
+  process.env.ML_SERVICE_URL || 'http://localhost:8000'
+);
 

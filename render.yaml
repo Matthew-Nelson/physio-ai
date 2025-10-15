@@ -1,27 +1,27 @@
+# render.yaml - Render.com deployment configuration
 services:
-  # PostgreSQL Database
-  - type: pserv
-    name: physio-ai-db
-    env: docker
-    plan: free
-    ipAllowList: [] # Allow connections from anywhere
-
-  # Backend Web Service
+  # Existing backend service
   - type: web
     name: physio-ai-backend
-    runtime: node
-    plan: free
-    buildCommand: bash apps/backend/render-build.sh
-    startCommand: bash apps/backend/render-start.sh
+    env: node
+    buildCommand: cd apps/backend && npm install
+    startCommand: cd apps/backend && npm start
     envVars:
-      - key: NODE_ENV
-        value: production
       - key: DATABASE_URL
         fromDatabase:
           name: physio-ai-db
           property: connectionString
-      - key: JWT_SECRET
-        generateValue: true
-      - key: PORT
-        value: 4000
+      - key: NODE_ENV
+        value: production
 
+  # NEW: ML Service
+  - type: web
+    name: physio-ai-ml-service
+    env: python
+    buildCommand: cd apps/ml-service && pip install -r requirements.txt
+    startCommand: cd apps/ml-service && python -m src.main
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12
+      - key: PORT
+        value: 8000
