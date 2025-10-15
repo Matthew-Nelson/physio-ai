@@ -6,7 +6,11 @@ export const typeDefs = `#graphql
     email: String!
     role: UserRole!
     name: String!
+    organizationId: String
+    mfaEnabled: Boolean!
+    lastLogin: String
     createdAt: String!
+    updatedAt: String
   }
 
   type Exercise {
@@ -78,7 +82,8 @@ type KeyframeMoment {
   }
 
   enum UserRole {
-    THERAPIST
+    CLINICIAN
+    ADMIN
     PATIENT
   }
 
@@ -90,16 +95,48 @@ type KeyframeMoment {
   }
 
   type Mutation {
+    # Legacy authentication (deprecated)
     login(email: String!, password: String!): AuthPayload
     register(input: CreateUserInput!): AuthPayload
-    logSession(input: LogSessionInput!): ExerciseSession
+
+    # HIPAA-compliant authentication
+    authenticate(email: String!, password: String!, ipAddress: String, userAgent: String): AuthResult
+    authenticateWithMFA(email: String!, password: String!, totpCode: String!, ipAddress: String, userAgent: String): AuthResult
+    refreshToken(refreshToken: String!, ipAddress: String, userAgent: String): AuthResult
+    logout(token: String!, ipAddress: String, userAgent: String): Boolean
+
+    # User management
     createUser(input: CreateUserInput!): User
     updateUser(input: UpdateUserInput!): User
+    changePassword(currentPassword: String!, newPassword: String!, ipAddress: String, userAgent: String): Boolean
+
+    # MFA management
+    generateMFASecret: MFASecret
+    enableMFA(secret: String!, totpCode: String!): Boolean
+    disableMFA(currentPassword: String!): Boolean
+
+    # Session management
+    logSession(input: LogSessionInput!): ExerciseSession
   }
 
+  # Legacy authentication (deprecated)
   type AuthPayload {
     token: String!
     user: User!
+  }
+
+  # HIPAA-compliant authentication
+  type AuthResult {
+    user: User!
+    token: String!
+    refreshToken: String!
+    expiresIn: Int!
+  }
+
+  type MFASecret {
+    secret: String!
+    qrCodeUrl: String!
+    backupCodes: [String!]!
   }
 
   input LogSessionInput {
@@ -122,6 +159,8 @@ type KeyframeMoment {
     email: String!
     name: String!
     role: UserRole!
+    organizationId: String
+    password: String
   }
 
   input UpdateUserInput {
@@ -252,8 +291,8 @@ interface UpdateUserArgs {
   };
 }
 
-// Import auth service
-import { AuthService, AuthContext } from './auth';
+// Import auth services
+import { AuthService, EnhancedAuthService, HIPAAAuthService, MFAService, AuthContext } from './auth';
 
 // Import ML service client
 import { mlServiceClient } from './ml-client';
@@ -270,13 +309,17 @@ export const resolvers = {
         email: context.user.email,
         role: context.user.role,
         name: context.user.name,
-        createdAt: new Date().toISOString(), // Mock for now
+        organizationId: context.user.organizationId,
+        mfaEnabled: context.user.mfaEnabled,
+        lastLogin: context.user.lastLogin?.toISOString(),
+        createdAt: context.user.createdAt,
+        updatedAt: context.user.updatedAt,
       };
     },
     exercises: () => exercises,
     sessions: (_parent: unknown, { userId }: SessionArgs, context: AuthContext) => {
-      // For MVP, allow therapists to see all sessions, patients only their own
-      if (context.user?.role === 'THERAPIST') {
+      // For MVP, allow clinicians to see all sessions, patients only their own
+      if (context.user?.role === 'CLINICIAN') {
         if (userId) {
           return sessions.filter(session => session.userId === userId);
         }
@@ -303,23 +346,135 @@ export const resolvers = {
     },
   },
   Mutation: {
+    // Legacy authentication (deprecated)
     login: async (_parent: unknown, { email, password }: { email: string; password: string }) => {
       const user = await AuthService.authenticate(email, password);
       if (!user) {
         throw new Error('Invalid credentials');
       }
 
-      const token = AuthService.generateToken(user);
-      return {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          name: user.name,
-          createdAt: user.createdAt,
-        },
-      };
+      // For backward compatibility, we need to generate a token
+      // This is deprecated - use authenticate mutation instead
+      throw new Error('Use authenticate mutation instead of login');
+    },
+
+    // HIPAA-compliant authentication
+    authenticate: async (
+      _parent: unknown,
+      { email, password, ipAddress, userAgent }: {
+        email: string;
+        password: string;
+        ipAddress?: string;
+        userAgent?: string;
+      }
+    ) => {
+      const result = await HIPAAAuthService.authenticate(email, password, ipAddress, userAgent);
+      if (!result) {
+        throw new Error('Invalid credentials');
+      }
+      return result;
+    },
+
+    authenticateWithMFA: async (
+      _parent: unknown,
+      { email, password, totpCode, ipAddress, userAgent }: {
+        email: string;
+        password: string;
+        totpCode: string;
+        ipAddress?: string;
+        userAgent?: string;
+      }
+    ) => {
+      const result = await HIPAAAuthService.authenticateWithMFA(email, password, totpCode, ipAddress, userAgent);
+      if (!result) {
+        throw new Error('Invalid credentials or MFA code');
+      }
+      return result;
+    },
+
+    refreshToken: async (
+      _parent: unknown,
+      { refreshToken, ipAddress, userAgent }: {
+        refreshToken: string;
+        ipAddress?: string;
+        userAgent?: string;
+      }
+    ) => {
+      const result = await HIPAAAuthService.refreshToken(refreshToken, ipAddress, userAgent);
+      if (!result) {
+        throw new Error('Invalid refresh token');
+      }
+      return result;
+    },
+
+    logout: async (
+      _parent: unknown,
+      { token, ipAddress, userAgent }: {
+        token: string;
+        ipAddress?: string;
+        userAgent?: string;
+      }
+    ) => {
+      await HIPAAAuthService.logout(token, ipAddress, userAgent);
+      return true;
+    },
+
+    changePassword: async (
+      _parent: unknown,
+      { currentPassword, newPassword, ipAddress, userAgent }: {
+        currentPassword: string;
+        newPassword: string;
+        ipAddress?: string;
+        userAgent?: string;
+      },
+      context: AuthContext
+    ) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      await HIPAAAuthService.changePassword(
+        context.user.id,
+        currentPassword,
+        newPassword,
+        ipAddress,
+        userAgent
+      );
+      return true;
+    },
+
+    generateMFASecret: async (_parent: unknown, _args: unknown, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      return await MFAService.generateSecret(context.user.email);
+    },
+
+    enableMFA: async (
+      _parent: unknown,
+      { secret, totpCode }: { secret: string; totpCode: string },
+      context: AuthContext
+    ) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // TODO: Implement MFA enablement
+      throw new Error('MFA enablement not yet implemented');
+    },
+
+    disableMFA: async (
+      _parent: unknown,
+      { currentPassword }: { currentPassword: string },
+      context: AuthContext
+    ) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // TODO: Implement MFA disablement
+      throw new Error('MFA disablement not yet implemented');
     },
     register: async (_parent: unknown, { input }: CreateUserArgs) => {
       try {

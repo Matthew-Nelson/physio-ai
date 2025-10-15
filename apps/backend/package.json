@@ -66,6 +66,7 @@
     }
   },
   "dependencies": {
-    "@as-integrations/express4": "^1.1.2"
+    "@as-integrations/express4": "^1.1.2",
+    "@physio-ai/auth": "*"
   }
 }

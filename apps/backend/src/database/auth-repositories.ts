@@ -1,0 +1,383 @@
+import { query } from './db';
+import {
+  UserRepository as IUserRepository,
+  CreateUserData,
+  DbUser,
+  SessionRepository as ISessionRepository,
+  CreateSessionData,
+  Session,
+  AuditService as IAuditService,
+  SecurityEvent
+} from '@physio-ai/auth';
+
+/**
+ * Database implementation of UserRepository interface
+ */
+export class UserRepository implements IUserRepository {
+  /**
+   * Find user by email
+   */
+  async findByEmail(email: string): Promise<DbUser | null> {
+    const result = await query(
+      'SELECT * FROM users WHERE email = $1',
+      [email]
+    );
+
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return this.mapRowToDbUser(result.rows[0]);
+  }
+
+  /**
+   * Find user by ID
+   */
+  async findById(id: string): Promise<DbUser | null> {
+    const result = await query(
+      'SELECT * FROM users WHERE id = $1',
+      [id]
+    );
+
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return this.mapRowToDbUser(result.rows[0]);
+  }
+
+  /**
+   * Create new user
+   */
+  async create(userData: CreateUserData): Promise<DbUser> {
+    const result = await query(
+      `INSERT INTO users (
+        email, password_hash, name, role, organization_id,
+        mfa_secret, mfa_enabled, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      RETURNING *`,
+      [
+        userData.email,
+        userData.passwordHash,
+        userData.name,
+        userData.role,
+        userData.organizationId || null,
+        userData.mfaSecret || null,
+        userData.mfaEnabled || false
+      ]
+    );
+
+    return this.mapRowToDbUser(result.rows[0]);
+  }
+
+  /**
+   * Update user
+   */
+  async update(id: string, updates: Partial<DbUser>): Promise<DbUser | null> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    // Build dynamic update query
+    if (updates.email !== undefined) {
+      fields.push(`email = $${paramIndex++}`);
+      values.push(updates.email);
+    }
+    if (updates.password_hash !== undefined) {
+      fields.push(`password_hash = $${paramIndex++}`);
+      values.push(updates.password_hash);
+    }
+    if (updates.name !== undefined) {
+      fields.push(`name = $${paramIndex++}`);
+      values.push(updates.name);
+    }
+    if (updates.role !== undefined) {
+      fields.push(`role = $${paramIndex++}`);
+      values.push(updates.role);
+    }
+    if (updates.organization_id !== undefined) {
+      fields.push(`organization_id = $${paramIndex++}`);
+      values.push(updates.organization_id);
+    }
+    if (updates.mfa_secret !== undefined) {
+      fields.push(`mfa_secret = $${paramIndex++}`);
+      values.push(updates.mfa_secret);
+    }
+    if (updates.mfa_enabled !== undefined) {
+      fields.push(`mfa_enabled = $${paramIndex++}`);
+      values.push(updates.mfa_enabled);
+    }
+    if (updates.last_login !== undefined) {
+      fields.push(`last_login = $${paramIndex++}`);
+      values.push(updates.last_login);
+    }
+
+    if (fields.length === 0) {
+      return await this.findById(id);
+    }
+
+    // Always update the updated_at timestamp
+    fields.push(`updated_at = CURRENT_TIMESTAMP`);
+    values.push(id);
+
+    const result = await query(
+      `UPDATE users SET ${fields.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      values
+    );
+
+    return result.rows[0] ? this.mapRowToDbUser(result.rows[0]) : null;
+  }
+
+  /**
+   * Delete user
+   */
+  async delete(id: string): Promise<void> {
+    await query('DELETE FROM users WHERE id = $1', [id]);
+  }
+
+  /**
+   * Map database row to DbUser interface
+   */
+  private mapRowToDbUser(row: any): DbUser {
+    return {
+      id: row.id,
+      email: row.email,
+      password_hash: row.password_hash,
+      name: row.name,
+      role: row.role,
+      organization_id: row.organization_id,
+      mfa_secret: row.mfa_secret,
+      mfa_enabled: row.mfa_enabled || false,
+      last_login: row.last_login,
+      created_at: row.created_at,
+      updated_at: row.updated_at
+    };
+  }
+}
+
+/**
+ * Database implementation of SessionRepository interface
+ */
+export class SessionRepository implements ISessionRepository {
+  /**
+   * Create new session
+   */
+  async create(sessionData: CreateSessionData): Promise<Session> {
+    const result = await query(
+      `INSERT INTO user_sessions (
+        user_id, token, refresh_token, expires_at,
+        ip_address, user_agent, created_at, last_accessed_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      RETURNING *`,
+      [
+        sessionData.userId,
+        sessionData.token,
+        sessionData.refreshToken,
+        sessionData.expiresAt,
+        sessionData.ipAddress || null,
+        sessionData.userAgent || null
+      ]
+    );
+
+    return this.mapRowToSession(result.rows[0]);
+  }
+
+  /**
+   * Find session by token
+   */
+  async findByToken(token: string): Promise<Session | null> {
+    const result = await query(
+      'SELECT * FROM user_sessions WHERE token = $1',
+      [token]
+    );
+
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return this.mapRowToSession(result.rows[0]);
+  }
+
+  /**
+   * Find session by refresh token
+   */
+  async findByRefreshToken(refreshToken: string): Promise<Session | null> {
+    const result = await query(
+      'SELECT * FROM user_sessions WHERE refresh_token = $1',
+      [refreshToken]
+    );
+
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return this.mapRowToSession(result.rows[0]);
+  }
+
+  /**
+   * Update session
+   */
+  async update(id: string, updates: Partial<Session>): Promise<Session | null> {
+    const fields: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (updates.token !== undefined) {
+      fields.push(`token = $${paramIndex++}`);
+      values.push(updates.token);
+    }
+    if (updates.refreshToken !== undefined) {
+      fields.push(`refresh_token = $${paramIndex++}`);
+      values.push(updates.refreshToken);
+    }
+    if (updates.expiresAt !== undefined) {
+      fields.push(`expires_at = $${paramIndex++}`);
+      values.push(updates.expiresAt);
+    }
+    if (updates.ipAddress !== undefined) {
+      fields.push(`ip_address = $${paramIndex++}`);
+      values.push(updates.ipAddress);
+    }
+    if (updates.userAgent !== undefined) {
+      fields.push(`user_agent = $${paramIndex++}`);
+      values.push(updates.userAgent);
+    }
+    if (updates.lastAccessedAt !== undefined) {
+      fields.push(`last_accessed_at = $${paramIndex++}`);
+      values.push(updates.lastAccessedAt);
+    }
+
+    if (fields.length === 0) {
+      return await this.findById(id);
+    }
+
+    values.push(id);
+
+    const result = await query(
+      `UPDATE user_sessions SET ${fields.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
+      values
+    );
+
+    return result.rows[0] ? this.mapRowToSession(result.rows[0]) : null;
+  }
+
+  /**
+   * Delete session
+   */
+  async delete(id: string): Promise<void> {
+    await query('DELETE FROM user_sessions WHERE id = $1', [id]);
+  }
+
+  /**
+   * Delete all sessions for a user
+   */
+  async deleteByUserId(userId: string): Promise<void> {
+    await query('DELETE FROM user_sessions WHERE user_id = $1', [userId]);
+  }
+
+  /**
+   * Find session by ID (helper method)
+   */
+  private async findById(id: string): Promise<Session | null> {
+    const result = await query(
+      'SELECT * FROM user_sessions WHERE id = $1',
+      [id]
+    );
+
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return this.mapRowToSession(result.rows[0]);
+  }
+
+  /**
+   * Map database row to Session interface
+   */
+  private mapRowToSession(row: any): Session {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      token: row.token,
+      refreshToken: row.refresh_token,
+      expiresAt: row.expires_at,
+      createdAt: row.created_at,
+      lastAccessedAt: row.last_accessed_at,
+      ipAddress: row.ip_address,
+      userAgent: row.user_agent
+    };
+  }
+}
+
+/**
+ * Database implementation of AuditService interface
+ */
+export class AuditService implements IAuditService {
+  /**
+   * Log access event
+   */
+  async logAccess(userId: string, resource: string, action: string, details: any): Promise<void> {
+    await query(
+      `INSERT INTO audit_logs (
+        user_id, action, resource, resource_id, timestamp,
+        ip_address, user_agent, success, details, hash
+      ) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, $5, $6, $7, $8, $9)`,
+      [
+        userId,
+        action,
+        resource,
+        details?.resourceId || null,
+        details?.ipAddress || null,
+        details?.userAgent || null,
+        true,
+        JSON.stringify(details),
+        this.generateHash(userId, resource, action, details)
+      ]
+    );
+  }
+
+  /**
+   * Log security event
+   */
+  async logSecurityEvent(event: SecurityEvent): Promise<void> {
+    await query(
+      `INSERT INTO security_events (
+        type, user_id, email, ip_address, user_agent,
+        details, timestamp, hash
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        event.type,
+        event.userId || null,
+        event.email || null,
+        event.ipAddress || null,
+        event.userAgent || null,
+        JSON.stringify(event.details || {}),
+        event.timestamp,
+        this.generateSecurityEventHash(event)
+      ]
+    );
+  }
+
+  /**
+   * Generate hash for audit log integrity
+   */
+  private generateHash(userId: string, resource: string, action: string, details: any): string {
+    const crypto = require('crypto');
+    const data = `${userId}:${resource}:${action}:${JSON.stringify(details)}:${Date.now()}`;
+    return crypto.createHash('sha256').update(data).digest('hex');
+  }
+
+  /**
+   * Generate hash for security event integrity
+   */
+  private generateSecurityEventHash(event: SecurityEvent): string {
+    const crypto = require('crypto');
+    const data = `${event.type}:${event.userId || ''}:${event.email || ''}:${JSON.stringify(event.details || {})}:${event.timestamp.getTime()}`;
+    return crypto.createHash('sha256').update(data).digest('hex');
+  }
+}
+
+// Export singleton instances
+export const userRepository = new UserRepository();
+export const sessionRepository = new SessionRepository();
+export const auditService = new AuditService();

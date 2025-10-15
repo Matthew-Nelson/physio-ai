@@ -1,117 +1,74 @@
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
-import { UserRepository, User as DbUser } from './database/repositories';
+import {
+  HIPAAAuthService,
+  MFAService,
+  RBACService,
+  createAuthMiddleware as createHIPAAAuthMiddleware,
+  createGraphQLContext as createHIPAAGraphQLContext,
+  AuthContext,
+  User,
+  AuthResult
+} from '@physio-ai/auth';
+import { userRepository, sessionRepository, auditService } from './database/auth-repositories';
 
-// JWT secret - in production, use environment variable
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production';
+// Initialize the HIPAA Auth Service with our database implementations
+HIPAAAuthService.initialize(userRepository, sessionRepository, auditService);
 
-// User type for auth (without password_hash)
-interface User {
-  id: string;
-  email: string;
-  role: 'THERAPIST' | 'PATIENT';
-  name: string;
-  createdAt: string;
-}
+// Initialize RBAC with default roles
+RBACService.initialize();
 
-export interface AuthContext {
-  user?: {
-    id: string;
-    email: string;
-    role: 'THERAPIST' | 'PATIENT';
-    name: string;
-  };
-}
-
+/**
+ * Legacy AuthService wrapper for backward compatibility
+ * This maintains the existing API while using the new HIPAA-compliant service
+ */
 export class AuthService {
   /**
    * Authenticate user with email and password
+   * @deprecated Use HIPAAAuthService.authenticate() instead
    */
   static async authenticate(email: string, password: string): Promise<User | null> {
-    const dbUser = await UserRepository.findByEmail(email);
-    if (!dbUser) {
-      return null;
-    }
-
-    const isValidPassword = await bcrypt.compare(password, dbUser.password_hash);
-    if (!isValidPassword) {
-      return null;
-    }
-
-    // Return user without password hash
-    return {
-      id: dbUser.id,
-      email: dbUser.email,
-      role: dbUser.role,
-      name: dbUser.name,
-      createdAt: dbUser.created_at.toISOString(),
-    };
+    const result = await HIPAAAuthService.authenticate(email, password);
+    return result ? result.user : null;
   }
 
   /**
    * Generate JWT token for authenticated user
+   * @deprecated Use HIPAAAuthService.authenticate() which returns tokens
    */
   static generateToken(user: User): string {
-    const payload = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      name: user.name,
-    };
-
-    return jwt.sign(payload, JWT_SECRET, {
-      expiresIn: '24h', // Token expires in 24 hours
-    });
+    // This is now handled internally by HIPAAAuthService
+    throw new Error('Use HIPAAAuthService.authenticate() instead of generateToken()');
   }
 
   /**
    * Verify JWT token and return user info
+   * @deprecated Use HIPAAAuthService.verifyToken() instead
    */
-  static verifyToken(token: string): AuthContext['user'] | null {
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET) as any;
-      return {
-        id: decoded.id,
-        email: decoded.email,
-        role: decoded.role,
-        name: decoded.name,
-      };
-    } catch (error) {
-      return null;
-    }
+  static verifyToken(token: string): User | null {
+    return HIPAAAuthService.verifyToken(token);
   }
 
   /**
-   * Register new user (for MVP, simple validation)
+   * Register new user
+   * @deprecated Use HIPAAAuthService.register() instead
    */
-  static async register(email: string, password: string, name: string, role: 'THERAPIST' | 'PATIENT'): Promise<User | null> {
-    // Check if user already exists
-    const existingUser = await UserRepository.findByEmail(email);
-    if (existingUser) {
-      throw new Error('User already exists');
-    }
+  static async register(
+    email: string,
+    password: string,
+    name: string,
+    role: 'THERAPIST' | 'PATIENT'
+  ): Promise<User | null> {
+    // Map legacy roles to new roles
+    const newRole = role === 'THERAPIST' ? 'CLINICIAN' : 'PATIENT';
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Create new user in database
-    const dbUser = await UserRepository.create(email, hashedPassword, name, role);
-
-    // Return user without password hash
-    return {
-      id: dbUser.id,
-      email: dbUser.email,
-      role: dbUser.role,
-      name: dbUser.name,
-      createdAt: dbUser.created_at.toISOString(),
-    };
+    const result = await HIPAAAuthService.register(email, password, name, newRole);
+    return result.user;
   }
 
   /**
    * Get user by ID
    */
   static async getUserById(id: string): Promise<User | null> {
-    const dbUser = await UserRepository.findById(id);
+    const dbUser = await userRepository.findById(id);
     if (!dbUser) {
       return null;
     }
@@ -121,7 +78,11 @@ export class AuthService {
       email: dbUser.email,
       role: dbUser.role,
       name: dbUser.name,
+      organizationId: dbUser.organization_id,
+      mfaEnabled: dbUser.mfa_enabled,
+      lastLogin: dbUser.last_login,
       createdAt: dbUser.created_at.toISOString(),
+      updatedAt: dbUser.updated_at?.toISOString()
     };
   }
 
@@ -129,7 +90,7 @@ export class AuthService {
    * Get user by email
    */
   static async getUserByEmail(email: string): Promise<User | null> {
-    const dbUser = await UserRepository.findByEmail(email);
+    const dbUser = await userRepository.findByEmail(email);
     if (!dbUser) {
       return null;
     }
@@ -139,15 +100,19 @@ export class AuthService {
       email: dbUser.email,
       role: dbUser.role,
       name: dbUser.name,
+      organizationId: dbUser.organization_id,
+      mfaEnabled: dbUser.mfa_enabled,
+      lastLogin: dbUser.last_login,
       createdAt: dbUser.created_at.toISOString(),
+      updatedAt: dbUser.updated_at?.toISOString()
     };
   }
 
   /**
-   * Update user (for future use)
+   * Update user
    */
   static async updateUser(id: string, updates: Partial<Pick<User, 'name' | 'email'>>): Promise<User | null> {
-    const dbUser = await UserRepository.update(id, updates);
+    const dbUser = await userRepository.update(id, updates);
     if (!dbUser) {
       return null;
     }
@@ -157,35 +122,100 @@ export class AuthService {
       email: dbUser.email,
       role: dbUser.role,
       name: dbUser.name,
+      organizationId: dbUser.organization_id,
+      mfaEnabled: dbUser.mfa_enabled,
+      lastLogin: dbUser.last_login,
       createdAt: dbUser.created_at.toISOString(),
+      updatedAt: dbUser.updated_at?.toISOString()
     };
+  }
+}
+
+/**
+ * Enhanced authentication methods using the new HIPAA service
+ */
+export class EnhancedAuthService {
+  /**
+   * Authenticate with MFA support
+   */
+  static async authenticateWithMFA(
+    email: string,
+    password: string,
+    totpCode: string,
+    ipAddress?: string,
+    userAgent?: string
+  ): Promise<AuthResult | null> {
+    return await HIPAAAuthService.authenticateWithMFA(email, password, totpCode, ipAddress, userAgent);
+  }
+
+  /**
+   * Refresh access token
+   */
+  static async refreshToken(
+    refreshToken: string,
+    ipAddress?: string,
+    userAgent?: string
+  ): Promise<AuthResult | null> {
+    return await HIPAAAuthService.refreshToken(refreshToken, ipAddress, userAgent);
+  }
+
+  /**
+   * Logout user
+   */
+  static async logout(token: string, ipAddress?: string, userAgent?: string): Promise<void> {
+    return await HIPAAAuthService.logout(token, ipAddress, userAgent);
+  }
+
+  /**
+   * Change user password
+   */
+  static async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+    ipAddress?: string,
+    userAgent?: string
+  ): Promise<void> {
+    return await HIPAAAuthService.changePassword(userId, currentPassword, newPassword, ipAddress, userAgent);
+  }
+
+  /**
+   * Generate MFA secret for user
+   */
+  static async generateMFASecret(userEmail: string): Promise<any> {
+    return await MFAService.generateSecret(userEmail);
+  }
+
+  /**
+   * Check user permission
+   */
+  static async checkPermission(
+    userId: string,
+    resource: string,
+    action: string,
+    context?: any
+  ): Promise<boolean> {
+    const result = await RBACService.checkPermission(userId, resource, action, context);
+    return result.allowed;
   }
 }
 
 /**
  * Middleware to extract and verify JWT token from Authorization header
+ * Uses the new HIPAA-compliant middleware
  */
 export function createAuthMiddleware() {
-  return (req: any, res: any, next: any) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      req.user = null;
-      return next();
-    }
-
-    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
-    const user = AuthService.verifyToken(token);
-
-    req.user = user;
-    next();
-  };
+  return createHIPAAAuthMiddleware();
 }
 
 /**
  * GraphQL context function to extract user from request
+ * Uses the new HIPAA-compliant context
  */
 export function createGraphQLContext({ req }: { req: any }): Promise<AuthContext> {
-  return Promise.resolve({
-    user: req.user || null,
-  });
+  return createHIPAAGraphQLContext({ req });
 }
+
+// Export the new services for direct use
+export { HIPAAAuthService, MFAService, RBACService };
+export type { AuthContext, User, AuthResult };
