@@ -3,7 +3,7 @@
 import { Button } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
-import { Bell, Settings, LogOut, User } from 'lucide-react';
+import { Bell, Settings, LogOut } from 'lucide-react';
 
 interface HeaderProps {
   user?: {

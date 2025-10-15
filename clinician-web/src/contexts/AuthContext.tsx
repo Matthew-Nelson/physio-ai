@@ -9,7 +9,7 @@ interface AuthContextType {
   refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   refreshAuth: () => Promise<boolean>;
 }
@@ -37,9 +37,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const storedUser = localStorage.getItem('user');
 
         if (storedToken && storedUser) {
-          setToken(storedToken);
-          setRefreshToken(storedRefreshToken);
-          setUser(JSON.parse(storedUser));
+          // Validate token is still valid by checking expiration
+          try {
+            const payload = JSON.parse(atob(storedToken.split('.')[1]));
+            const isExpired = payload.exp * 1000 < Date.now();
+
+            if (isExpired) {
+              // Clear expired tokens
+              localStorage.removeItem('auth_token');
+              localStorage.removeItem('refresh_token');
+              localStorage.removeItem('user');
+            } else {
+              setToken(storedToken);
+              setRefreshToken(storedRefreshToken);
+              setUser(JSON.parse(storedUser));
+            }
+          } catch (tokenError) {
+            // Invalid token format, clear it
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user');
+          }
         }
       } catch (error) {
         console.error('Failed to initialize auth:', error);
@@ -55,7 +73,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     initializeAuth();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     try {
       setIsLoading(true);
 
@@ -88,11 +106,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }),
       });
 
+      // Check for network errors first
+      if (!response.ok) {
+        throw new Error(`Network error: ${response.status} ${response.statusText}`);
+      }
+
       const result = await response.json();
 
       if (result.errors) {
         console.error('Authentication error:', result.errors);
-        return false;
+        // Check if it's a network/connection error
+        if (result.errors.some((error: any) =>
+          error.message.includes('fetch') ||
+          error.message.includes('network') ||
+          error.message.includes('connection')
+        )) {
+          return { success: false, error: 'Unable to connect to server. Please check your connection and try again.' };
+        }
+        return { success: false, error: 'Invalid email or password. Please try again.' };
       }
 
       const authResult: AuthResult = result.data.authenticate;
@@ -107,10 +138,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       localStorage.setItem('refresh_token', authResult.refreshToken);
       localStorage.setItem('user', JSON.stringify(authResult.user));
 
-      return true;
+      return { success: true };
     } catch (error) {
       console.error('Login failed:', error);
-      return false;
+      // Check if it's a network error
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        return { success: false, error: 'Unable to connect to server. Please check your connection and try again.' };
+      }
+      return { success: false, error: 'An unexpected error occurred. Please try again.' };
     } finally {
       setIsLoading(false);
     }

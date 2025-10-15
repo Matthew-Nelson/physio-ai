@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
 import { Shield, Lock, AlertCircle } from 'lucide-react';
+import { DashboardSkeleton } from '../ui/DashboardSkeleton';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -22,48 +23,14 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     }
   }, [isAuthenticated, isLoading, router]);
 
-  // Show loading state
+  // Show loading state while checking authentication
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md">
-          <CardContent className="flex flex-col items-center justify-center p-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4"></div>
-            <p className="text-gray-600">Loading...</p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
-  // Show unauthorized if not authenticated
+  // Don't render anything if not authenticated - let the redirect handle it
   if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="flex items-center justify-center mb-4">
-              <div className="bg-red-100 rounded-full p-3">
-                <Lock className="h-8 w-8 text-red-600" />
-              </div>
-            </div>
-            <CardTitle className="text-2xl text-red-600">Access Denied</CardTitle>
-            <CardDescription>
-              You need to be logged in to access this page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <AIActionButton
-              onClick={() => router.push('/login')}
-              effect="glow"
-              className="w-full"
-            >
-              Go to Login
-            </AIActionButton>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return null;
   }
 
   // Check role-based access if required

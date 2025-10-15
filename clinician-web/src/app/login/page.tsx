@@ -1,9 +1,15 @@
-"use client";
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Input } from '@physio-ai/ui';
 import { Label } from '@physio-ai/ui';
@@ -27,11 +33,13 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const success = await login(email, password);
-      if (success) {
+      const result = await login(email, password);
+      if (result.success) {
         router.push('/dashboard');
       } else {
-        setError('Invalid email or password. Please try again.');
+        setError(
+          result.error || 'An unexpected error occurred. Please try again.'
+        );
       }
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');
@@ -51,7 +59,9 @@ export default function LoginPage() {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-gray-900">PhysioAI</h1>
-          <p className="text-gray-600 mt-2">HIPAA-Compliant Clinical Platform</p>
+          <p className="text-gray-600 mt-2">
+            HIPAA-Compliant Clinical Platform
+          </p>
         </div>
 
         {/* Login Form */}
@@ -108,7 +118,11 @@ export default function LoginPage() {
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     disabled={isLoading}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -130,7 +144,8 @@ export default function LoginPage() {
                 <div className="text-sm text-blue-800">
                   <p className="font-medium mb-1">HIPAA Compliant</p>
                   <p className="text-blue-700">
-                    Your session is encrypted and all data processing occurs locally on your device for maximum security.
+                    Your session is encrypted and all data processing occurs
+                    locally on your device for maximum security.
                   </p>
                 </div>
               </div>

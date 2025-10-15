@@ -12,7 +12,8 @@ import {
   BarChart3,
   Calendar,
   HelpCircle,
-  Palette
+  Palette,
+  Layers
 } from 'lucide-react';
 import { cn } from '@physio-ai/ui';
 
@@ -86,6 +87,12 @@ const bottomItems = [
     label: 'UI Library',
     icon: Palette,
     path: '/ui-library',
+  },
+  {
+    id: 'skeleton-demo',
+    label: 'Skeleton Demo',
+    icon: Layers,
+    path: '/skeleton-demo',
   },
   {
     id: 'help',
