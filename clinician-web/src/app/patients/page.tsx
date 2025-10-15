@@ -1,0 +1,295 @@
+"use client";
+
+import { MainLayout } from '../../components/layout/MainLayout';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
+import { Button } from '@physio-ai/ui';
+import { Input } from '@physio-ai/ui';
+import { Badge } from '@physio-ai/ui';
+import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@physio-ai/ui';
+import {
+  Search,
+  Plus,
+  Filter,
+  MoreHorizontal,
+  Eye,
+  Edit,
+  Trash2,
+  Calendar,
+  Activity
+} from 'lucide-react';
+
+export default function PatientsPage() {
+  // Mock user data - will be replaced with real authentication
+  const user = {
+    name: "Dr. Sarah Johnson",
+    email: "sarah.johnson@physioai.com",
+    role: "Senior Clinician",
+    avatar: "/avatars/sarah.jpg"
+  };
+
+  const handleNavigate = (path: string) => {
+    window.location.href = path;
+  };
+
+  const handleLogout = () => {
+    console.log('Logout clicked');
+  };
+
+  // Mock data - will be replaced with real data later
+  const patients = [
+    {
+      id: "1",
+      name: "John Doe",
+      email: "john.doe@email.com",
+      phone: "(555) 123-4567",
+      dateOfBirth: "1985-03-15",
+      lastVisit: "2024-01-15",
+      status: "active",
+      totalSessions: 12,
+      nextAppointment: "2024-01-20",
+    },
+    {
+      id: "2",
+      name: "Jane Smith",
+      email: "jane.smith@email.com",
+      phone: "(555) 234-5678",
+      dateOfBirth: "1990-07-22",
+      lastVisit: "2024-01-10",
+      status: "active",
+      totalSessions: 8,
+      nextAppointment: "2024-01-18",
+    },
+    {
+      id: "3",
+      name: "Mike Johnson",
+      email: "mike.johnson@email.com",
+      phone: "(555) 345-6789",
+      dateOfBirth: "1978-11-08",
+      lastVisit: "2024-01-05",
+      status: "inactive",
+      totalSessions: 5,
+      nextAppointment: null,
+    },
+    {
+      id: "4",
+      name: "Sarah Wilson",
+      email: "sarah.wilson@email.com",
+      phone: "(555) 456-7890",
+      dateOfBirth: "1992-12-03",
+      lastVisit: "2024-01-12",
+      status: "active",
+      totalSessions: 15,
+      nextAppointment: "2024-01-22",
+    },
+  ];
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "active":
+        return <Badge variant="default">Active</Badge>;
+      case "inactive":
+        return <Badge variant="secondary">Inactive</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  return (
+    <MainLayout
+      user={user}
+      onNavigate={handleNavigate}
+      onLogout={handleLogout}
+      currentPath="/patients"
+    >
+      <div className="space-y-6">
+        {/* Page Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Patients</h1>
+            <p className="text-muted-foreground">
+              Manage your patient records and treatment history
+            </p>
+          </div>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Add New Patient
+          </Button>
+        </div>
+
+        {/* Search and Filters */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Search & Filter</CardTitle>
+            <CardDescription>
+              Find patients by name, email, or other criteria
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search patients..."
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <Button variant="outline">
+                <Filter className="mr-2 h-4 w-4" />
+                Filter
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Patients Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Patient List</CardTitle>
+            <CardDescription>
+              {patients.length} patients found
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Date of Birth</TableHead>
+                  <TableHead>Last Visit</TableHead>
+                  <TableHead>Sessions</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Next Appointment</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {patients.map((patient) => (
+                  <TableRow key={patient.id}>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={`/avatars/${patient.id}.jpg`} />
+                          <AvatarFallback>
+                            {patient.name.split(' ').map(n => n[0]).join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-medium">{patient.name}</div>
+                          <div className="text-sm text-muted-foreground">ID: {patient.id}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="text-sm">{patient.email}</div>
+                        <div className="text-sm text-muted-foreground">{patient.phone}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center">
+                        <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
+                        {formatDate(patient.dateOfBirth)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {formatDate(patient.lastVisit)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center">
+                        <Activity className="mr-2 h-4 w-4 text-muted-foreground" />
+                        {patient.totalSessions}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {getStatusBadge(patient.status)}
+                    </TableCell>
+                    <TableCell>
+                      {patient.nextAppointment ? (
+                        <div className="flex items-center">
+                          <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
+                          {formatDate(patient.nextAppointment)}
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground">None scheduled</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Quick Stats */}
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Patients</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{patients.length}</div>
+              <p className="text-xs text-muted-foreground">
+                {patients.filter(p => p.status === 'active').length} active
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {patients.reduce((sum, p) => sum + p.totalSessions, 0)}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Across all patients
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Upcoming Appointments</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {patients.filter(p => p.nextAppointment).length}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                This week
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MainLayout>
+  );
+}
