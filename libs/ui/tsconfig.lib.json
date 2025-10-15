@@ -10,7 +10,8 @@
     "moduleResolution": "nodenext",
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx",
-    "types": ["node"]
+    "lib": ["es2022", "dom"],
+    "types": ["node", "react", "react-dom"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": []
