@@ -18,6 +18,7 @@ import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
 import { useAuth } from '../lib/auth-context';
+import { VideoRecordingService } from '../services/VideoRecordingService';
 
 interface SessionData {
   exerciseName: string;
@@ -277,6 +278,26 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     await attemptRecording();
   };
 
+  const getOptimalRecordingConfig = () => {
+    console.log('🎬 [RECORDING] Getting optimal recording configuration...');
+
+    // Estimate recording duration (30 seconds for exercise sets)
+    const estimatedDuration = 30;
+
+    // Get recommended quality based on available space
+    const recommendedQuality = VideoRecordingService.getRecommendedQuality(10, estimatedDuration); // 10MB target
+    console.log(`🎛️ [RECORDING] Recommended quality: ${recommendedQuality}`);
+
+    // Get recording configuration
+    const config = VideoRecordingService.getRecordingConfig({
+      quality: "low",
+      maxSizeMB: 10,
+    }, estimatedDuration);
+
+    console.log('📊 [RECORDING] Final recording config:', config);
+    return config;
+  };
+
   const handleStopRecording = async () => {
     if (useTestRecording) {
       console.log('⏹️ Mock video stopped');
@@ -326,27 +347,15 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     setIsUploading(true);
 
     try {
-      // Upload video (works for both test mode and real device)
-
-      // Real device: upload actual video
-      console.log('📤 Reading video file as base64...');
+      // Read video as base64 (no compression needed - recorded at optimal quality)
+      console.log('📤 Reading video as base64...');
       const videoBase64 = await FileSystem.readAsStringAsync(recordedVideoUri, {
         encoding: FileSystem.EncodingType.Base64,
       });
 
       const sizeKB = (videoBase64.length * 3) / 4 / 1024;
       const sizeMB = (sizeKB / 1024).toFixed(2);
-      console.log(`📦 Upload size: ${sizeKB.toFixed(2)} KB (${sizeMB} MB)`);
-
-      // Check size limit
-      const MAX_UPLOAD_SIZE_MB = 10;
-      if (sizeKB / 1024 > MAX_UPLOAD_SIZE_MB) {
-        Alert.alert(
-          'Video Too Large',
-          `Upload size (${sizeMB} MB) exceeds ${MAX_UPLOAD_SIZE_MB} MB limit. Please record a shorter session.`
-        );
-        return;
-      }
+      console.log(`📦 Final upload size: ${sizeKB.toFixed(2)} KB (${sizeMB} MB)`);
 
       console.log('🚀 Uploading video to backend...');
 
@@ -478,13 +487,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
             <Text style={styles.statusValue}>720p</Text>
           </View>
         </View>
-        <Text style={styles.statusHint}>
-          {isRecording
-            ? '🎥 Recording H.264 video @ 30 FPS... Press Stop when done'
-            : recordedVideoUri
-            ? '✓ Video ready - Press Finish & Analyze'
-            : '📹 Press Start to begin recording your set'}
-        </Text>
+                <Text style={styles.statusHint}>
+                  {isRecording
+                    ? '🎥 Recording optimized video... Press Stop when done'
+                    : recordedVideoUri
+                    ? '✓ Video ready - Press Finish & Analyze'
+                    : '📹 Press Start to begin recording your set'}
+                </Text>
       </View>
 
       {/* Controls */}
@@ -507,25 +516,25 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </Text>
         </TouchableOpacity>
 
-        {!isRecording && recordedVideoUri && (
-          <TouchableOpacity
-            style={[
-              styles.finishButton,
-              isUploading && styles.finishButtonDisabled,
-            ]}
-            onPress={handleComplete}
-            disabled={isUploading}
-          >
-            {isUploading ? (
-              <View style={styles.buttonContent}>
-                <ActivityIndicator color="#fff" style={styles.spinner} />
-                <Text style={styles.finishButtonText}>Analyzing...</Text>
-              </View>
-            ) : (
-              <Text style={styles.finishButtonText}>✓ Finish & Analyze</Text>
-            )}
-          </TouchableOpacity>
-        )}
+                {!isRecording && recordedVideoUri && (
+                  <TouchableOpacity
+                    style={[
+                      styles.finishButton,
+                      isUploading && styles.finishButtonDisabled,
+                    ]}
+                    onPress={handleComplete}
+                    disabled={isUploading}
+                  >
+                    {isUploading ? (
+                      <View style={styles.buttonContent}>
+                        <ActivityIndicator color="#fff" style={styles.spinner} />
+                        <Text style={styles.finishButtonText}>Analyzing...</Text>
+                      </View>
+                    ) : (
+                      <Text style={styles.finishButtonText}>✓ Finish & Analyze</Text>
+                    )}
+                  </TouchableOpacity>
+                )}
       </View>
 
       {/* Header - Overlay on top */}

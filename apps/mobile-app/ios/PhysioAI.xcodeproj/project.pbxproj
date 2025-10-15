@@ -7,26 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0577DFD88734D624F2A01F66 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CD83141CC11AEBD9BD0F4833 /* PrivacyInfo.xcprivacy */; };
-		0A086ED6070175929DA58FBB /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B11974C1133776E278CE5F /* ExpoModulesProvider.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		17F5D8C9011CE7B035326BE5 /* libPods-PhysioAI.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 41781480796C382ADB593DC6 /* libPods-PhysioAI.a */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		6A5417E282064E8496CAE7CD /* libPods-PhysioAI.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7134550D25A80A3DB7282A69 /* libPods-PhysioAI.a */; };
+		B20387E1DD6510463E9EAB14 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034D5862F25E87AD4D23F45D /* ExpoModulesProvider.swift */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		CE6D24118179CDD8DF59DAEF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9641588C6A9D9DEC6E2E9F73 /* PrivacyInfo.xcprivacy */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		034D5862F25E87AD4D23F45D /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-PhysioAI/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* PhysioAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhysioAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = PhysioAI/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = PhysioAI/Info.plist; sourceTree = "<group>"; };
-		2394A78BCD2F3CAAD01A749E /* Pods-PhysioAI.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PhysioAI.debug.xcconfig"; path = "Target Support Files/Pods-PhysioAI/Pods-PhysioAI.debug.xcconfig"; sourceTree = "<group>"; };
-		4E2A2B18697407CB4CFBF251 /* Pods-PhysioAI.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PhysioAI.release.xcconfig"; path = "Target Support Files/Pods-PhysioAI/Pods-PhysioAI.release.xcconfig"; sourceTree = "<group>"; };
-		7134550D25A80A3DB7282A69 /* libPods-PhysioAI.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-PhysioAI.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		41781480796C382ADB593DC6 /* libPods-PhysioAI.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-PhysioAI.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5F25D40D2F03E8C282B7FB08 /* Pods-PhysioAI.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PhysioAI.debug.xcconfig"; path = "Target Support Files/Pods-PhysioAI/Pods-PhysioAI.debug.xcconfig"; sourceTree = "<group>"; };
+		7A7F81DB19E82E67ECA06CEC /* Pods-PhysioAI.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-PhysioAI.release.xcconfig"; path = "Target Support Files/Pods-PhysioAI/Pods-PhysioAI.release.xcconfig"; sourceTree = "<group>"; };
+		9641588C6A9D9DEC6E2E9F73 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = PhysioAI/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = PhysioAI/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
-		CD83141CC11AEBD9BD0F4833 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = PhysioAI/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		D2B11974C1133776E278CE5F /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-PhysioAI/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = PhysioAI/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* PhysioAI-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "PhysioAI-Bridging-Header.h"; path = "PhysioAI/PhysioAI-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -37,7 +37,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6A5417E282064E8496CAE7CD /* libPods-PhysioAI.a in Frameworks */,
+				17F5D8C9011CE7B035326BE5 /* libPods-PhysioAI.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -53,15 +53,7 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
-				CD83141CC11AEBD9BD0F4833 /* PrivacyInfo.xcprivacy */,
-			);
-			name = PhysioAI;
-			sourceTree = "<group>";
-		};
-		256BF900D1A4B60033D4EDBE /* PhysioAI */ = {
-			isa = PBXGroup;
-			children = (
-				D2B11974C1133776E278CE5F /* ExpoModulesProvider.swift */,
+				9641588C6A9D9DEC6E2E9F73 /* PrivacyInfo.xcprivacy */,
 			);
 			name = PhysioAI;
 			sourceTree = "<group>";
@@ -70,19 +62,17 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				7134550D25A80A3DB7282A69 /* libPods-PhysioAI.a */,
+				41781480796C382ADB593DC6 /* libPods-PhysioAI.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		6C320B38E602D604A93EFD53 /* Pods */ = {
+		7A8F30C07E1B70C70877EC5B /* ExpoModulesProviders */ = {
 			isa = PBXGroup;
 			children = (
-				2394A78BCD2F3CAAD01A749E /* Pods-PhysioAI.debug.xcconfig */,
-				4E2A2B18697407CB4CFBF251 /* Pods-PhysioAI.release.xcconfig */,
+				97A9639DDA5DE0660775EE0B /* PhysioAI */,
 			);
-			name = Pods;
-			path = Pods;
+			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -99,8 +89,8 @@
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
-				6C320B38E602D604A93EFD53 /* Pods */,
-				E656BAB012AD728DB40AD61B /* ExpoModulesProviders */,
+				C49B670EE3A0944375BB95E2 /* Pods */,
+				7A8F30C07E1B70C70877EC5B /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -115,6 +105,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		97A9639DDA5DE0660775EE0B /* PhysioAI */ = {
+			isa = PBXGroup;
+			children = (
+				034D5862F25E87AD4D23F45D /* ExpoModulesProvider.swift */,
+			);
+			name = PhysioAI;
+			sourceTree = "<group>";
+		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
 			isa = PBXGroup;
 			children = (
@@ -124,12 +122,14 @@
 			path = PhysioAI/Supporting;
 			sourceTree = "<group>";
 		};
-		E656BAB012AD728DB40AD61B /* ExpoModulesProviders */ = {
+		C49B670EE3A0944375BB95E2 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				256BF900D1A4B60033D4EDBE /* PhysioAI */,
+				5F25D40D2F03E8C282B7FB08 /* Pods-PhysioAI.debug.xcconfig */,
+				7A7F81DB19E82E67ECA06CEC /* Pods-PhysioAI.release.xcconfig */,
 			);
-			name = ExpoModulesProviders;
+			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -140,13 +140,13 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "PhysioAI" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
-				8057B6D7C2259A18127A114D /* [Expo] Configure project */,
+				4E78C3D39EA6E51E9FA7096E /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
-				EB7BBA9D1615FFE12929EAF9 /* [CP] Embed Pods Frameworks */,
+				9D06D57F50C16063E2D085F4 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -198,7 +198,7 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
-				0577DFD88734D624F2A01F66 /* PrivacyInfo.xcprivacy in Resources */,
+				CE6D24118179CDD8DF59DAEF /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -242,6 +242,25 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
+		4E78C3D39EA6E51E9FA7096E /* [Expo] Configure project */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "[Expo] Configure project";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-PhysioAI/expo-configure-project.sh\"\n";
+		};
 		800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -284,26 +303,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-PhysioAI/Pods-PhysioAI-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		8057B6D7C2259A18127A114D /* [Expo] Configure project */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "[Expo] Configure project";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-PhysioAI/expo-configure-project.sh\"\n";
-		};
-		EB7BBA9D1615FFE12929EAF9 /* [CP] Embed Pods Frameworks */ = {
+		9D06D57F50C16063E2D085F4 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -329,7 +329,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
-				0A086ED6070175929DA58FBB /* ExpoModulesProvider.swift in Sources */,
+				B20387E1DD6510463E9EAB14 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -338,7 +338,7 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 2394A78BCD2F3CAAD01A749E /* Pods-PhysioAI.debug.xcconfig */;
+			baseConfigurationReference = 5F25D40D2F03E8C282B7FB08 /* Pods-PhysioAI.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
@@ -377,7 +377,7 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 4E2A2B18697407CB4CFBF251 /* Pods-PhysioAI.release.xcconfig */;
+			baseConfigurationReference = 7A7F81DB19E82E67ECA06CEC /* Pods-PhysioAI.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;

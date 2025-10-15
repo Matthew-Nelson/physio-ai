@@ -19,6 +19,7 @@
     "expo-splash-screen": "*",
     "expo-status-bar": "*",
     "expo-system-ui": "*",
+    "react-native-vision-camera": "^3.8.2",
     "jest-expo": "*",
     "metro-config": "*",
     "metro-resolver": "*",
