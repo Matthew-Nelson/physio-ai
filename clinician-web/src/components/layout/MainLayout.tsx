@@ -3,37 +3,48 @@
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { cn } from '@physio-ai/ui';
+import { useAuth } from '../../contexts/AuthContext';
+import { useRouter } from 'next/navigation';
 
 interface MainLayoutProps {
   children: React.ReactNode;
   currentPath?: string;
-  user?: {
-    name: string;
-    email: string;
-    role: string;
-    avatar?: string;
-  };
-  onNavigate?: (path: string) => void;
-  onLogout?: () => void;
   className?: string;
 }
 
 export function MainLayout({
   children,
   currentPath,
-  user,
-  onNavigate,
-  onLogout,
   className
 }: MainLayoutProps) {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const handleNavigate = (path: string) => {
+    router.push(path);
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
+  // Transform user data for the layout components
+  const layoutUser = user ? {
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    avatar: `/avatars/${user.name.toLowerCase().replace(/\s+/g, '-')}.jpg`
+  } : undefined;
+
   return (
     <div className="min-h-screen bg-background">
-      <Header user={user} onLogout={onLogout} />
+      <Header user={layoutUser} onLogout={handleLogout} />
 
       <div className="flex">
         <Sidebar
           currentPath={currentPath}
-          onNavigate={onNavigate}
+          onNavigate={handleNavigate}
         />
 
         <main className={cn(

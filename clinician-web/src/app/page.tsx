@@ -1,6 +1,7 @@
 "use client";
 
 import { MainLayout } from '../components/layout/MainLayout';
+import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
@@ -12,24 +13,13 @@ import {
   TrendingUp,
   ArrowRight
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function HomePage() {
-  // Mock user data - will be replaced with real authentication
-  const user = {
-    name: "Dr. Sarah Johnson",
-    email: "sarah.johnson@physioai.com",
-    role: "Senior Clinician",
-    avatar: "/avatars/sarah.jpg"
-  };
+  const router = useRouter();
 
   const handleNavigate = (path: string) => {
-    // Simple navigation - will be replaced with Next.js router
-    window.location.href = path;
-  };
-
-  const handleLogout = () => {
-    // Simple logout - will be replaced with real authentication
-    console.log('Logout clicked');
+    router.push(path);
   };
 
   const quickStats = [
@@ -68,31 +58,28 @@ export default function HomePage() {
   ];
 
   return (
-    <MainLayout
-      user={user}
-      onNavigate={handleNavigate}
-      onLogout={handleLogout}
-    >
-      <div className="space-y-6">
-        {/* Welcome Section */}
-        <div className="text-center py-8">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
-            Welcome to PhysioAI
-          </h1>
-          <p className="text-xl text-muted-foreground mb-8">
-            HIPAA-compliant Range of Motion analysis for clinicians
-          </p>
-          <div className="flex items-center justify-center space-x-4">
-            <Button size="lg">
-              <Camera className="mr-2 h-5 w-5" />
-              Start ROM Analysis
-            </Button>
-            <Button variant="outline" size="lg">
-              <Users className="mr-2 h-5 w-5" />
-              View Patients
-            </Button>
+    <ProtectedRoute>
+      <MainLayout currentPath="/">
+        <div className="space-y-6">
+          {/* Welcome Section */}
+          <div className="text-center py-8">
+            <h1 className="text-4xl font-bold tracking-tight mb-4">
+              Welcome to PhysioAI
+            </h1>
+            <p className="text-xl text-muted-foreground mb-8">
+              HIPAA-compliant Range of Motion analysis for clinicians
+            </p>
+            <div className="flex items-center justify-center space-x-4">
+              <Button size="lg" onClick={() => handleNavigate('/rom-analysis')}>
+                <Camera className="mr-2 h-5 w-5" />
+                Start ROM Analysis
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => handleNavigate('/patients')}>
+                <Users className="mr-2 h-5 w-5" />
+                View Patients
+              </Button>
+            </div>
           </div>
-        </div>
 
         {/* Quick Stats */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -154,7 +141,7 @@ export default function HomePage() {
                   Instant feedback and analysis
                 </li>
               </ul>
-              <Button className="w-full mt-4">
+              <Button className="w-full mt-4" onClick={() => handleNavigate('/rom-analysis')}>
                 Start Analysis
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
@@ -190,7 +177,7 @@ export default function HomePage() {
                   Export to EMR systems
                 </li>
               </ul>
-              <Button className="w-full mt-4" variant="outline">
+              <Button className="w-full mt-4" variant="outline" onClick={() => handleNavigate('/soap-notes')}>
                 View SOAP Notes
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
@@ -250,6 +237,7 @@ export default function HomePage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+      </MainLayout>
+    </ProtectedRoute>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { MainLayout } from '../../components/layout/MainLayout';
+import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Input } from '@physio-ai/ui';
@@ -27,32 +28,16 @@ import {
   DialogTrigger,
 } from '@physio-ai/ui';
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@physio-ai/ui';
-import {
   Search,
   Plus,
-  Filter,
   MoreHorizontal,
   Eye,
   Edit,
-  Trash2,
   Calendar,
   Activity,
-  User,
   Mail,
   Phone,
   Settings,
-  Bell,
-  Star,
-  Heart,
-  ThumbsUp,
   AlertCircle,
   CheckCircle,
   Info,
@@ -75,16 +60,8 @@ export default function UILibraryPage() {
   };
 
   return (
-    <MainLayout
-      user={{
-        name: "Dr. Sarah Johnson",
-        email: "sarah.johnson@physioai.com",
-        role: "Senior Clinician",
-        avatar: "/avatars/sarah.jpg"
-      }}
-      onNavigate={(path) => window.location.href = path}
-      onLogout={() => console.log('Logout clicked')}
-    >
+    <ProtectedRoute>
+      <MainLayout currentPath="/ui-library">
       <div className="space-y-8">
         {/* Page Header */}
         <div className="text-center py-8">
@@ -805,7 +782,7 @@ export default function UILibraryPage() {
                       <AIActionButton effect="neural" className="w-full">
                         Start AI Analysis
                       </AIActionButton>
-                      <AIActionButton effect="glow" variant="outline" className="w-full">
+                      <AIActionButton effect="glow" className="w-full">
                         Generate Report
                       </AIActionButton>
                     </div>
@@ -826,7 +803,7 @@ export default function UILibraryPage() {
                       <AIActionButton effect="holographic" className="w-full">
                         Start Audio Recording
                       </AIActionButton>
-                      <AIActionButton effect="matrix" variant="outline" className="w-full">
+                      <AIActionButton effect="matrix" className="w-full">
                         Process Session Notes
                       </AIActionButton>
                     </div>
@@ -869,6 +846,7 @@ export default function UILibraryPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+      </MainLayout>
+    </ProtectedRoute>
   );
 }

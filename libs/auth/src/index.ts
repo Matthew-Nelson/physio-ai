@@ -1,30 +1,30 @@
 // Export all authentication and authorization services
 // Export specific types and services to avoid conflicts
-export { 
+export {
   HIPAAAuthService,
   createAuthMiddleware,
   createGraphQLContext
 } from './lib/auth-service.js';
 
-export type { 
+export type {
   AuthResult,
   User,
   AuthContext
 } from './lib/auth-service.js';
 
-export { 
+export {
   MFAService
 } from './lib/mfa-service.js';
 
-export type { 
+export type {
   MFASecret
 } from './lib/mfa-service.js';
 
-export { 
+export {
   RBACService
 } from './lib/rbac-service.js';
 
-export type { 
+export type {
   Role,
   Permission,
   UserRole,

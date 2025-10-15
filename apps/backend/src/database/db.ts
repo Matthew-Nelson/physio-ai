@@ -8,8 +8,8 @@ import { Pool } from 'pg';
  * we keep several connections ready to use (fast).
  */
 
-// Get database URL from environment variable or use local default
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://matthewnelson@localhost:5432/physio_ai_dev';
+// Get database URL from environment variable or use HIPAA database default
+const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://matthewnelson@localhost:5432/physio_ai_hipaa';
 
 // Create connection pool
 export const pool = new Pool({

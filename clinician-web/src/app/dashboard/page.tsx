@@ -1,6 +1,7 @@
 "use client";
 
 import { MainLayout } from '../../components/layout/MainLayout';
+import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
@@ -15,22 +16,6 @@ import {
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  // Mock user data - will be replaced with real authentication
-  const user = {
-    name: "Dr. Sarah Johnson",
-    email: "sarah.johnson@physioai.com",
-    role: "Senior Clinician",
-    avatar: "/avatars/sarah.jpg"
-  };
-
-  const handleNavigate = (path: string) => {
-    window.location.href = path;
-  };
-
-  const handleLogout = () => {
-    console.log('Logout clicked');
-  };
-
   // Mock data - will be replaced with real data later
   const stats = [
     {
@@ -108,12 +93,8 @@ export default function DashboardPage() {
   };
 
   return (
-    <MainLayout
-      user={user}
-      onNavigate={handleNavigate}
-      onLogout={handleLogout}
-      currentPath="/dashboard"
-    >
+    <ProtectedRoute>
+      <MainLayout currentPath="/dashboard">
       <div className="space-y-6">
         {/* Page Header */}
         <div className="flex items-center justify-between">
@@ -269,6 +250,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+      </MainLayout>
+    </ProtectedRoute>
   );
 }

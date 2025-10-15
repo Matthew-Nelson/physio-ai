@@ -85,7 +85,10 @@ export class MLServiceClient {
   constructor(baseUrl?: string) {
     // Use environment variable or default
     this.baseUrl = baseUrl || process.env.ML_SERVICE_URL || 'http://localhost:8000';
-    console.log(`🔧 [ML-CLIENT] Using ML service at: ${this.baseUrl}`);
+    // Only log if ML_SERVICE_URL is explicitly set
+    if (process.env.ML_SERVICE_URL) {
+      console.log(`🔧 [ML-CLIENT] Using ML service at: ${this.baseUrl}`);
+    }
   }
 
   /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { MainLayout } from '../../components/layout/MainLayout';
+import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
@@ -19,27 +20,12 @@ import {
 } from 'lucide-react';
 
 export default function ROMAnalysisPage() {
-  // Mock user data - will be replaced with real authentication
-  const user = {
-    name: "Dr. Sarah Johnson",
-    email: "sarah.johnson@physioai.com",
-    role: "Senior Clinician",
-    avatar: "/avatars/sarah.jpg"
-  };
-
-  const handleNavigate = (path: string) => {
-    window.location.href = path;
-  };
-
-  const handleLogout = () => {
-    console.log('Logout clicked');
-  };
-
   // Mock state - will be replaced with real state management
   const isRecording = false;
   const isCalibrated = false;
   const currentPatient = null;
   const sessionStatus = "ready"; // ready, calibrating, recording, processing, completed
+  // Note: These are mock values for UI demonstration
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -59,12 +45,8 @@ export default function ROMAnalysisPage() {
   };
 
   return (
-    <MainLayout
-      user={user}
-      onNavigate={handleNavigate}
-      onLogout={handleLogout}
-      currentPath="/rom-analysis"
-    >
+    <ProtectedRoute>
+      <MainLayout currentPath="/rom-analysis">
       <div className="space-y-6">
         {/* Page Header */}
         <div className="flex items-center justify-between">
@@ -112,7 +94,7 @@ export default function ROMAnalysisPage() {
               </div>
             </div>
             <div className="text-sm text-muted-foreground">
-              {currentPatient ? `Patient: ${currentPatient.name}` : "No patient selected"}
+              {currentPatient ? `Patient: ${(currentPatient as any).name}` : "No patient selected"}
             </div>
           </div>
         </div>
@@ -172,6 +154,7 @@ export default function ROMAnalysisPage() {
                   <Button
                     variant="outline"
                     className="flex-1"
+                    // @ts-ignore - Mock data for UI demonstration
                     disabled={sessionStatus !== "recording"}
                   >
                     <Pause className="mr-2 h-4 w-4" />
@@ -180,6 +163,7 @@ export default function ROMAnalysisPage() {
                   <Button
                     variant="outline"
                     className="flex-1"
+                    // @ts-ignore - Mock data for UI demonstration
                     disabled={sessionStatus !== "recording"}
                   >
                     <Square className="mr-2 h-4 w-4" />
@@ -298,6 +282,7 @@ export default function ROMAnalysisPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
+      </MainLayout>
+    </ProtectedRoute>
   );
 }
