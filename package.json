@@ -28,6 +28,7 @@
     "express": "^4.21.2",
     "graphql": "^16.11.0",
     "jsonwebtoken": "^9.0.2",
+    "next": "~15.2.4",
     "pg": "^8.16.3",
     "react": "19.0.0",
     "react-dom": "19.0.0",
@@ -46,6 +47,7 @@
     "@nx/express": "^21.6.4",
     "@nx/jest": "21.6.4",
     "@nx/js": "21.6.4",
+    "@nx/next": "^21.6.4",
     "@nx/node": "21.6.4",
     "@nx/playwright": "21.6.4",
     "@nx/web": "21.6.4",
@@ -55,6 +57,7 @@
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.7",
     "@svgr/webpack": "^8.0.1",
     "@swc-node/register": "~1.9.1",
+    "@swc/cli": "~0.6.0",
     "@swc/core": "~1.5.7",
     "@swc/helpers": "~0.5.11",
     "@testing-library/react-native": "~13.2.0",
@@ -66,6 +69,7 @@
     "@types/node": "20.19.9",
     "@types/pg": "^8.15.5",
     "@types/react": "~19.0.10",
+    "@types/react-dom": "19.0.0",
     "babel-jest": "^30.0.2",
     "babel-preset-expo": "~13.2.0",
     "eslint": "^9.8.0",
@@ -96,6 +100,7 @@
     "apps/*",
     "apps",
     "apps-e2e",
-    "libs/*"
+    "libs/*",
+    "clinician-web"
   ]
 }

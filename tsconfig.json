@@ -29,6 +29,12 @@
     },
     {
       "path": "./libs/ui"
+    },
+    {
+      "path": "./clinician-web-e2e"
+    },
+    {
+      "path": "./clinician-web"
     }
   ]
 }
