@@ -1,5 +1,4 @@
-import * as FileSystem from 'expo-file-system/legacy';
-import { Camera, VideoFile, VideoCodec, VideoStabilizationMode } from 'react-native-vision-camera';
+// VideoRecordingService - Provides optimal recording configurations for react-native-vision-camera
 
 export interface RecordingOptions {
   quality: 'low' | 'medium' | 'high';
@@ -8,8 +7,7 @@ export interface RecordingOptions {
 
 export interface RecordingConfig {
   videoBitRate: number;
-  videoCodec: VideoCodec;
-  videoStabilizationMode: VideoStabilizationMode;
+  videoCodec: 'h264' | 'h265';
   resolution: { width: number; height: number };
   fps: number;
   estimatedSizePerMinuteMB: number;
@@ -48,17 +46,17 @@ export class VideoRecordingService {
 
   /**
    * Get optimal recording configuration for react-native-vision-camera
-   * 
+   *
    * This approach records at the desired quality from the start, eliminating
    * the need for post-recording compression. Much more efficient!
-   * 
+   *
    * @param options - Recording quality options
    * @param maxDurationSeconds - Maximum recording duration to calculate optimal settings
    * @returns Recording configuration for vision-camera
    */
   static getRecordingConfig(
     options: RecordingOptions = { quality: 'medium', maxSizeMB: 10 },
-    maxDurationSeconds: number = 60
+    maxDurationSeconds = 60
   ): RecordingConfig {
     console.log('🎬 [RECORDING] Getting optimal recording configuration...');
     console.log('⚙️ [RECORDING] Options:', options);
@@ -78,8 +76,7 @@ export class VideoRecordingService {
       // Use preset as-is
       finalConfig = {
         videoBitRate: preset.videoBitRate,
-        videoCodec: 'h264' as VideoCodec,
-        videoStabilizationMode: 'standard' as VideoStabilizationMode,
+        videoCodec: 'h264',
         resolution: preset.resolution,
         fps: preset.fps,
         estimatedSizePerMinuteMB: preset.estimatedSizePerMinuteMB,
@@ -89,16 +86,15 @@ export class VideoRecordingService {
       // Calculate reduced bitrate to meet size target
       const sizeRatio = options.maxSizeMB / estimatedSizeMB;
       const adjustedBitRate = Math.floor(preset.videoBitRate * sizeRatio);
-      
+
       finalConfig = {
         videoBitRate: adjustedBitRate,
-        videoCodec: 'h264' as VideoCodec,
-        videoStabilizationMode: 'standard' as VideoStabilizationMode,
+        videoCodec: 'h264',
         resolution: preset.resolution,
         fps: preset.fps,
         estimatedSizePerMinuteMB: preset.estimatedSizePerMinuteMB * sizeRatio,
       };
-      
+
       console.log(`🔧 [RECORDING] Reduced bitrate: ${preset.videoBitRate} → ${adjustedBitRate} (${(sizeRatio * 100).toFixed(1)}%)`);
     }
 
@@ -118,7 +114,7 @@ export class VideoRecordingService {
    */
   static getRecommendedQuality(availableMB: number, durationSeconds: number): 'low' | 'medium' | 'high' {
     const sizePerMinute = availableMB * 60 / durationSeconds;
-    
+
     if (sizePerMinute >= 10) return 'high';
     if (sizePerMinute >= 5) return 'medium';
     return 'low';

@@ -9,16 +9,16 @@ import {
 } from 'react-native';
 import { useMutation, useQuery } from '@apollo/client';
 import {
-  CameraView as ExpoCamera,
-  CameraType,
-  useCameraPermissions,
-  useMicrophonePermissions
-} from 'expo-camera';
+  Camera,
+  useCameraDevices,
+  useCameraPermission,
+  useMicrophonePermission,
+  useCameraFormat,
+} from 'react-native-vision-camera';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import { LOG_SESSION, GET_EXERCISES, GET_SESSIONS } from '../lib/queries';
 import { useAuth } from '../lib/auth-context';
-import { VideoRecordingService } from '../services/VideoRecordingService';
 
 interface SessionData {
   exerciseName: string;
@@ -49,18 +49,26 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   onComplete,
   onCancel,
 }) => {
-  const cameraRef = useRef<ExpoCamera>(null);
+  const cameraRef = useRef<Camera>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [recordedVideoUri, setRecordedVideoUri] = useState<string | null>(null);
   const [videoSizeKB, setVideoSizeKB] = useState<number>(0);
-  const [cameraType, setCameraType] = useState<CameraType>('back');
+  const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('back');
   const [isUploading, setIsUploading] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
 
-  // Camera and microphone permissions
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
-  const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
+  // Vision Camera hooks
+  const devices = useCameraDevices();
+  const device = cameraPosition === 'front' ? devices.find(d => d.position === 'front') : devices.find(d => d.position === 'back');
+  const { hasPermission: hasCameraPermission, requestPermission: requestCameraPermission } = useCameraPermission();
+  const { hasPermission: hasMicrophonePermission, requestPermission: requestMicrophonePermission } = useMicrophonePermission();
+
+  // Get optimal camera format for recording (low quality for smaller files)
+  const format = useCameraFormat(device, [
+    { videoResolution: { width: 480, height: 640 } }, // Low quality - much smaller files
+    { fps: 15 }
+  ]);
 
   const [useTestRecording] = useState(() => {
     // Auto-detect: use test recording on simulator, real camera on device
@@ -99,11 +107,11 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
 
       const requestPermissions = async () => {
         // Request camera permission
-        if (!cameraPermission?.granted) {
+        if (!hasCameraPermission) {
           const camResult = await requestCameraPermission();
-          console.log('📷 [PERMISSIONS] Camera permission:', camResult.granted ? 'GRANTED' : 'DENIED');
+          console.log('📷 [PERMISSIONS] Camera permission:', camResult ? 'GRANTED' : 'DENIED');
 
-          if (!camResult.granted) {
+          if (!camResult) {
             Alert.alert(
               'Camera Permission Required',
               'Please grant camera access to record your exercise sessions.',
@@ -114,11 +122,11 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
         }
 
         // Request microphone permission
-        if (!microphonePermission?.granted) {
+        if (!hasMicrophonePermission) {
           const micResult = await requestMicrophonePermission();
-          console.log('🎤 [PERMISSIONS] Microphone permission:', micResult.granted ? 'GRANTED' : 'DENIED');
+          console.log('🎤 [PERMISSIONS] Microphone permission:', micResult ? 'GRANTED' : 'DENIED');
 
-          if (!micResult.granted) {
+          if (!micResult) {
             Alert.alert(
               'Microphone Permission Required',
               'Please grant microphone access to record exercise videos.',
@@ -133,7 +141,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
 
       requestPermissions();
     }
-  }, [useTestRecording, cameraPermission, microphonePermission, requestCameraPermission, requestMicrophonePermission]);
+  }, [useTestRecording, hasCameraPermission, hasMicrophonePermission, requestCameraPermission, requestMicrophonePermission]);
 
   // Log camera ready state changes
   useEffect(() => {
@@ -146,21 +154,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
     setIsCameraReady(true);
   };
 
-  // Fallback: If callback doesn't fire within 5 seconds, enable anyway
+  // Set camera ready when device is available and permissions are granted
   useEffect(() => {
-    if (!useTestRecording && cameraPermission?.granted && microphonePermission?.granted && !isCameraReady) {
-      console.log('⏳ [CAMERA] Permissions granted, waiting for onCameraReady callback (5s timeout)...');
-      const timeout = setTimeout(() => {
-        if (!isCameraReady) {
-          console.log('⚠️ [CAMERA] onCameraReady did not fire after 5s, enabling anyway');
-          setIsCameraReady(true);
-        }
-      }, 5000);
-
-      return () => clearTimeout(timeout);
+    if (!useTestRecording && device && hasCameraPermission && hasMicrophonePermission && !isCameraReady) {
+      console.log('✅ [CAMERA] Device available and permissions granted - camera ready');
+      setIsCameraReady(true);
     }
-    return undefined;
-  }, [useTestRecording, cameraPermission?.granted, microphonePermission?.granted, isCameraReady]);
+  }, [useTestRecording, device, hasCameraPermission, hasMicrophonePermission, isCameraReady]);
 
   const handleStartRecording = async () => {
     if (useTestRecording) {
@@ -203,100 +203,57 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       return;
     }
 
-    // Real device: record actual video with auto-retry
+    // Real device: record actual video with vision-camera
     if (!cameraRef.current) {
       Alert.alert('Error', 'Camera not ready');
       return;
     }
 
-    const attemptRecording = async (attemptNumber = 1): Promise<void> => {
-      const maxAttempts = 5;
-      const delayMs = 2000; // 2 seconds between attempts
+    if (!format) {
+      Alert.alert('Error', 'Camera format not ready');
+      return;
+    }
 
-      try {
-        console.log(`🎥 [CAMERA] Recording attempt ${attemptNumber}/${maxAttempts}`);
-        console.log('🎥 [CAMERA] Camera ref exists:', !!cameraRef.current);
+    try {
+      console.log('🎥 [VISION-CAMERA] Starting recording with format:', format);
+      console.log('🎛️ [VISION-CAMERA] Resolution:', format.videoWidth, 'x', format.videoHeight);
 
-        setIsRecording(true);
-        setStartTime(Date.now());
+      setIsRecording(true);
+      setStartTime(Date.now());
 
-        const video = await cameraRef.current?.recordAsync({
-          maxDuration: 60, // 1 minute max
-          // Note: expo-camera doesn't expose quality control in recordAsync
-          // Video is recorded at device's default quality
-          // For compression, see documentation/VideoCompressionStrategy.md (Option 2)
-        });
+      await cameraRef.current.startRecording({
+        onRecordingFinished: (video) => {
+          console.log('✅ Video recorded:', video.path);
+          setRecordedVideoUri(video.path);
 
-        if (!video) {
-          throw new Error('Failed to record video');
-        }
-
-        console.log('✅ Video recorded:', video.uri);
-        setRecordedVideoUri(video.uri);
-
-        // Get video file size and warn if too large
-        const fileInfo = await FileSystem.getInfoAsync(video.uri);
-        if (fileInfo.exists && 'size' in fileInfo) {
-          const sizeKB = Math.round(fileInfo.size / 1024);
-          const sizeMB = (sizeKB / 1024).toFixed(2);
-          setVideoSizeKB(sizeKB);
-          console.log(`📦 Video size: ${sizeKB} KB (${sizeMB} MB)`);
-
-          // Warn if video is large (native recording can be 15-45 MB for 30s)
-          if (sizeKB / 1024 > 20) {
-            Alert.alert(
-              'Large Video',
-              `Video is ${sizeMB} MB. Upload may take longer. Consider recording shorter sessions.`
-            );
-          }
-        }
-      } catch (error) {
-        const err = error as { code?: string; message?: string };
-        console.error(`❌ Recording attempt ${attemptNumber} failed:`, error);
-        console.error('❌ Error code:', err?.code);
-        console.error('❌ Error message:', err?.message);
-
-        // If camera not ready and we have attempts left, retry after delay
-        if (err?.code === 'ERR_CAMERA_OUTPUT_NOT_READY' && attemptNumber < maxAttempts) {
-          console.log(`⏳ [CAMERA] Waiting ${delayMs}ms before attempt ${attemptNumber + 1}...`);
+          // Get video file size
+          FileSystem.getInfoAsync(video.path).then((fileInfo) => {
+            if (fileInfo.exists && 'size' in fileInfo) {
+              const sizeKB = Math.round(fileInfo.size / 1024);
+              const sizeMB = (sizeKB / 1024).toFixed(2);
+              setVideoSizeKB(sizeKB);
+              console.log(`📦 Video size: ${sizeKB} KB (${sizeMB} MB)`);
+              console.log('🎯 [SUCCESS] Video recorded with format:', format);
+            }
+          });
+        },
+        onRecordingError: (error) => {
+          console.error('❌ [VISION-CAMERA] Recording error:', error);
+          Alert.alert('Recording Error', `Recording failed: ${error.message}`);
           setIsRecording(false);
+        },
+      });
+    } catch (error) {
+      const err = error as { code?: string; message?: string };
+      console.error('❌ [VISION-CAMERA] Recording failed:', error);
+      console.error('❌ Error code:', err?.code);
+      console.error('❌ Error message:', err?.message);
 
-          await new Promise(resolve => setTimeout(resolve, delayMs));
-          return attemptRecording(attemptNumber + 1);
-        }
-
-        // Out of attempts or different error
-        const errorMessage = err?.code === 'ERR_CAMERA_OUTPUT_NOT_READY'
-          ? `Camera failed to initialize after ${maxAttempts} attempts. This appears to be an expo-camera bug on your device. Try:\n\n1. Restart your iPhone\n2. Delete and reinstall the app\n3. Check for iOS updates`
-          : `Failed to record video: ${err?.message || 'Unknown error'}`;
-
-        Alert.alert('Recording Error', errorMessage);
-        setIsRecording(false);
-      }
-    };
-
-    await attemptRecording();
+      Alert.alert('Recording Error', `Failed to record video: ${err?.message || 'Unknown error'}`);
+      setIsRecording(false);
+    }
   };
 
-  const getOptimalRecordingConfig = () => {
-    console.log('🎬 [RECORDING] Getting optimal recording configuration...');
-
-    // Estimate recording duration (30 seconds for exercise sets)
-    const estimatedDuration = 30;
-
-    // Get recommended quality based on available space
-    const recommendedQuality = VideoRecordingService.getRecommendedQuality(10, estimatedDuration); // 10MB target
-    console.log(`🎛️ [RECORDING] Recommended quality: ${recommendedQuality}`);
-
-    // Get recording configuration
-    const config = VideoRecordingService.getRecordingConfig({
-      quality: "low",
-      maxSizeMB: 10,
-    }, estimatedDuration);
-
-    console.log('📊 [RECORDING] Final recording config:', config);
-    return config;
-  };
 
   const handleStopRecording = async () => {
     if (useTestRecording) {
@@ -305,18 +262,12 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
       return;
     }
 
-    if (!cameraRef.current) {
-      return;
+    if (cameraRef.current && isRecording) {
+      console.log('⏹️ Stopping vision-camera recording...');
+      await cameraRef.current.stopRecording();
     }
 
-    try {
-      console.log('⏹️ Stopping video recording...');
-      cameraRef.current.stopRecording();
-      setIsRecording(false);
-    } catch (error) {
-      console.error('❌ Failed to stop recording:', error);
-      setIsRecording(false);
-    }
+    setIsRecording(false);
   };
 
   const handleStartStop = () => {
@@ -411,7 +362,7 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
   };
 
   const toggleCamera = () => {
-    setCameraType((current) => (current === 'back' ? 'front' : 'back'));
+    setCameraPosition((current) => (current === 'back' ? 'front' : 'back'));
   };
 
   return (
@@ -443,14 +394,17 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
               </View>
             )}
           </View>
-        ) : (
-          // Real camera mode
-          <ExpoCamera
+        ) : device ? (
+          // Real camera mode with vision-camera
+          <Camera
             ref={cameraRef}
             style={styles.camera}
-            facing={cameraType}
-            mode="video"
-            onCameraReady={handleCameraReady}
+            device={device}
+            format={format}
+            isActive={true}
+            video={true}
+            audio={true}
+            onInitialized={handleCameraReady}
           >
             {isRecording && (
               <View style={styles.recordingIndicator}>
@@ -461,7 +415,13 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
             <TouchableOpacity style={styles.flipButton} onPress={toggleCamera}>
               <Text style={styles.flipButtonText}>🔄</Text>
             </TouchableOpacity>
-          </ExpoCamera>
+          </Camera>
+        ) : (
+          <View style={styles.camera}>
+            <View style={styles.cameraLoadingOverlay}>
+              <Text style={styles.cameraLoadingText}>Loading camera...</Text>
+            </View>
+          </View>
         )}
       </View>
 
@@ -484,7 +444,9 @@ export const ExerciseSessionScreen: React.FC<ExerciseSessionScreenProps> = ({
           </View>
           <View style={styles.statusItem}>
             <Text style={styles.statusLabel}>Quality</Text>
-            <Text style={styles.statusValue}>720p</Text>
+            <Text style={styles.statusValue}>
+              {format ? `${format.videoWidth}x${format.videoHeight}` : '-'}
+            </Text>
           </View>
         </View>
                 <Text style={styles.statusHint}>
