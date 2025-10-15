@@ -8,6 +8,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     "./package.json": "./package.json",
+    "./styles.css": "./src/styles.css",
     ".": {
       "@physio-ai/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
@@ -16,6 +17,15 @@
     }
   },
   "dependencies": {
+    "@radix-ui/react-slot": "^1.2.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.3.1",
     "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.18"
   }
 }

@@ -1,4 +1,5 @@
 import styles from './page.module.css';
+import { Button } from '@physio-ai/ui';
 
 export default function Index() {
   /*
@@ -11,10 +12,19 @@ export default function Index() {
       <div className="wrapper">
         <div className="container">
           <div id="welcome">
-            <h1>
-              <span> Hello there, </span>
+            <h1 className="text-4xl font-bold mb-4 text-center text-blue-600">
+              <span className="text-2xl text-gray-600 text-center"> Hello there, </span>
               Welcome @physio-ai/clinician-web 👋
             </h1>
+            <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+              ✅ TailwindCSS is working! This is a test alert with Tailwind classes.
+            </div>
+            <div className="flex gap-4 mb-4">
+              <Button>Default Button</Button>
+              <Button variant="secondary">Secondary Button</Button>
+              <Button variant="outline">Outline Button</Button>
+              <Button variant="destructive">Destructive Button</Button>
+            </div>
           </div>
 
           <div id="hero" className="rounded">
