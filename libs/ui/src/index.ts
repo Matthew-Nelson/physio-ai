@@ -11,3 +11,6 @@ export * from './components/ui/alert.js';
 export * from './components/ui/badge.js';
 export * from './components/ui/avatar.js';
 export * from './components/ui/separator.js';
+export * from './components/ui/ai-button.js';
+export * from './components/ui/ai-action-button.js';
+export * from './components/ui/ai-indicator.js';

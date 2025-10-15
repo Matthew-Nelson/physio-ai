@@ -9,6 +9,7 @@ import { Badge } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
 import { Alert, AlertDescription, AlertTitle } from '@physio-ai/ui';
 import { Separator } from '@physio-ai/ui';
+import { AIButton, AIActionButton, AIIndicator } from '@physio-ai/ui';
 import {
   Table,
   TableBody,
@@ -55,7 +56,8 @@ import {
   AlertCircle,
   CheckCircle,
   Info,
-  X
+  X,
+  Brain
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -635,6 +637,202 @@ export default function UILibraryPage() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* AI Components Showcase */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Brain className="mr-2 h-6 w-6 text-blue-500" />
+              AI-Powered Components
+            </CardTitle>
+            <CardDescription>
+              Specialized components with AI-themed visual effects and animations
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-8">
+            {/* AI Button Variants */}
+            <div className="space-y-4">
+              <h3 className="text-xl font-semibold">AI Button Effects</h3>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <h4 className="font-medium">AI Glow Effect</h4>
+                  <AIButton variant="ai-glow" className="w-full">
+                    Analyze ROM Data
+                  </AIButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Neural Network</h4>
+                  <AIButton variant="ai-neural" className="w-full">
+                    Process Session
+                  </AIButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Matrix Style</h4>
+                  <AIButton variant="ai-matrix" className="w-full">
+                    Generate Report
+                  </AIButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Holographic</h4>
+                  <AIButton variant="ai-holographic" className="w-full">
+                    AI Insights
+                  </AIButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Pulse Effect</h4>
+                  <AIButton variant="ai-pulse" className="w-full">
+                    Start Analysis
+                  </AIButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Processing State</h4>
+                  <AIButton variant="ai-processing" className="w-full">
+                    Processing...
+                  </AIButton>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* AI Action Buttons */}
+            <div className="space-y-4">
+              <h3 className="text-xl font-semibold">AI Action Buttons</h3>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <h4 className="font-medium">Glow Effect</h4>
+                  <AIActionButton effect="glow" className="w-full">
+                    Analyze Patient Data
+                  </AIActionButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Neural Effect</h4>
+                  <AIActionButton effect="neural" className="w-full">
+                    Generate SOAP Notes
+                  </AIActionButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Matrix Effect</h4>
+                  <AIActionButton effect="matrix" className="w-full">
+                    Process ROM Analysis
+                  </AIActionButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Holographic Effect</h4>
+                  <AIActionButton effect="holographic" className="w-full">
+                    AI Clinical Scribe
+                  </AIActionButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Pulse Effect</h4>
+                  <AIActionButton effect="pulse" className="w-full">
+                    Start AI Session
+                  </AIActionButton>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">No Icon</h4>
+                  <AIActionButton effect="glow" showIcon={false} className="w-full">
+                    AI Processing
+                  </AIActionButton>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* AI State Indicators */}
+            <div className="space-y-4">
+              <h3 className="text-xl font-semibold">AI State Indicators</h3>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium">Idle State</h4>
+                  <AIIndicator state="idle" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Processing</h4>
+                  <AIIndicator state="processing" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Success</h4>
+                  <AIIndicator state="success" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium">Error</h4>
+                  <AIIndicator state="error" />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-medium">Different Sizes</h4>
+                <div className="flex items-center gap-4">
+                  <AIIndicator state="processing" size="sm" />
+                  <AIIndicator state="processing" size="md" />
+                  <AIIndicator state="processing" size="lg" />
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-medium">Without Text</h4>
+                <div className="flex items-center gap-4">
+                  <AIIndicator state="idle" showText={false} />
+                  <AIIndicator state="processing" showText={false} />
+                  <AIIndicator state="success" showText={false} />
+                  <AIIndicator state="error" showText={false} />
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* AI Component Usage Examples */}
+            <div className="space-y-4">
+              <h3 className="text-xl font-semibold">Real-World Usage Examples</h3>
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">ROM Analysis Session</CardTitle>
+                    <CardDescription>AI-powered session controls</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Session Status:</span>
+                      <AIIndicator state="processing" size="sm" />
+                    </div>
+                    <div className="space-y-2">
+                      <AIActionButton effect="neural" className="w-full">
+                        Start AI Analysis
+                      </AIActionButton>
+                      <AIActionButton effect="glow" variant="outline" className="w-full">
+                        Generate Report
+                      </AIActionButton>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Clinical Documentation</CardTitle>
+                    <CardDescription>AI scribe integration</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">AI Scribe:</span>
+                      <AIIndicator state="idle" size="sm" />
+                    </div>
+                    <div className="space-y-2">
+                      <AIActionButton effect="holographic" className="w-full">
+                        Start Audio Recording
+                      </AIActionButton>
+                      <AIActionButton effect="matrix" variant="outline" className="w-full">
+                        Process Session Notes
+                      </AIActionButton>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </CardContent>
         </Card>
