@@ -223,7 +223,7 @@ export class HIPAAAuthService {
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
 
       // Create session
-      const session = await this.sessionRepository.create({
+      await this.sessionRepository.create({
         userId: user.id,
         token,
         refreshToken,
@@ -329,7 +329,7 @@ export class HIPAAAuthService {
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
 
       // Create session
-      const session = await this.sessionRepository.create({
+      await this.sessionRepository.create({
         userId: user.id,
         token,
         refreshToken,
@@ -413,7 +413,7 @@ export class HIPAAAuthService {
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
 
       // Create session
-      const session = await this.sessionRepository.create({
+      await this.sessionRepository.create({
         userId: user.id,
         token,
         refreshToken,
@@ -674,7 +674,7 @@ export class HIPAAAuthService {
 
     return jwt.sign(payload, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN
-    });
+    } as jwt.SignOptions);
   }
 
   private static generateRefreshToken(user: User): string {
@@ -685,7 +685,7 @@ export class HIPAAAuthService {
 
     return jwt.sign(payload, JWT_REFRESH_SECRET, {
       expiresIn: REFRESH_TOKEN_EXPIRES_IN
-    });
+    } as jwt.SignOptions);
   }
 
   private static getTokenExpirationMs(): number {
@@ -747,7 +747,7 @@ export class MFAService {
    * Generate MFA secret and QR code
    */
   static async generateSecret(userEmail: string): Promise<MFASecret> {
-    const secret = randomBytes(20).toString('base32');
+    const secret = randomBytes(20).toString('base64');
     const qrCodeUrl = `otpauth://totp/PhysioAI:${userEmail}?secret=${secret}&issuer=PhysioAI`;
     const backupCodes = Array.from({ length: 10 }, () => randomBytes(4).toString('hex').toUpperCase());
 

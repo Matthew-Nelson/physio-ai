@@ -12,7 +12,7 @@ export class MFAService {
    */
   static async generateSecret(userEmail: string, organizationName: string = 'PhysioAI'): Promise<MFASecret> {
     // Generate a random 20-byte secret and encode as base32
-    const secret = randomBytes(20).toString('base32');
+    const secret = randomBytes(20).toString('base64');
 
     // Generate QR code URL for TOTP apps like Google Authenticator
     const qrCodeUrl = `otpauth://totp/${organizationName}:${userEmail}?secret=${secret}&issuer=${organizationName}`;

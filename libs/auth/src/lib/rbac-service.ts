@@ -194,16 +194,13 @@ export class RBACService {
   ): Promise<AccessCheckResult> {
     try {
       // Get user's roles
-      const userRoles = this.getUserRoles(userId);
+      const userRoles = await this.getUserRoles(userId);
       if (userRoles.length === 0) {
         return { allowed: false, reason: 'No roles assigned' };
       }
 
       // Check each role for permission
-      for (const userRole of userRoles) {
-        const role = this.roles.get(userRole.roleId);
-        if (!role) continue;
-
+      for (const role of userRoles) {
         // Check if role has permission for this resource and action
         const permission = role.permissions.find(p => p.resource === resource);
         if (!permission) continue;
@@ -231,13 +228,10 @@ export class RBACService {
    */
   static async getEffectivePermissions(userId: string): Promise<Permission[]> {
     try {
-      const userRoles = this.getUserRoles(userId);
+      const userRoles = await this.getUserRoles(userId);
       const effectivePermissions: Permission[] = [];
 
-      for (const userRole of userRoles) {
-        const role = this.roles.get(userRole.roleId);
-        if (!role) continue;
-
+      for (const role of userRoles) {
         // Merge permissions from all roles
         for (const permission of role.permissions) {
           const existingPermission = effectivePermissions.find(p => p.resource === permission.resource);
@@ -367,7 +361,7 @@ export class RBACService {
         expiresAt
       };
 
-      const userRoles = this.getUserRoles(userId);
+      const userRoles = this.getUserRoleAssignments(userId);
       userRoles.push(assignment);
       this.userRoles.set(userId, userRoles);
     } catch (error) {
@@ -381,10 +375,10 @@ export class RBACService {
    */
   static async removeRole(userId: string, roleId: string): Promise<boolean> {
     try {
-      const userRoles = this.getUserRoles(userId);
+      const userRoles = this.getUserRoleAssignments(userId);
       const initialLength = userRoles.length;
 
-      const filteredRoles = userRoles.filter(assignment => assignment.roleId !== roleId);
+      const filteredRoles = userRoles.filter((assignment: UserRoleAssignment) => assignment.roleId !== roleId);
       this.userRoles.set(userId, filteredRoles);
 
       return filteredRoles.length < initialLength;
@@ -413,7 +407,7 @@ export class RBACService {
    */
   static async getUserRoles(userId: string): Promise<Role[]> {
     try {
-      const userRoleAssignments = this.getUserRoles(userId);
+      const userRoleAssignments = this.getUserRoleAssignments(userId);
       const roles: Role[] = [];
 
       for (const assignment of userRoleAssignments) {
@@ -450,7 +444,7 @@ export class RBACService {
 
   // Private helper methods
 
-  private static getUserRoles(userId: string): UserRoleAssignment[] {
+  private static getUserRoleAssignments(userId: string): UserRoleAssignment[] {
     return this.userRoles.get(userId) || [];
   }
 
