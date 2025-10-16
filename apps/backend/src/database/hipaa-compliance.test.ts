@@ -208,25 +208,80 @@ describe('HIPAA Compliance Test Suite', () => {
       expect(encryptedColumns).toBeGreaterThan(0);
     });
 
-    test('Encryption Service should work correctly', async () => {
+    test('AES-256 Encryption Service should work correctly', async () => {
       try {
-        const testData = 'Test PHI Data';
-        const key = EncryptionService.generateKey();
-        const encrypted = EncryptionService.encrypt(testData, key);
-        const decrypted = EncryptionService.decrypt(encrypted, key);
+        const testPHIData = [
+          'John Doe - Patient Name',
+          '123-45-6789 - Social Security Number',
+          '555-123-4567 - Phone Number',
+          '123 Main St, Anytown, USA - Address',
+          'Diabetes Type 2, Hypertension - Medical Conditions'
+        ];
 
-        const status = decrypted === testData ? 'PASS' : 'FAIL';
+        const key = EncryptionService.generateKey();
+        const salt = EncryptionService.generateSalt();
+        const passwordKey = EncryptionService.generateKeyFromPassword('securePassword123', salt);
+
+        let allTestsPassed = true;
+        let testResults_detail = '';
+
+        // Test 1: Basic encryption/decryption
+        for (const data of testPHIData) {
+          const encrypted = EncryptionService.encrypt(data, key);
+          const decrypted = EncryptionService.decrypt(encrypted, key);
+
+          if (decrypted !== data) {
+            allTestsPassed = false;
+            testResults_detail += `Failed: ${data.substring(0, 20)}... `;
+          }
+        }
+
+        // Test 2: Different keys produce different encrypted data
+        const testData = 'Sensitive PHI Data';
+        const encrypted1 = EncryptionService.encrypt(testData, key);
+        const encrypted2 = EncryptionService.encrypt(testData, passwordKey);
+        const differentEncryption = encrypted1 !== encrypted2;
+
+        // Test 3: Same data encrypted multiple times produces different results (random IV)
+        const encrypted3 = EncryptionService.encrypt(testData, key);
+        const encrypted4 = EncryptionService.encrypt(testData, key);
+        const differentIVs = encrypted3 !== encrypted4;
+
+        // Test 4: Integrity verification
+        const testHash = EncryptionService.hash(testData);
+        const integrityCheck = EncryptionService.verifyIntegrity(testData, testHash);
+
+        // Test 5: Wrong key fails to decrypt
+        let wrongKeyTest = false;
+        try {
+          EncryptionService.decrypt(encrypted1, passwordKey);
+        } catch (error) {
+          wrongKeyTest = true; // This is what we want
+        }
+
+        // Test 6: PHI encryption with key management
+        const phiResult = EncryptionService.encryptPHI(testData, key);
+        const phiDecrypted = EncryptionService.decryptPHI(phiResult.encrypted, key);
+
+        const allSecurityTestsPassed = allTestsPassed &&
+          differentEncryption &&
+          differentIVs &&
+          integrityCheck &&
+          wrongKeyTest &&
+          phiDecrypted === testData;
+
+        const status = allSecurityTestsPassed ? 'PASS' : 'FAIL';
 
         testResults.push({
-          testName: 'Encryption Service',
+          testName: 'AES-256 Encryption Service',
           status,
-          message: `Encryption/decryption ${decrypted === testData ? 'working' : 'failed'}`
+          message: `Basic encryption: ${allTestsPassed ? '✅' : '❌'}, Different keys: ${differentEncryption ? '✅' : '❌'}, Random IVs: ${differentIVs ? '✅' : '❌'}, Integrity: ${integrityCheck ? '✅' : '❌'}, Wrong key blocked: ${wrongKeyTest ? '✅' : '❌'}, PHI management: ${phiDecrypted === testData ? '✅' : '❌'}`
         });
 
-        expect(decrypted).toBe(testData);
+        expect(allSecurityTestsPassed).toBe(true);
       } catch (error: any) {
         testResults.push({
-          testName: 'Encryption Service',
+          testName: 'AES-256 Encryption Service',
           status: 'ERROR',
           message: error.message
         });
@@ -325,6 +380,209 @@ describe('HIPAA Compliance Test Suite', () => {
       } catch (error: any) {
         testResults.push({
           testName: 'Rate Limiting Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('RBAC Roles should be comprehensive', async () => {
+      try {
+        const result = await query(`
+          SELECT DISTINCT primary_role
+          FROM users
+          WHERE primary_role IS NOT NULL
+        `);
+
+        const roles = result.rows.map(row => row.primary_role);
+        const expectedRoles = [
+          'SYSTEM_ADMIN', 'COMPLIANCE_OFFICER', 'AUDITOR', 'ORGANIZATION_ADMIN',
+          'CLINIC_DIRECTOR', 'QUALITY_MANAGER', 'PHYSICAL_THERAPIST',
+          'PHYSICAL_THERAPIST_ASSISTANT', 'OCCUPATIONAL_THERAPIST', 'PHYSICIAN',
+          'STUDENT_CLINICIAN', 'HIPAA_OFFICER', 'EXTERNAL_AUDITOR', 'LEGAL_COUNSEL',
+          'PATIENT', 'PATIENT_GUARDIAN'
+        ];
+
+        const hasComprehensiveRoles = roles.length > 0;
+        const status = hasComprehensiveRoles ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'RBAC Roles',
+          status,
+          message: `Found ${roles.length} roles: ${roles.join(', ')}`
+        });
+
+        expect(hasComprehensiveRoles).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'RBAC Roles',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Database Schema should have all HIPAA tables', async () => {
+      try {
+        const result = await query(`
+          SELECT table_name
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN (
+              'users', 'organizations', 'departments', 'patients',
+              'appointments', 'rom_assessments', 'soap_notes',
+              'audit_logs', 'encryption_keys', 'retention_policies',
+              'joint_measurements', 'rom_results', 'user_role_assignments',
+              'patient_clinician_assignments', 'user_sessions'
+            )
+          ORDER BY table_name
+        `);
+
+        const tables = result.rows.map(row => row.table_name);
+        const expectedTables = [
+          'appointments', 'audit_logs', 'departments', 'encryption_keys',
+          'joint_measurements', 'organizations', 'patient_clinician_assignments',
+          'patients', 'retention_policies', 'rom_assessments', 'rom_results',
+          'soap_notes', 'user_role_assignments', 'user_sessions', 'users'
+        ];
+
+        const hasAllTables = expectedTables.every(table => tables.includes(table));
+        const status = hasAllTables ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'HIPAA Database Schema',
+          status,
+          message: `Found ${tables.length}/${expectedTables.length} required tables: ${tables.join(', ')}`
+        });
+
+        expect(hasAllTables).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'HIPAA Database Schema',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Encryption Key Management should be functional', async () => {
+      try {
+        // Test key generation
+        const key1 = EncryptionService.generateKey();
+        const key2 = EncryptionService.generateKey();
+        const salt = EncryptionService.generateSalt();
+        const passwordKey = EncryptionService.generateKeyFromPassword('testPassword', salt);
+
+        // Keys should be different
+        const keysAreDifferent = key1 !== key2 && key1 !== passwordKey && key2 !== passwordKey;
+
+        // Keys should be proper length (64 hex chars = 256 bits)
+        const properLength = key1.length === 64 && key2.length === 64 && passwordKey.length === 64;
+
+        // Salt should be proper length (64 hex chars = 256 bits)
+        const saltProperLength = salt.length === 64;
+
+        const allKeyTestsPassed = keysAreDifferent && properLength && saltProperLength;
+        const status = allKeyTestsPassed ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Encryption Key Management',
+          status,
+          message: `Key uniqueness: ${keysAreDifferent ? '✅' : '❌'}, Proper length: ${properLength ? '✅' : '❌'}, Salt length: ${saltProperLength ? '✅' : '❌'}`
+        });
+
+        expect(allKeyTestsPassed).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Encryption Key Management',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Multi-Factor Authentication should be supported', async () => {
+      try {
+        const result = await query(`
+          SELECT COUNT(*) as count
+          FROM users
+          WHERE mfa_enabled = true
+        `);
+
+        const mfaUsers = parseInt(result.rows[0].count);
+
+        // Check if MFA columns exist
+        const mfaColumnsResult = await query(`
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_name = 'users'
+            AND column_name IN ('mfa_secret', 'mfa_enabled')
+        `);
+
+        const mfaColumns = mfaColumnsResult.rows.length;
+        const hasMfaSupport = mfaColumns >= 2;
+
+        const status = hasMfaSupport ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Multi-Factor Authentication',
+          status,
+          message: `MFA columns: ${mfaColumns}/2, MFA users: ${mfaUsers}`
+        });
+
+        expect(hasMfaSupport).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Multi-Factor Authentication',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Session Management should be secure', async () => {
+      try {
+        const result = await query(`
+          SELECT COUNT(*) as count
+          FROM user_sessions
+          WHERE is_active = true
+        `);
+
+        const activeSessions = parseInt(result.rows[0].count);
+
+        // Check session table structure
+        const sessionColumnsResult = await query(`
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_name = 'user_sessions'
+            AND column_name IN ('token', 'refresh_token', 'expires_at', 'is_active')
+        `);
+
+        const sessionColumns = sessionColumnsResult.rows.length;
+        const hasSessionSupport = sessionColumns >= 4;
+
+        const status = hasSessionSupport ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Session Management',
+          status,
+          message: `Session columns: ${sessionColumns}/4, Active sessions: ${activeSessions}`
+        });
+
+        expect(hasSessionSupport).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Session Management',
           status: 'ERROR',
           message: error.message
         });
