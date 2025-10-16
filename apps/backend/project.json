@@ -38,14 +38,17 @@
       "executor": "@nx/js:node",
       "defaultConfiguration": "development",
       "options": {
-        "buildTarget": "@physio-ai/backend:build"
+        "buildTarget": "@physio-ai/backend:build:development",
+        "runBuildTargetDependencies": true
       },
       "configurations": {
         "development": {
-          "buildTarget": "@physio-ai/backend:build:development"
+          "buildTarget": "@physio-ai/backend:build:development",
+          "runBuildTargetDependencies": true
         },
         "production": {
-          "buildTarget": "@physio-ai/backend:build:production"
+          "buildTarget": "@physio-ai/backend:build:production",
+          "runBuildTargetDependencies": true
         }
       }
     },
