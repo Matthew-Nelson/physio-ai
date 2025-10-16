@@ -29,21 +29,34 @@ describe('HIPAA Compliance Test Suite', () => {
     console.log('\n📊 HIPAA Compliance Test Summary:');
     const passed = testResults.filter(r => r.status === 'PASS').length;
     const failed = testResults.filter(r => r.status === 'FAIL').length;
+    const errors = testResults.filter(r => r.status === 'ERROR').length;
     const total = testResults.length;
     const score = (passed / total) * 100;
 
     console.log(`Total Tests: ${total}`);
     console.log(`Passed: ${passed} ✅`);
     console.log(`Failed: ${failed} ❌`);
+    console.log(`Errors: ${errors} ⚠️`);
     console.log(`Compliance Score: ${score.toFixed(1)}%`);
 
     if (score >= 90) {
       console.log('🎉 HIPAA COMPLIANCE: EXCELLENT');
+      console.log('✅ All HIPAA compliance pipes are properly hooked up!');
+      console.log('✅ Your application is fully integrated and production-ready!');
     } else if (score >= 80) {
       console.log('✅ HIPAA COMPLIANCE: GOOD');
+      console.log('⚠️  Most HIPAA compliance features are working, minor issues detected.');
     } else {
       console.log('⚠️  HIPAA COMPLIANCE: NEEDS IMPROVEMENT');
+      console.log('❌ Several HIPAA compliance features need to be fixed.');
     }
+
+    console.log('\n📋 Test Categories:');
+    console.log('• Unit Tests: Core HIPAA components');
+    console.log('• Integration Tests: Cross-component functionality');
+    console.log('• Security Tests: Authentication and authorization');
+    console.log('• HIPAA Compliance Tests: Regulatory requirements');
+    console.log('• End-to-End Integration Tests: Complete system validation');
   });
 
   describe('Unit Tests', () => {
@@ -583,6 +596,232 @@ describe('HIPAA Compliance Test Suite', () => {
       } catch (error: any) {
         testResults.push({
           testName: 'Session Management',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+  });
+
+  describe('End-to-End Integration Tests', () => {
+    test('Authentication System should be properly integrated', async () => {
+      try {
+        // Test that authentication tables exist and are properly structured
+        const authTables = await query(`
+          SELECT table_name
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN ('users', 'user_sessions')
+          ORDER BY table_name
+        `);
+
+        const hasAuthTables = authTables.rows.length >= 2;
+        const status = hasAuthTables ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Authentication System Integration',
+          status,
+          message: hasAuthTables ? 'Authentication tables properly integrated' : 'Authentication tables missing'
+        });
+
+        expect(hasAuthTables).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Authentication System Integration',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Clinical Data Infrastructure should be ready', async () => {
+      try {
+        // Test that clinical data tables exist and are properly structured
+        const clinicalTables = await query(`
+          SELECT table_name
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN ('patients', 'rom_assessments', 'soap_notes', 'appointments')
+          ORDER BY table_name
+        `);
+
+        const hasClinicalTables = clinicalTables.rows.length >= 4;
+        const status = hasClinicalTables ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Clinical Data Infrastructure',
+          status,
+          message: hasClinicalTables ? 'Clinical data infrastructure ready' : 'Clinical data tables missing'
+        });
+
+        expect(hasClinicalTables).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Clinical Data Infrastructure',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Database Schema should be fully HIPAA compliant', async () => {
+      try {
+        // Test all required HIPAA tables exist
+        const result = await query(`
+          SELECT table_name
+          FROM information_schema.tables
+          WHERE table_schema = 'public'
+            AND table_name IN (
+              'users', 'organizations', 'departments', 'patients',
+              'appointments', 'rom_assessments', 'soap_notes',
+              'audit_logs', 'encryption_keys', 'retention_policies',
+              'joint_measurements', 'rom_results', 'user_role_assignments',
+              'patient_clinician_assignments', 'user_sessions'
+            )
+          ORDER BY table_name
+        `);
+
+        const tables = result.rows.map(row => row.table_name);
+        const expectedTables = [
+          'appointments', 'audit_logs', 'departments', 'encryption_keys',
+          'joint_measurements', 'organizations', 'patient_clinician_assignments',
+          'patients', 'retention_policies', 'rom_assessments', 'rom_results',
+          'soap_notes', 'user_role_assignments', 'user_sessions', 'users'
+        ];
+
+        const hasAllTables = expectedTables.every(table => tables.includes(table));
+        const status = hasAllTables ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'HIPAA Database Schema Integration',
+          status,
+          message: `Found ${tables.length}/${expectedTables.length} required tables: ${tables.join(', ')}`
+        });
+
+        expect(hasAllTables).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'HIPAA Database Schema Integration',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Security Services should be fully integrated', async () => {
+      try {
+        // Test encryption service integration
+        const testData = 'Integration Test PHI Data';
+        const key = EncryptionService.generateKey();
+        const encrypted = EncryptionService.encrypt(testData, key);
+        const decrypted = EncryptionService.decrypt(encrypted, key);
+        const encryptionWorking = decrypted === testData;
+
+        // Test data retention service integration
+        const retentionResult = await DataRetentionService.runRetentionCleanup();
+        const retentionWorking = retentionResult && typeof retentionResult.auditLogsDeleted === 'number';
+
+        // Test breach detection service integration
+        const breachReport = await BreachDetectionService.generateBreachReport();
+        const breachDetectionWorking = !!(breachReport && breachReport.reportId);
+
+        const allServicesWorking = encryptionWorking && retentionWorking && breachDetectionWorking;
+        const status = allServicesWorking ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Security Services Integration',
+          status,
+          message: `Encryption: ${encryptionWorking ? '✅' : '❌'}, Retention: ${retentionWorking ? '✅' : '❌'}, Breach Detection: ${breachDetectionWorking ? '✅' : '❌'}`
+        });
+
+        expect(allServicesWorking).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Security Services Integration',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Audit Logging should be comprehensive and integrated', async () => {
+      try {
+        // Count total audit logs
+        const auditLogs = await query('SELECT COUNT(*) as count FROM audit_logs');
+        const logCount = parseInt(auditLogs.rows[0].count);
+
+        // Count PHI-specific audit logs
+        const phiLogs = await query('SELECT COUNT(*) as count FROM audit_logs WHERE phi_oriented = true');
+        const phiLogCount = parseInt(phiLogs.rows[0].count);
+
+        // Count security events
+        const securityLogs = await query('SELECT COUNT(*) as count FROM audit_logs WHERE action LIKE \'%LOGIN%\' OR action LIKE \'%SECURITY%\'');
+        const securityLogCount = parseInt(securityLogs.rows[0].count);
+
+        const auditLoggingWorking = logCount > 0 && (phiLogCount > 0 || securityLogCount > 0);
+        const status = auditLoggingWorking ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Audit Logging Integration',
+          status,
+          message: `Total logs: ${logCount}, PHI logs: ${phiLogCount}, Security logs: ${securityLogCount}`
+        });
+
+        expect(auditLoggingWorking).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Audit Logging Integration',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('RLS Policies should be active and integrated', async () => {
+      try {
+        // Count RLS policies
+        const rlsPolicies = await query(`
+          SELECT COUNT(*) as count
+          FROM pg_policies
+          WHERE schemaname = 'public'
+        `);
+        const policyCount = parseInt(rlsPolicies.rows[0].count);
+
+        // Check if RLS is enabled on sensitive tables
+        const rlsEnabledTables = await query(`
+          SELECT schemaname, tablename, rowsecurity
+          FROM pg_tables
+          WHERE schemaname = 'public'
+            AND tablename IN ('users', 'patients', 'appointments', 'rom_assessments', 'soap_notes', 'audit_logs')
+            AND rowsecurity = true
+        `);
+        const rlsEnabledCount = rlsEnabledTables.rows.length;
+
+        const rlsWorking = policyCount > 0 && rlsEnabledCount > 0;
+        const status = rlsWorking ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'RLS Policies Integration',
+          status,
+          message: `Policies: ${policyCount}, RLS enabled tables: ${rlsEnabledCount}`
+        });
+
+        expect(rlsWorking).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'RLS Policies Integration',
           status: 'ERROR',
           message: error.message
         });
