@@ -95,10 +95,6 @@ type KeyframeMoment {
   }
 
   type Mutation {
-    # Legacy authentication (deprecated)
-    login(email: String!, password: String!): AuthPayload
-    register(input: CreateUserInput!): AuthPayload
-
     # HIPAA-compliant authentication
     authenticate(email: String!, password: String!, ipAddress: String, userAgent: String): AuthResult
     authenticateWithMFA(email: String!, password: String!, totpCode: String!, ipAddress: String, userAgent: String): AuthResult
@@ -115,15 +111,13 @@ type KeyframeMoment {
     enableMFA(secret: String!, totpCode: String!): Boolean
     disableMFA(currentPassword: String!): Boolean
 
-    # Session management
-    logSession(input: LogSessionInput!): ExerciseSession
+    # Clinical data management
+    createROMAssessment(input: CreateROMAssessmentInput!): ROMAssessment
+    updateROMAssessment(input: UpdateROMAssessmentInput!): ROMAssessment
+    createSOAPNote(input: CreateSOAPNoteInput!): SOAPNote
+    createAppointment(input: CreateAppointmentInput!): Appointment
   }
 
-  # Legacy authentication (deprecated)
-  type AuthPayload {
-    token: String!
-    user: User!
-  }
 
   # HIPAA-compliant authentication
   type AuthResult {
@@ -139,14 +133,36 @@ type KeyframeMoment {
     backupCodes: [String!]!
   }
 
-  input LogSessionInput {
-    exerciseId: ID!
-    repCount: Int!
-    averageFormScore: Float!
-    jointMetrics: [JointMetricInput!]
-    feedback: [String!]
-    duration: Int
-    videoData: String # Base64 encoded H.264 video for ML analysis (optional for test mode)
+  input CreateROMAssessmentInput {
+    patientId: ID!
+    appointmentId: ID
+    jointMeasurements: [JointMeasurementInput!]!
+    romResults: [ROMResultInput!]!
+    keypoints: [KeypointInput!]!
+  }
+
+  input UpdateROMAssessmentInput {
+    id: ID!
+    status: ROMAssessmentStatus
+    aiAnalysis: AIAnalysisInput
+  }
+
+  input CreateSOAPNoteInput {
+    appointmentId: ID!
+    patientId: ID!
+    subjective: String!
+    objective: String!
+    assessment: String!
+    plan: String!
+    aiGenerated: Boolean
+  }
+
+  input CreateAppointmentInput {
+    patientId: ID!
+    scheduledAt: String!
+    duration: Int!
+    type: AppointmentType!
+    notes: String
   }
 
   input JointMetricInput {
@@ -259,21 +275,6 @@ interface SessionByIdArgs {
   id: string;
 }
 
-interface LogSessionArgs {
-  input: {
-    exerciseId: string;
-    repCount: number;
-    averageFormScore: number;
-    jointMetrics: Array<{
-      joint: string;
-      angle: number;
-      timestamp: number;
-    }>;
-    feedback: string[];
-    duration?: number;
-    videoData?: string; // Base64 encoded H.264 video
-  };
-}
 
 interface CreateUserArgs {
   input: {
@@ -292,10 +293,9 @@ interface UpdateUserArgs {
 }
 
 // Import auth services
-import { AuthService, EnhancedAuthService, HIPAAAuthService, MFAService, AuthContext } from './auth';
+import { HIPAAAuthService, MFAService, AuthContext } from './auth';
 
-// Import ML service client
-import { mlServiceClient } from './ml-client';
+// ML service client removed - using client-side processing
 
 // Resolvers define how to fetch the types defined in your schema
 export const resolvers = {
@@ -346,17 +346,6 @@ export const resolvers = {
     },
   },
   Mutation: {
-    // Legacy authentication (deprecated)
-    login: async (_parent: unknown, { email, password }: { email: string; password: string }) => {
-      const user = await AuthService.authenticate(email, password);
-      if (!user) {
-        throw new Error('Invalid credentials');
-      }
-
-      // For backward compatibility, we need to generate a token
-      // This is deprecated - use authenticate mutation instead
-      throw new Error('Use authenticate mutation instead of login');
-    },
 
     // HIPAA-compliant authentication
     authenticate: async (
@@ -461,6 +450,7 @@ export const resolvers = {
       }
 
       // TODO: Implement MFA enablement
+      console.log('MFA enablement requested for user:', context.user.id, 'with secret:', secret, 'and code:', totpCode);
       throw new Error('MFA enablement not yet implemented');
     },
 
@@ -474,155 +464,32 @@ export const resolvers = {
       }
 
       // TODO: Implement MFA disablement
+      console.log('MFA disablement requested for user:', context.user.id, 'with password:', currentPassword);
       throw new Error('MFA disablement not yet implemented');
     },
-    register: async (_parent: unknown, { input }: CreateUserArgs) => {
-      try {
-        const user = await AuthService.register(input.email, 'password', input.name, input.role);
-        if (!user) {
-          throw new Error('Registration failed');
-        }
-
-        const token = AuthService.generateToken(user);
-        return {
-          token,
-          user: {
-            id: user.id,
-            email: user.email,
-            role: user.role,
-            name: user.name,
-            createdAt: user.createdAt,
-          },
-        };
-      } catch (error) {
-        throw new Error(error instanceof Error ? error.message : 'Registration failed');
-      }
+    // TODO: Implement new clinical data mutations
+    createROMAssessment: async (_parent: unknown, { input }: { input: any }, context: AuthContext) => {
+      // TODO: Implement ROM assessment creation
+      console.log('ROM assessment creation requested:', input);
+      throw new Error('ROM assessment creation not yet implemented');
     },
-    logSession: async (_parent: unknown, { input }: LogSessionArgs, context: AuthContext) => {
-      if (!context.user) {
-        throw new Error('Authentication required');
-      }
 
-      console.log('📝 [GRAPHQL] logSession called');
-      console.log('👤 [GRAPHQL] User:', context.user.id, context.user.name);
-      console.log('🏋️ [GRAPHQL] Exercise ID:', input.exerciseId);
-      console.log('🔢 [GRAPHQL] Estimated rep count:', input.repCount);
+    updateROMAssessment: async (_parent: unknown, { input }: { input: any }, context: AuthContext) => {
+      // TODO: Implement ROM assessment updates
+      console.log('ROM assessment update requested:', input);
+      throw new Error('ROM assessment updates not yet implemented');
+    },
 
-      let finalFeedback = input.feedback || [];
-      let finalScore = input.averageFormScore;
-      let jointMetrics = input.jointMetrics || [];
-      let keyframeMoments: any[] = [];
+    createSOAPNote: async (_parent: unknown, { input }: { input: any }, context: AuthContext) => {
+      // TODO: Implement SOAP note creation
+      console.log('SOAP note creation requested:', input);
+      throw new Error('SOAP note creation not yet implemented');
+    },
 
-      // If video data is provided, send to ML service for analysis
-      if (input.videoData && input.videoData.length > 0) {
-        console.log('🎥 [GRAPHQL] Video data received');
-
-        // Log video size
-        const sizeInBytes = (input.videoData.length * 3) / 4;
-        const sizeInKB = (sizeInBytes / 1024).toFixed(2);
-        const sizeInMB = (sizeInBytes / 1024 / 1024).toFixed(2);
-        console.log(`📦 [GRAPHQL] Video size: ${sizeInKB} KB (${sizeInMB} MB)`);
-
-        try {
-          // Get exercise name for ML service
-          const exercise = exercises.find(ex => ex.id === input.exerciseId);
-          const exerciseType = exercise?.name.toLowerCase() || 'squat';
-
-          console.log('🚀 [GRAPHQL] Sending video to ML service...');
-          const mlResult = await mlServiceClient.analyzeVideo(
-            input.videoData,
-            exerciseType,
-            input.duration || 30
-          );
-
-          console.log('✅ [GRAPHQL] ML video analysis complete');
-          console.log('📈 [GRAPHQL] ML Score:', mlResult.overall_score);
-          console.log(`🎯 [GRAPHQL] Detected reps: ${mlResult.detected_reps} (user estimated: ${input.repCount})`);
-          console.log('🎬 [GRAPHQL] Keyframe moments:', mlResult.keyframe_moments.length);
-          console.log('💬 [GRAPHQL] ML Feedback:', mlResult.summary_feedback);
-
-          // Use ML results
-          finalScore = mlResult.overall_score;
-          finalFeedback = mlResult.summary_feedback;
-
-          // Update rep count with ML-detected value
-          if (mlResult.detected_reps > 0) {
-            input.repCount = mlResult.detected_reps;
-            console.log(`🔄 [GRAPHQL] Updated rep count to ML-detected: ${mlResult.detected_reps}`);
-          }
-
-          // Store keyframe moments
-          console.log('🔄 [GRAPHQL] Mapping keyframe moments from ML service...');
-          console.log('🔄 [GRAPHQL] ML result has keyframe_moments:', !!mlResult.keyframe_moments);
-          console.log('🔄 [GRAPHQL] ML keyframe_moments count:', mlResult.keyframe_moments?.length);
-
-          if (mlResult.keyframe_moments && mlResult.keyframe_moments.length > 0) {
-            const mlSample = mlResult.keyframe_moments[0];
-            console.log('🔍 [GRAPHQL] ML sample before mapping:');
-            console.log('   Keys:', Object.keys(mlSample));
-            console.log('   frame_width:', mlSample.frame_width);
-            console.log('   frame_height:', mlSample.frame_height);
-          }
-
-          keyframeMoments = mlResult.keyframe_moments.map(moment => ({
-            timestamp: moment.timestamp,
-            frameImage: moment.frame_image,
-            frameWidth: moment.frame_width,   // NEW: Added frame dimensions
-            frameHeight: moment.frame_height, // NEW: Added frame dimensions
-            keypoints: moment.keypoints,
-            momentType: moment.moment_type,
-            formScore: moment.form_score,
-            feedback: moment.feedback
-          }));
-
-          console.log('✅ [GRAPHQL] Mapped keyframe moments count:', keyframeMoments.length);
-          if (keyframeMoments.length > 0) {
-            const mappedSample = keyframeMoments[0];
-            console.log('🔍 [GRAPHQL] Mapped sample after mapping:');
-            console.log('   Keys:', Object.keys(mappedSample));
-            console.log('   frameWidth:', mappedSample.frameWidth);
-            console.log('   frameHeight:', mappedSample.frameHeight);
-          }
-
-        } catch (error) {
-          console.error('❌ [GRAPHQL] ML service failed:', error);
-          finalFeedback = [
-            'Analysis service temporarily unavailable',
-            'Session recorded with manual scoring',
-            ...(input.feedback || [])
-          ];
-        }
-      } else {
-        console.log('⚠️ [GRAPHQL] No video data provided - using manual scoring');
-      }
-
-      const newSession = {
-        id: String(sessions.length + 1),
-        userId: context.user.id,
-        performedAt: new Date().toISOString(),
-        duration: input.duration || 0,
-        exerciseId: input.exerciseId,
-        repCount: input.repCount,
-        averageFormScore: finalScore,
-        jointMetrics,
-        feedback: finalFeedback,
-        keyframeMoments,
-        createdAt: new Date().toISOString(),
-      };
-
-      sessions.push(newSession);
-      console.log('💾 [GRAPHQL] Session saved:', newSession.id);
-      console.log('📤 [GRAPHQL] Returning session with keyframeMoments count:', newSession.keyframeMoments?.length);
-      if (newSession.keyframeMoments && newSession.keyframeMoments.length > 0) {
-        const returnSample = newSession.keyframeMoments[0];
-        console.log('🔍 [GRAPHQL] Return sample:');
-        console.log('   Type:', typeof returnSample);
-        console.log('   Is null?:', returnSample === null);
-        console.log('   Keys:', returnSample ? Object.keys(returnSample) : 'N/A');
-        console.log('   frameWidth:', returnSample?.frameWidth);
-      }
-
-      return newSession;
+    createAppointment: async (_parent: unknown, { input }: { input: any }, context: AuthContext) => {
+      // TODO: Implement appointment creation
+      console.log('Appointment creation requested:', input);
+      throw new Error('Appointment creation not yet implemented');
     },
     createUser: (_parent: unknown, { input }: CreateUserArgs) => {
       const newUser = {
@@ -639,7 +506,7 @@ export const resolvers = {
       }
 
       // Users can only update themselves
-      if (context.user.id !== input.id && context.user.role !== 'THERAPIST') {
+      if (context.user.id !== input.id && context.user.role !== 'CLINICIAN') {
         throw new Error('Access denied');
       }
 
