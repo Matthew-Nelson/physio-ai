@@ -1,5 +1,5 @@
 {
-  "name": "clinician-web",
+  "name": "@physio-ai/clinician-web",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/clinician-web/src",
   "projectType": "application",
@@ -22,16 +22,16 @@
       "executor": "@nx/next:server",
       "defaultConfiguration": "development",
       "options": {
-        "buildTarget": "clinician-web:build",
+        "buildTarget": "@physio-ai/clinician-web:build",
         "dev": true
       },
       "configurations": {
         "development": {
-          "buildTarget": "clinician-web:build:development",
+          "buildTarget": "@physio-ai/clinician-web:build:development",
           "dev": true
         },
         "production": {
-          "buildTarget": "clinician-web:build:production",
+          "buildTarget": "@physio-ai/clinician-web:build:production",
           "dev": false
         }
       }
@@ -39,7 +39,7 @@
     "export": {
       "executor": "@nx/next:export",
       "options": {
-        "buildTarget": "clinician-web:build:production"
+        "buildTarget": "@physio-ai/clinician-web:build:production"
       }
     },
     "test": {

@@ -31,7 +31,7 @@
       "path": "./libs/ui"
     },
     {
-      "path": "./clinician-web-e2e"
+      "path": "./apps/clinician-web-e2e"
     },
     {
       "path": "./apps/clinician-web"
