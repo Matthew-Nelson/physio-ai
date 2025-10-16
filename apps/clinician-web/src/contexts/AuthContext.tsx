@@ -85,7 +85,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       setIsLoading(true);
 
-      const response = await fetch('http://localhost:4000/graphql', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -169,7 +170,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       // Call logout mutation if we have a token
       if (token) {
-        await fetch('http://localhost:4000/graphql', {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
+        await fetch(apiUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -202,7 +204,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!refreshToken) return false;
 
     try {
-      const response = await fetch('http://localhost:4000/graphql', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
