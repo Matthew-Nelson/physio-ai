@@ -4,7 +4,7 @@
   "private": true,
   "nx": {
     "implicitDependencies": [
-      "clinician-web"
+      "@physio-ai/clinician-web"
     ]
   }
 }

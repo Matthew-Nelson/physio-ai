@@ -111,9 +111,6 @@
   },
   "workspaces": [
     "apps/*",
-    "apps",
-    "apps-e2e",
-    "libs/*",
-    "clinician-web"
+    "libs/*"
   ]
 }

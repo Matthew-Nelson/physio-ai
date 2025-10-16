@@ -1,5 +1,5 @@
 {
-  "name": "ml-service",
+  "name": "@physio-ai/ml-service",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/ml-service/src",
   "projectType": "application",

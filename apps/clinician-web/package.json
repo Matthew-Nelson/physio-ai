@@ -1,13 +1,5 @@
 {
   "name": "@physio-ai/clinician-web",
   "version": "0.0.1",
-  "private": true,
-  "dependencies": {
-    "next": "~15.2.4",
-    "react": "19.0.0",
-    "react-dom": "19.0.0"
-  },
-  "devDependencies": {
-    "tailwindcss": "^3.4.18"
-  }
+  "private": true
 }

@@ -1,5 +1,5 @@
 {
-  "name": "clinician-web-e2e",
+  "name": "@physio-ai/clinician-web-e2e",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/clinician-web-e2e/src",
   "projectType": "application",
