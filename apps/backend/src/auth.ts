@@ -7,7 +7,7 @@ import {
   AuthContext,
   User,
   AuthResult
-} from '@physio-ai/auth';
+} from '../../../libs/auth/src/index';
 import { userRepository, sessionRepository, auditService } from './database/auth-repositories';
 
 // Initialize the HIPAA Auth Service with our database implementations

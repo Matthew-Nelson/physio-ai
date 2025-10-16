@@ -16,6 +16,13 @@ module.exports = {
       '@physio-ai/ml': join(__dirname, '../../libs/ml/src/index.ts'),
     },
   },
+  externals: {
+    // Don't externalize our internal libraries
+    '@physio-ai/auth': false,
+    '@physio-ai/types': false,
+    '@physio-ai/utils': false,
+    '@physio-ai/ml': false,
+  },
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',
