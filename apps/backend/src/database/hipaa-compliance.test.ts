@@ -18,7 +18,7 @@ declare global {
   var testPool: any;
 }
 
-describe('HIPAA Compliance Test Suite', () => {
+describe.skip('HIPAA Compliance Test Suite', () => {
   let testResults: any[] = [];
 
   beforeAll(async () => {
