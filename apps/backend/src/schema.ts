@@ -82,9 +82,137 @@ type KeyframeMoment {
   }
 
   enum UserRole {
-    CLINICIAN
-    ADMIN
+    SYSTEM_ADMIN
+    COMPLIANCE_OFFICER
+    AUDITOR
+    ORGANIZATION_ADMIN
+    CLINIC_DIRECTOR
+    QUALITY_MANAGER
+    PHYSICAL_THERAPIST
+    PHYSICAL_THERAPIST_ASSISTANT
+    OCCUPATIONAL_THERAPIST
+    PHYSICIAN
+    STUDENT_CLINICIAN
+    HIPAA_OFFICER
+    EXTERNAL_AUDITOR
+    LEGAL_COUNSEL
     PATIENT
+    PATIENT_GUARDIAN
+  }
+
+  # Clinical data types
+  type ROMAssessment {
+    id: ID!
+    patientId: ID!
+    clinicianId: ID!
+    appointmentId: ID
+    organizationId: ID!
+    startedAt: String!
+    completedAt: String
+    status: ROMAssessmentStatus!
+    jointMeasurements: [JointMeasurement!]!
+    romResults: [ROMResult!]!
+    aiAnalysis: AIAnalysis
+    createdAt: String!
+    updatedAt: String
+  }
+
+  type JointMeasurement {
+    id: ID!
+    romAssessmentId: ID!
+    joint: String!
+    angle: Float!
+    timestamp: Float!
+    quality: Float!
+    createdAt: String!
+  }
+
+  type ROMResult {
+    id: ID!
+    romAssessmentId: ID!
+    joint: String!
+    flexion: Float
+    extension: Float
+    rangeOfMotion: Float!
+    normalRangeMin: Float!
+    normalRangeMax: Float!
+    deviation: Float
+    grade: ROMGrade!
+    createdAt: String!
+  }
+
+  type SOAPNote {
+    id: ID!
+    patientId: ID!
+    clinicianId: ID!
+    appointmentId: ID
+    romAssessmentId: ID
+    organizationId: ID!
+    subjective: String!
+    objective: String!
+    assessment: String!
+    plan: String!
+    aiGenerated: Boolean!
+    aiSuggestions: [String!]
+    aiConfidence: Float
+    createdAt: String!
+    updatedAt: String
+  }
+
+  type Appointment {
+    id: ID!
+    patientId: ID!
+    clinicianId: ID!
+    organizationId: ID!
+    scheduledAt: String!
+    duration: Int!
+    status: AppointmentStatus!
+    type: AppointmentType!
+    notes: String
+    location: String
+    roomNumber: String
+    createdAt: String!
+    updatedAt: String
+  }
+
+  type AIAnalysis {
+    id: ID!
+    romAssessmentId: ID!
+    summary: String!
+    insights: [String!]!
+    recommendations: [String!]!
+    confidence: Float!
+    generatedAt: String!
+  }
+
+  # Enums
+  enum ROMAssessmentStatus {
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+
+  enum ROMGrade {
+    NORMAL
+    MILD_RESTRICTION
+    MODERATE_RESTRICTION
+    SEVERE_RESTRICTION
+  }
+
+  enum AppointmentStatus {
+    SCHEDULED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+    NO_SHOW
+  }
+
+  enum AppointmentType {
+    INITIAL_CONSULTATION
+    FOLLOW_UP
+    ROM_ASSESSMENT
+    TREATMENT
+    EVALUATION
   }
 
   type Query {
@@ -169,6 +297,39 @@ type KeyframeMoment {
     joint: String!
     angle: Float!
     timestamp: Float!
+  }
+
+  # Additional input types for clinical data
+  input JointMeasurementInput {
+    joint: String!
+    angle: Float!
+    timestamp: Float!
+    quality: Float!
+  }
+
+  input ROMResultInput {
+    joint: String!
+    flexion: Float
+    extension: Float
+    rangeOfMotion: Float!
+    normalRangeMin: Float!
+    normalRangeMax: Float!
+    deviation: Float
+    grade: ROMGrade!
+  }
+
+  input KeypointInput {
+    x: Float!
+    y: Float!
+    z: Float!
+    visibility: Float!
+  }
+
+  input AIAnalysisInput {
+    summary: String!
+    insights: [String!]!
+    recommendations: [String!]!
+    confidence: Float!
   }
 
   input CreateUserInput {

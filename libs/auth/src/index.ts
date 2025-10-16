@@ -26,8 +26,41 @@ export {
 
 export type {
   Role,
-  Permission,
-  UserRole,
-  AccessCondition,
-  UserRoleAssignment
+  UserRole
 } from './lib/rbac-service.js';
+
+// Export comprehensive RBAC system
+export {
+  RoleType,
+  Permission,
+  ResourceType,
+  Action,
+  ROLE_DEFINITIONS,
+  ComprehensiveRBACServiceImpl
+} from './lib/comprehensive-rbac.js';
+
+export type {
+  RoleDefinition,
+  ScopeDefinition,
+  RoleRestriction,
+  UserRoleAssignment,
+  ComprehensiveRBACService,
+  AccessCondition
+} from './lib/comprehensive-rbac.js';
+
+// Export comprehensive audit system
+export {
+  AuditAction,
+  RiskLevel,
+  ComplianceFlag,
+  RiskAssessmentEngine,
+  ComprehensiveAuditServiceImpl
+} from './lib/comprehensive-audit.js';
+
+export type {
+  AuditLogEntry,
+  AuditQuery,
+  AuditReport,
+  AuditFinding,
+  ComprehensiveAuditService
+} from './lib/comprehensive-audit.js';

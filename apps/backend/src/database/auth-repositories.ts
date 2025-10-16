@@ -52,7 +52,7 @@ export class UserRepository implements IUserRepository {
   async create(userData: CreateUserData): Promise<DbUser> {
     const result = await query(
       `INSERT INTO users (
-        email, password_hash, name, role, organization_id,
+        email, password_hash, name, primary_role, organization_id,
         mfa_secret, mfa_enabled, created_at, updated_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       RETURNING *`,
@@ -144,7 +144,7 @@ export class UserRepository implements IUserRepository {
       email: row.email,
       password_hash: row.password_hash,
       name: row.name,
-      role: row.role,
+      role: row.primary_role, // Map primary_role to role
       organization_id: row.organization_id,
       mfa_secret: row.mfa_secret,
       mfa_enabled: row.mfa_enabled || false,
@@ -319,19 +319,23 @@ export class AuditService implements IAuditService {
   async logAccess(userId: string, resource: string, action: string, details: any): Promise<void> {
     await query(
       `INSERT INTO audit_logs (
-        user_id, action, resource, resource_id, timestamp,
-        ip_address, user_agent, success, details, hash
-      ) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, $5, $6, $7, $8, $9)`,
+        user_id, action, resource, resource_type, resource_id, timestamp,
+        ip_address, user_agent, success, context, hash, risk_level, risk_score, phi_oriented
+      ) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         userId,
         action,
-        resource,
+        resource, // resource
+        resource, // resource_type
         details?.resourceId || null,
         details?.ipAddress || null,
         details?.userAgent || null,
         true,
-        JSON.stringify(details),
-        this.generateHash(userId, resource, action, details)
+        JSON.stringify(details), // context (JSONB)
+        this.generateHash(userId, resource, action, details),
+        'LOW', // risk_level
+        1, // risk_score
+        false // phi_oriented
       ]
     );
   }
@@ -341,19 +345,28 @@ export class AuditService implements IAuditService {
    */
   async logSecurityEvent(event: SecurityEvent): Promise<void> {
     await query(
-      `INSERT INTO security_events (
-        type, user_id, email, ip_address, user_agent,
-        details, timestamp, hash
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `INSERT INTO audit_logs (
+        action, user_id, organization_id, resource, resource_type, resource_id,
+        context, timestamp, ip_address, user_agent, risk_level, risk_score,
+        phi_oriented, success, failure_reason, hash
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
       [
-        event.type,
+        event.type, // Map to action
         event.userId || null,
-        event.email || null,
+        null, // organization_id - will be set by RLS policy
+        'authentication', // resource
+        'security_event', // resource_type
+        null, // resource_id
+        JSON.stringify(event.details || {}), // context (JSONB)
+        event.timestamp,
         event.ipAddress || null,
         event.userAgent || null,
-        JSON.stringify(event.details || {}),
-        event.timestamp,
-        this.generateSecurityEventHash(event)
+        'MEDIUM', // risk_level
+        5, // risk_score
+        false, // phi_oriented - security events don't contain PHI
+        true, // success
+        null, // failure_reason
+        this.generateHash(event.userId || 'system', 'security_event', event.type, event.details)
       ]
     );
   }
@@ -364,15 +377,6 @@ export class AuditService implements IAuditService {
   private generateHash(userId: string, resource: string, action: string, details: any): string {
     const crypto = require('crypto');
     const data = `${userId}:${resource}:${action}:${JSON.stringify(details)}:${Date.now()}`;
-    return crypto.createHash('sha256').update(data).digest('hex');
-  }
-
-  /**
-   * Generate hash for security event integrity
-   */
-  private generateSecurityEventHash(event: SecurityEvent): string {
-    const crypto = require('crypto');
-    const data = `${event.type}:${event.userId || ''}:${event.email || ''}:${JSON.stringify(event.details || {})}:${event.timestamp.getTime()}`;
     return crypto.createHash('sha256').update(data).digest('hex');
   }
 }

@@ -1,197 +1,143 @@
-# Fresh HIPAA Database Setup
+# Database Setup Guide
 
-This guide helps you create a brand new HIPAA-compliant database for local development and testing.
+## Current Database Architecture
 
-## Quick Start
+### ✅ **Active Files:**
+- **`hipaa-schema.sql`** - Comprehensive HIPAA-compliant database schema
+- **`auth-repositories.ts`** - Database repositories for authentication (legacy schema)
+- **`db.ts`** - Database connection configuration
+- **`FRESH_DATABASE_SETUP.md`** - This documentation
 
-### Option 1: Automated Setup (Recommended)
+### 🗑️ **Cleaned Up Files:**
+- ~~`schema.sql`~~ - Removed (legacy MVP schema)
+- ~~`schema-production.sql`~~ - Removed (legacy production schema)
+- ~~`schema-hipaa.sql`~~ - Removed (partial HIPAA updates)
+- ~~`fresh-hipaa-setup.sql`~~ - Removed (old HIPAA setup)
+- ~~`migration-add-camera-columns.sql`~~ - Removed (obsolete migration)
+- ~~`repositories.ts`~~ - Removed (legacy repository interfaces)
 
+## Database Migration Status
+
+### **Current State:**
+- **Legacy Schema**: Currently using old schema with basic auth
+- **HIPAA Schema**: Comprehensive schema ready for implementation
+- **Auth Repositories**: Working with legacy schema (needs migration)
+
+### **Next Steps:**
+1. **Deploy HIPAA Schema**: Run `hipaa-schema.sql` on production database
+2. **Update Auth Repositories**: Modify `auth-repositories.ts` to work with new schema
+3. **Test Migration**: Verify all functionality works with new schema
+4. **Remove Legacy Code**: Clean up any remaining legacy references
+
+## HIPAA Schema Features
+
+The new `hipaa-schema.sql` includes:
+
+### **🏗️ Multi-Tenant Architecture**
+- Organizations and departments
+- User role assignments
+- Patient-clinician relationships
+
+### **🔒 Security Features**
+- AES-256 encryption for PHI
+- Row-level security (RLS)
+- Comprehensive audit logging
+- Multi-factor authentication support
+
+### **📊 Clinical Data Models**
+- Appointments and ROM assessments
+- SOAP notes with encryption
+- Joint measurements and results
+- AI analysis integration
+
+### **🔍 Audit & Compliance**
+- Immutable audit logs
+- Risk assessment and scoring
+- Compliance flagging
+- Breach detection capabilities
+
+## Migration Commands
+
+### **For Development:**
 ```bash
-# Run the automated setup script
-./scripts/setup-hipaa-db.sh
-
-# Or with custom options
-./scripts/setup-hipaa-db.sh -n my_hipaa_db -u myuser
-```
-
-### Option 2: Manual Setup
-
-```bash
-# 1. Create a new database
+# Create new HIPAA-compliant database
 createdb physio_ai_hipaa
 
-# 2. Run the setup script
-psql -d physio_ai_hipaa -f apps/backend/src/database/fresh-hipaa-setup.sql
+# Apply HIPAA schema
+psql -d physio_ai_hipaa -f apps/backend/src/database/hipaa-schema.sql
 ```
 
-## What You Get
-
-### 🏗️ **Complete HIPAA-Compliant Schema**
-- **Organizations**: Multi-tenancy support
-- **Users**: Enhanced authentication with MFA support
-- **Sessions**: Secure session management with refresh tokens
-- **Audit Logs**: Immutable audit trail for all actions
-- **Security Events**: Comprehensive security monitoring
-- **RBAC**: Role-based access control with fine-grained permissions
-- **Exercises**: Your existing exercise functionality
-- **Data Retention**: Automated cleanup policies
-
-### 👥 **Test Users Ready to Use**
-- **Clinician**: `clinician@physioai.dev` / `password`
-- **Admin**: `admin@physioai.dev` / `password`
-- **Patient**: `patient@physioai.dev` / `password`
-
-### 🔐 **HIPAA Security Features**
-- Strong password requirements
-- Account lockout after failed attempts
-- Session management with expiration
-- Comprehensive audit logging
-- Role-based access control
-- Data encryption support
-
-## Environment Setup
-
-After creating your database, update your environment variables:
-
+### **For Production:**
 ```bash
-# Add to your .env file
-DATABASE_URL="postgresql://postgres@localhost:5432/physio_ai_hipaa"
-JWT_SECRET="your-super-secret-jwt-key-change-in-production"
-JWT_REFRESH_SECRET="your-super-secret-refresh-key-change-in-production"
-JWT_EXPIRES_IN="1h"
-REFRESH_TOKEN_EXPIRES_IN="7d"
-BCRYPT_ROUNDS="12"
+# Backup existing database
+pg_dump physio_ai_production > backup_$(date +%Y%m%d_%H%M%S).sql
+
+# Apply HIPAA schema (will add new tables alongside existing)
+psql -d physio_ai_production -f apps/backend/src/database/hipaa-schema.sql
 ```
+
+## Current Database Connection
+
+The system is configured to use:
+- **Development**: `postgresql://matthewnelson@localhost:5432/physio_ai_hipaa`
+- **Production**: Uses `DATABASE_URL` environment variable
 
 ## Testing Your Setup
 
-### 1. Test Authentication
-
-```graphql
-# Test basic authentication
-mutation {
-  authenticate(email: "clinician@physioai.dev", password: "password") {
-    user { id email role name organizationId mfaEnabled }
-    token
-    refreshToken
-    expiresIn
-  }
-}
+### 1. Test Database Connection
+```bash
+# Test connection
+psql -d physio_ai_hipaa -c "SELECT version();"
 ```
 
-### 2. Test Role-Based Access
+### 2. Verify HIPAA Features
+```bash
+# Check if encryption extension is enabled
+psql -d physio_ai_hipaa -c "SELECT * FROM pg_extension WHERE extname = 'pgcrypto';"
 
-```graphql
-# Test user info (should show organization and role)
-query {
-  me {
-    id
-    email
-    role
-    name
-    organizationId
-    mfaEnabled
-    lastLogin
-  }
-}
+# Verify audit logging is working
+psql -d physio_ai_hipaa -c "SELECT COUNT(*) FROM audit_logs;"
 ```
 
-### 3. Check Audit Logs
-
-```sql
--- View recent authentication events
-SELECT * FROM audit_logs 
-WHERE action = 'LOGIN_SUCCESS' 
-ORDER BY timestamp DESC 
-LIMIT 10;
-
--- View security events
-SELECT * FROM security_events 
-ORDER BY timestamp DESC 
-LIMIT 10;
+### 3. Test Row-Level Security
+```bash
+# Verify RLS is enabled on sensitive tables
+psql -d physio_ai_hipaa -c "SELECT schemaname, tablename, rowsecurity FROM pg_tables WHERE rowsecurity = true;"
 ```
-
-## Advantages of Fresh Database Approach
-
-### ✅ **Clean Development Environment**
-- No legacy data to worry about
-- Perfect for testing new HIPAA features
-- Easy to reset if needed
-- No migration complexity
-
-### ✅ **Faster Development**
-- Instant setup
-- No risk of breaking existing data
-- Can iterate quickly on schema changes
-- Easy to test different scenarios
-
-### ✅ **Future Migration Strategy**
-- Use this as your "migration test environment"
-- Validate migration scripts before production
-- Test HIPAA features thoroughly
-- When ready, apply migration to production
 
 ## Database Schema Overview
 
 ```
 organizations (multi-tenancy)
+├── departments (department management)
 ├── users (HIPAA-compliant authentication)
-│   ├── user_sessions (session management)
-│   └── user_role_assignments (RBAC)
-├── roles (system roles)
-│   └── permissions (fine-grained access)
-├── audit_logs (immutable audit trail)
-├── security_events (security monitoring)
-├── exercises (existing functionality)
-│   ├── exercise_angles
-│   └── exercise_sessions
-│       └── joint_metrics
-├── encryption_keys (data protection)
-└── data_retention_policies (compliance)
+│   └── user_role_assignments (comprehensive RBAC)
+├── patients (encrypted PHI storage)
+│   └── patient_clinician_assignments (relationships)
+├── appointments (clinical scheduling)
+├── rom_assessments (ROM analysis sessions)
+│   ├── joint_measurements (individual data points)
+│   └── rom_results (calculated ranges)
+├── soap_notes (encrypted clinical documentation)
+├── audit_logs (comprehensive audit trail)
+├── encryption_keys (key management)
+└── retention_policies (data retention)
 ```
 
 ## Next Steps
 
-1. **Start Your Backend**: `nx run backend:serve`
-2. **Test Authentication**: Use the GraphQL playground
-3. **Explore HIPAA Features**: Check audit logs and security events
-4. **Enable MFA**: Test multi-factor authentication
-5. **Configure RBAC**: Customize roles and permissions
+1. **Deploy HIPAA Schema**: Apply the comprehensive schema to your database
+2. **Update Auth Repositories**: Modify repositories to work with new schema
+3. **Test Authentication**: Verify HIPAA auth service works with new database
+4. **Implement Encryption**: Set up encryption keys and test PHI encryption
+5. **Configure Audit Logging**: Test audit trail functionality
+6. **Deploy to Production**: Apply schema to production database
 
-## Troubleshooting
+## Notes
 
-### Database Connection Issues
-```bash
-# Check if PostgreSQL is running
-pg_ctl status
+- **Auth repositories** currently work with legacy schema
+- **New HIPAA schema** is ready for implementation
+- **Migration strategy** needs to be planned and tested
+- **All legacy files** have been cleaned up
 
-# Check if database exists
-psql -l | grep physio_ai_hipaa
-```
-
-### Permission Issues
-```bash
-# Make sure you have database creation privileges
-psql -c "CREATE DATABASE test_db;" && psql -c "DROP DATABASE test_db;"
-```
-
-### Script Not Found
-```bash
-# Make sure you're in the project root
-cd /Users/matthewnelson/Workspace/physio-ai
-./scripts/setup-hipaa-db.sh
-```
-
-## Cleanup
-
-If you need to start over:
-
-```bash
-# Drop the database
-dropdb physio_ai_hipaa
-
-# Recreate it
-./scripts/setup-hipaa-db.sh
-```
-
-Your fresh HIPAA-compliant database is ready for development! 🚀
+Your clean, HIPAA-compliant database architecture is ready! 🚀
