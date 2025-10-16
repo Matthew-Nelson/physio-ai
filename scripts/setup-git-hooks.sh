@@ -1,0 +1,45 @@
+#!/bin/bash
+# Setup script for Git hooks in Nx monorepo
+
+echo "🔧 Setting up Git hooks for HIPAA compliance..."
+
+# Check if we're in a git repository
+if [ ! -d ".git" ]; then
+    echo "❌ Not in a git repository. Please run this from the project root."
+    exit 1
+fi
+
+# Check if we're in an Nx workspace
+if [ ! -f "nx.json" ]; then
+    echo "❌ Not in an Nx workspace. Please run this from the Nx project root."
+    exit 1
+fi
+
+# Create scripts directory if it doesn't exist
+mkdir -p scripts
+
+# Copy the pre-push hook to git hooks directory
+if [ -f "scripts/pre-push-hook.sh" ]; then
+    cp scripts/pre-push-hook.sh .git/hooks/pre-push
+    chmod +x .git/hooks/pre-push
+    echo "✅ Pre-push hook installed successfully!"
+else
+    echo "❌ Pre-push hook script not found. Please ensure scripts/pre-push-hook.sh exists."
+    exit 1
+fi
+
+# Verify installation
+if [ -x ".git/hooks/pre-push" ]; then
+    echo "✅ Git hooks setup complete!"
+    echo ""
+    echo "📋 What this does:"
+    echo "• Runs HIPAA compliance tests before every push"
+    echo "• Runs affected tests (only tests what changed)"
+    echo "• Checks TypeScript compilation"
+    echo "• Blocks push if any tests fail"
+    echo ""
+    echo "🚀 Your repository is now protected with HIPAA compliance checks!"
+else
+    echo "❌ Failed to install pre-push hook."
+    exit 1
+fi

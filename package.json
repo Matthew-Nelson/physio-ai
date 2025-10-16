@@ -4,7 +4,11 @@
   "license": "MIT",
   "scripts": {
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "setup:hooks": "bash scripts/setup-git-hooks.sh",
+    "test:hipaa": "nx test backend --configuration=hipaa",
+    "test:affected": "nx affected --target=test --base=HEAD~1",
+    "build:affected": "nx affected --target=build --base=HEAD~1"
   },
   "private": true,
   "dependencies": {
