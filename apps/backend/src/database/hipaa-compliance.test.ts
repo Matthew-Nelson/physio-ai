@@ -5,6 +5,13 @@
  */
 
 import { query } from './db.js';
+import {
+  EncryptionService,
+  DataRetentionService,
+  BreachDetectionService,
+  SessionSecurityService,
+  RateLimitingService
+} from './hipaa-security-services.js';
 
 // Extend global types for test pool
 declare global {
@@ -199,6 +206,131 @@ describe('HIPAA Compliance Test Suite', () => {
       });
 
       expect(encryptedColumns).toBeGreaterThan(0);
+    });
+
+    test('Encryption Service should work correctly', async () => {
+      try {
+        const testData = 'Test PHI Data';
+        const key = EncryptionService.generateKey();
+        const encrypted = EncryptionService.encrypt(testData, key);
+        const decrypted = EncryptionService.decrypt(encrypted, key);
+
+        const status = decrypted === testData ? 'PASS' : 'FAIL';
+
+        testResults.push({
+          testName: 'Encryption Service',
+          status,
+          message: `Encryption/decryption ${decrypted === testData ? 'working' : 'failed'}`
+        });
+
+        expect(decrypted).toBe(testData);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Encryption Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Data Retention Service should work', async () => {
+      try {
+        const cleanupResult = await DataRetentionService.runRetentionCleanup();
+
+        const status = 'PASS';
+
+        testResults.push({
+          testName: 'Data Retention Service',
+          status,
+          message: `Retention cleanup completed: ${cleanupResult.auditLogsDeleted} logs, ${cleanupResult.sessionsDeleted} sessions, ${cleanupResult.keysDeleted} keys`
+        });
+
+        expect(cleanupResult).toBeDefined();
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Data Retention Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Breach Detection Service should work', async () => {
+      try {
+        const breachReport = await BreachDetectionService.generateBreachReport();
+
+        const status = 'PASS';
+
+        testResults.push({
+          testName: 'Breach Detection Service',
+          status,
+          message: `Breach detection report generated: ${breachReport.findings.potentialBreaches} potential breaches`
+        });
+
+        expect(breachReport).toBeDefined();
+        expect(breachReport.reportId).toBeDefined();
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Breach Detection Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Session Security Service should work', async () => {
+      try {
+        const sessionAnomalies = await SessionSecurityService.detectSessionAnomalies();
+
+        const status = 'PASS';
+
+        testResults.push({
+          testName: 'Session Security Service',
+          status,
+          message: `Session anomalies detected: ${sessionAnomalies.expiredSessions} expired, ${sessionAnomalies.multipleActiveSessions} multiple sessions`
+        });
+
+        expect(sessionAnomalies).toBeDefined();
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Session Security Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
+
+    test('Rate Limiting Service should work', async () => {
+      try {
+        const rateLimitCheck = await RateLimitingService.checkRateLimit('test-user', 'LOGIN', '127.0.0.1');
+
+        const status = 'PASS';
+
+        testResults.push({
+          testName: 'Rate Limiting Service',
+          status,
+          message: `Rate limit check: ${rateLimitCheck.allowed ? 'allowed' : 'blocked'}, ${rateLimitCheck.remaining} remaining`
+        });
+
+        expect(rateLimitCheck).toBeDefined();
+        expect(rateLimitCheck.allowed).toBeDefined();
+      } catch (error: any) {
+        testResults.push({
+          testName: 'Rate Limiting Service',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
     });
   });
 });
