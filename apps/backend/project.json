@@ -64,5 +64,11 @@
       }
     }
   },
+  "implicitDependencies": [
+    "@physio-ai/auth",
+    "@physio-ai/types",
+    "@physio-ai/utils",
+    "@physio-ai/ml"
+  ],
   "tags": ["type:app", "scope:backend"]
 }

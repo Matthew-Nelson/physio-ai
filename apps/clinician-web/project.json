@@ -54,5 +54,11 @@
       "executor": "@nx/eslint:lint"
     }
   },
+  "implicitDependencies": [
+    "@physio-ai/ui",
+    "@physio-ai/auth",
+    "@physio-ai/types",
+    "@physio-ai/utils"
+  ],
   "tags": ["type:app", "scope:clinician-web"]
 }
