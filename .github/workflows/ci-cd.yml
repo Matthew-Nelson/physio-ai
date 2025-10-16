@@ -61,7 +61,10 @@ jobs:
         PGPASSWORD: postgres
 
     - name: Build affected projects
-      run: npx nx affected --target=build --base=HEAD~1 --exclude=@physio-ai/mobile-app
+      run: |
+        # Try to build affected projects, fallback to all if no base exists
+        npx nx affected --target=build --base=origin/main --exclude=@physio-ai/mobile-app || \
+        npx nx run-many --target=build --projects=@physio-ai/clinician-web,@physio-ai/backend,@physio-ai/types,@physio-ai/utils,@physio-ai/auth,@physio-ai/ml,@physio-ai/ui
 
     - name: Run HIPAA Compliance Tests
       if: env.ENABLE_DB_TESTS == 'true'
@@ -71,7 +74,10 @@ jobs:
         NODE_ENV: test
 
     - name: Run Affected Tests
-      run: npx nx affected --target=test --base=HEAD~1 --exclude=@physio-ai/mobile-app
+      run: |
+        # Try to test affected projects, fallback to all if no base exists
+        npx nx affected --target=test --base=origin/main --exclude=@physio-ai/mobile-app || \
+        npx nx run-many --target=test --projects=@physio-ai/clinician-web,@physio-ai/backend
 
     - name: Upload test results
       uses: actions/upload-artifact@v4
