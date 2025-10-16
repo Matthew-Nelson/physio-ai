@@ -6,27 +6,5 @@
     "eas-build-post-install": "cd ../../ && node tools/scripts/eas-build-post-install.mjs . apps/mobile-app",
     "android": "expo run:android",
     "ios": "expo run:ios"
-  },
-  "dependencies": {
-    "@expo/metro-config": "*",
-    "@react-native-async-storage/async-storage": "*",
-    "@testing-library/react-native": "*",
-    "expo": "*",
-    "expo-asset": "*",
-    "expo-camera": "*",
-    "expo-dev-client": "~5.2.4",
-    "expo-gl": "*",
-    "expo-splash-screen": "*",
-    "expo-status-bar": "*",
-    "expo-system-ui": "*",
-    "react-native-vision-camera": "^3.8.2",
-    "jest-expo": "*",
-    "metro-config": "*",
-    "metro-resolver": "*",
-    "react": "*",
-    "react-native": "*",
-    "react-native-svg": "*",
-    "react-native-svg-transformer": "*",
-    "react-native-web": "*"
   }
 }
