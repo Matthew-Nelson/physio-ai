@@ -22,7 +22,7 @@ export default {
   coverageReporters: ['text', 'lcov', 'html'],
   testTimeout: 30000,
   setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
-  moduleNameMapping: {
+  moduleNameMapper: {
     '^@physio-ai/(.*)$': '<rootDir>/../../libs/$1/src',
   },
 };

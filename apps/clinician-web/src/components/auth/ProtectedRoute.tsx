@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
-import { Shield, Lock, AlertCircle } from 'lucide-react';
+import { Shield, AlertCircle } from 'lucide-react';
 import { DashboardSkeleton } from '../ui/DashboardSkeleton';
 
 interface ProtectedRouteProps {

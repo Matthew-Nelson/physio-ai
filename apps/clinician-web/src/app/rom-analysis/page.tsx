@@ -21,7 +21,6 @@ import {
 
 export default function ROMAnalysisPage() {
   // Mock state - will be replaced with real state management
-  const isRecording = false;
   const isCalibrated = false;
   const currentPatient = null;
   const sessionStatus = "ready"; // ready, calibrating, recording, processing, completed

@@ -34,7 +34,7 @@
       "path": "./clinician-web-e2e"
     },
     {
-      "path": "./clinician-web"
+      "path": "./apps/clinician-web"
     }
   ]
 }

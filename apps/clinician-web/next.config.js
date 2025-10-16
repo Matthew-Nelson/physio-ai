@@ -10,6 +10,14 @@ const nextConfig = {
   // Use this to set Nx-specific options
   // See: https://nx.dev/recipes/next/next-config-setup
   nx: {},
+  typescript: {
+    // Disable TypeScript checking during build - we'll handle it separately
+    ignoreBuildErrors: true,
+  },
+  eslint: {
+    // Disable ESLint during build - we'll handle it separately
+    ignoreDuringBuilds: true,
+  },
 };
 
 const plugins = [

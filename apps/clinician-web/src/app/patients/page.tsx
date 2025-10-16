@@ -20,9 +20,6 @@ import {
   Plus,
   Filter,
   MoreHorizontal,
-  Eye,
-  Edit,
-  Trash2,
   Calendar,
   Activity
 } from 'lucide-react';

@@ -1,7 +1,15 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, AuthResult } from '@physio-ai/types';
+import { User } from '@physio-ai/types';
+
+interface AuthResult {
+  success: boolean;
+  error?: string;
+  user?: User;
+  token?: string;
+  refreshToken?: string;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -129,14 +137,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const authResult: AuthResult = result.data.authenticate;
 
       // Store auth data
-      setUser(authResult.user);
-      setToken(authResult.token);
-      setRefreshToken(authResult.refreshToken);
+      setUser(authResult.user || null);
+      setToken(authResult.token || null);
+      setRefreshToken(authResult.refreshToken || null);
 
       // Persist to localStorage
-      localStorage.setItem('auth_token', authResult.token);
-      localStorage.setItem('refresh_token', authResult.refreshToken);
-      localStorage.setItem('user', JSON.stringify(authResult.user));
+      if (authResult.token) {
+        localStorage.setItem('auth_token', authResult.token);
+      }
+      if (authResult.refreshToken) {
+        localStorage.setItem('refresh_token', authResult.refreshToken);
+      }
+      if (authResult.user) {
+        localStorage.setItem('user', JSON.stringify(authResult.user));
+      }
 
       return { success: true };
     } catch (error) {
@@ -227,14 +241,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const authResult: AuthResult = result.data.refreshToken;
 
       // Update auth data
-      setUser(authResult.user);
-      setToken(authResult.token);
-      setRefreshToken(authResult.refreshToken);
+      setUser(authResult.user || null);
+      setToken(authResult.token || null);
+      setRefreshToken(authResult.refreshToken || null);
 
       // Persist to localStorage
-      localStorage.setItem('auth_token', authResult.token);
-      localStorage.setItem('refresh_token', authResult.refreshToken);
-      localStorage.setItem('user', JSON.stringify(authResult.user));
+      if (authResult.token) {
+        localStorage.setItem('auth_token', authResult.token);
+      }
+      if (authResult.refreshToken) {
+        localStorage.setItem('refresh_token', authResult.refreshToken);
+      }
+      if (authResult.user) {
+        localStorage.setItem('user', JSON.stringify(authResult.user));
+      }
 
       return true;
     } catch (error) {

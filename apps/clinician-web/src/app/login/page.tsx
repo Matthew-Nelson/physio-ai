@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@physio-ai/ui';
-import { Button } from '@physio-ai/ui';
 import { Input } from '@physio-ai/ui';
 import { Label } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
