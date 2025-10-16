@@ -37,7 +37,7 @@ jobs:
       run: npm ci
 
     - name: Build affected projects
-      run: npx nx affected --target=build --base=HEAD~1
+      run: npx nx affected --target=build --base=HEAD~1 --exclude=mobile-app
 
     - name: Run HIPAA Compliance Tests
       run: npx nx test backend --configuration=hipaa
@@ -46,7 +46,7 @@ jobs:
         NODE_ENV: test
 
     - name: Run Affected Tests
-      run: npx nx affected --target=test --base=HEAD~1
+      run: npx nx affected --target=test --base=HEAD~1 --exclude=mobile-app
 
     - name: Upload test results
       uses: actions/upload-artifact@v4

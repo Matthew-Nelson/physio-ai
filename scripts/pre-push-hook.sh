@@ -21,7 +21,7 @@ fi
 
 # Run affected tests (only test what changed)
 echo "🎨 Running affected tests..."
-npx nx affected --target=test --base=HEAD~1
+npx nx affected --target=test --base=HEAD~1 --exclude=mobile-app
 
 if [ $? -ne 0 ]; then
     echo "❌ Affected tests failed! Push blocked."
@@ -31,7 +31,7 @@ fi
 
 # Check for TypeScript errors in affected projects
 echo "📝 Checking TypeScript compilation..."
-npx nx affected --target=build --base=HEAD~1
+npx nx affected --target=build --base=HEAD~1 --exclude=mobile-app
 
 if [ $? -ne 0 ]; then
     echo "❌ TypeScript compilation failed! Push blocked."

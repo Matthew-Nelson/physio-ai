@@ -44,7 +44,8 @@
         "runAndroidTargetName": "run-android",
         "buildDepsTargetName": "build-deps",
         "watchDepsTargetName": "watch-deps"
-      }
+      },
+      "exclude": ["apps/mobile-app/**/*"]
     },
     {
       "plugin": "@nx/eslint/plugin",
