@@ -33,8 +33,26 @@ jobs:
         node-version: '24'
         cache: 'npm'
 
+    - name: Install PostgreSQL client
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y postgresql-client
+
     - name: Install dependencies
       run: npm ci
+
+    - name: Set up test database schema
+      run: |
+        # Wait for PostgreSQL to be ready
+        until pg_isready -h localhost -p 5432 -U postgres; do
+          echo "Waiting for PostgreSQL..."
+          sleep 2
+        done
+
+        # Apply HIPAA schema to test database
+        PGPASSWORD=postgres psql -h localhost -U postgres -d physio_ai_test -f apps/backend/src/database/schema-production.sql
+      env:
+        PGPASSWORD: postgres
 
     - name: Build affected projects
       run: npx nx affected --target=build --base=HEAD~1 --exclude=mobile-app

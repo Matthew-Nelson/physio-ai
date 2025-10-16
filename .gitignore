@@ -38,6 +38,27 @@ testem.log
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
+env.local
+env.production
+env.staging
+
+# Security-sensitive files
+*.pem
+*.key
+*.p12
+*.jks
+*.mobileprovision
+secrets/
+credentials/
+*.secret
+*.password
+
+# Android keystore files
+android/app/keystore.properties
+android/app/release.keystore
+android/app/debug.keystore
 
 # System Files
 .DS_Store

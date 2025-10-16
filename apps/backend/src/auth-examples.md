@@ -4,15 +4,18 @@
 The authentication system is now implemented with JWT tokens and role-based access control.
 
 ## Test Credentials (MVP)
-- **Therapist**: `therapist@example.com` / `password`
-- **Patient**: `patient@example.com` / `password`
+- **Therapist**: `therapist@example.com` / `[USE_ENV_VAR]`
+- **Patient**: `patient@example.com` / `[USE_ENV_VAR]`
+
+> ⚠️ **SECURITY WARNING**: Never commit real passwords to source control!
+> Use environment variables or secure credential management.
 
 ## GraphQL Queries & Mutations
 
 ### 1. Login
 ```graphql
 mutation Login {
-  login(email: "therapist@example.com", password: "password") {
+  login(email: "therapist@example.com", password: "[USE_ENV_VAR]") {
     token
     user {
       id
