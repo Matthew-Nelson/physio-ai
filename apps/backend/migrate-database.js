@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+const { Client } = require('pg');
+const fs = require('fs');
+
+async function migrateDatabase() {
+  console.log('Environment check:');
+  console.log('- DATABASE_URL exists:', !!process.env.DATABASE_URL);
+  console.log('- NODE_ENV:', process.env.NODE_ENV);
+
+  if (!process.env.DATABASE_URL) {
+    console.log('⚠️ DATABASE_URL not set, skipping database migration');
+    console.log('Available env vars:', Object.keys(process.env).filter(key => key.includes('DATABASE') || key.includes('DB')));
+    console.log('This is expected if DATABASE_URL is not configured in Render yet.');
+    console.log('The application will still deploy, but database setup will need to be done manually.');
+    return;
+  }
+
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+
+  try {
+    await client.connect();
+    console.log('✅ Connected to database');
+
+    // Check if tables exist
+    const tablesResult = await client.query(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+      AND table_name IN ('users', 'organizations', 'patients')
+    `);
+
+    const existingTables = tablesResult.rows.map(row => row.table_name);
+    console.log(`Found existing tables: ${existingTables.join(', ')}`);
+
+    if (existingTables.length > 0) {
+      console.log('⚠️ Database already has tables. Skipping schema creation.');
+      console.log('If you need to update the schema, please do so manually.');
+      return;
+    }
+
+    // Apply schema for fresh database
+    console.log('Applying HIPAA-compliant schema...');
+    const schemaFile = fs.readFileSync('./apps/backend/src/database/schema-production.sql', 'utf8');
+    await client.query(schemaFile);
+
+    console.log('✅ Database schema applied successfully');
+
+  } catch (error) {
+    console.error('❌ Database migration failed:', error.message);
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+migrateDatabase().catch(error => {
+  console.error('Migration failed:', error);
+  process.exit(1);
+});
