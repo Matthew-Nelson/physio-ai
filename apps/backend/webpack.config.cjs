@@ -8,6 +8,14 @@ module.exports = {
       devtoolModuleFilenameTemplate: '[absolute-resource-path]',
     }),
   },
+  resolve: {
+    alias: {
+      '@physio-ai/auth': join(__dirname, '../../libs/auth/src/index.ts'),
+      '@physio-ai/types': join(__dirname, '../../libs/types/src/index.ts'),
+      '@physio-ai/utils': join(__dirname, '../../libs/utils/src/index.ts'),
+      '@physio-ai/ml': join(__dirname, '../../libs/ml/src/index.ts'),
+    },
+  },
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',
