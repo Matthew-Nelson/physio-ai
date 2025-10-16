@@ -46,6 +46,8 @@ async function startServer() {
           'http://localhost:3000',
           'http://localhost:3001',
           'http://localhost:19006',
+          // Add your Vercel frontend URL here (e.g., 'https://your-project.vercel.app')
+          ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
         ];
 
         // Check if origin is in allowed list
