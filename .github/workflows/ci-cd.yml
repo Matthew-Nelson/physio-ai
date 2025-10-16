@@ -10,19 +10,19 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
-    # services:
-    #   postgres:
-    #     image: postgres:17
-    #     env:
-    #       POSTGRES_PASSWORD: postgres
-    #       POSTGRES_DB: physio_ai_test
-    #     options: >-
-    #       --health-cmd pg_isready
-    #       --health-interval 10s
-    #       --health-timeout 5s
-    #       --health-retries 5
-    #     ports:
-    #       - 5432:5432
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: physio_ai_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
 
     steps:
     - uses: actions/checkout@v4
@@ -33,97 +33,97 @@ jobs:
         node-version: '24'
         cache: 'npm'
 
-    # - name: Install PostgreSQL client
-    #   run: |
-    #     sudo apt-get update
-    #     sudo apt-get install -y postgresql-client
-
     - name: Install dependencies
-      run: npm ci
+      run: npm install
 
-    # - name: Set up test database schema
-    #   run: |
-    #     # Wait for PostgreSQL to be ready
-    #     until pg_isready -h localhost -p 5432 -U postgres; do
-    #       echo "Waiting for PostgreSQL..."
-    #       sleep 2
-    #     done
+    - name: Install PostgreSQL client
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y postgresql-client
 
-    #     # Apply HIPAA schema to test database
-    #     PGPASSWORD=postgres psql -h localhost -U postgres -d physio_ai_test -f apps/backend/src/database/schema-production.sql
-    #   env:
-    #     PGPASSWORD: postgres
+    - name: Set up test database schema
+      run: |
+        # Wait for PostgreSQL to be ready
+        until pg_isready -h localhost -p 5432 -U postgres; do
+          echo "Waiting for PostgreSQL..."
+          sleep 2
+        done
+
+        # Apply HIPAA schema to test database
+        PGPASSWORD=postgres psql -h localhost -U postgres -d physio_ai_test -f apps/backend/src/database/schema-production.sql
+      env:
+        PGPASSWORD: postgres
 
     - name: Build affected projects
       run: npx nx affected --target=build --base=HEAD~1 --exclude=@physio-ai/mobile-app
 
-    # - name: Run HIPAA Compliance Tests
-    #   run: npx nx test backend --configuration=hipaa
-    #   env:
-    #     DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
-    #     NODE_ENV: test
+    - name: Run HIPAA Compliance Tests
+      run: npx nx test backend --configuration=hipaa
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
+        NODE_ENV: test
 
     - name: Run Affected Tests
       run: npx nx affected --target=test --base=HEAD~1 --exclude=@physio-ai/mobile-app
 
-    # - name: Upload test results
-    #   uses: actions/upload-artifact@v4
-    #   if: always()
-    #   with:
-    #     name: test-results
-    #     path: coverage/
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: coverage/
 
-  # deploy-backend:
-  #   needs: test
-  #   runs-on: ubuntu-latest
-  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  deploy-backend:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
-  #   steps:
-  #   - uses: actions/checkout@v4
+    steps:
+    - uses: actions/checkout@v4
 
-  #   - name: Setup Node.js
-  #     uses: actions/setup-node@v4
-  #     with:
-  #       node-version: '24'
-  #       cache: 'npm'
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: 'npm'
 
-  #   - name: Install dependencies
-  #     run: npm ci
+    - name: Install dependencies
+      run: npm install
 
-  #   - name: Build backend
-  #     run: npx nx build backend
+    - name: Build backend
+      run: npx nx build @physio-ai/backend
 
-  #   - name: Deploy to Render
-  #     uses: johnbeynon/render-deploy-action@v0.0.8
-  #     with:
-  #       service-id: ${{ secrets.RENDER_SERVICE_ID }}
-  #       api-key: ${{ secrets.RENDER_API_KEY }}
+    - name: Deploy to Render
+      uses: johnbeynon/render-deploy-action@v0.0.8
+      with:
+        service-id: ${{ secrets.RENDER_SERVICE_ID }}
+        api-key: ${{ secrets.RENDER_API_KEY }}
 
-  # deploy-frontend:
-  #   needs: test
-  #   runs-on: ubuntu-latest
-  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  deploy-frontend:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
-  #   steps:
-  #   - uses: actions/checkout@v4
+    steps:
+    - uses: actions/checkout@v4
 
-  #   - name: Setup Node.js
-  #     uses: actions/setup-node@v4
-  #     with:
-  #       node-version: '24'
-  #       cache: 'npm'
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: 'npm'
 
-  #   - name: Install dependencies
-  #     run: npm ci
+    - name: Install dependencies
+      run: npm install
 
-  #   - name: Build frontend
-  #     run: npx nx build clinician-web
+    - name: Build frontend
+      run: npx nx build @physio-ai/clinician-web
 
-  #   - name: Deploy to Vercel
-  #     uses: amondnet/vercel-action@v25
-  #     with:
-  #       vercel-token: ${{ secrets.VERCEL_TOKEN }}
-  #       vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-  #       vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-  #       working-directory: ./dist/apps/clinician-web
-  #       vercel-args: '--prod'
+    - name: Deploy to Vercel
+      uses: amondnet/vercel-action@v25
+      with:
+        vercel-token: ${{ secrets.VERCEL_TOKEN }}
+        vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+        vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+        working-directory: ./dist/apps/clinician-web
+        vercel-args: '--prod'
