@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+env:
+  # Set to 'true' to enable PostgreSQL testing (requires database setup)
+  ENABLE_DB_TESTS: 'false'
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -37,11 +41,13 @@ jobs:
       run: npm install
 
     - name: Install PostgreSQL client
+      if: env.ENABLE_DB_TESTS == 'true'
       run: |
         sudo apt-get update
         sudo apt-get install -y postgresql-client
 
     - name: Set up test database schema
+      if: env.ENABLE_DB_TESTS == 'true'
       run: |
         # Wait for PostgreSQL to be ready
         until pg_isready -h localhost -p 5432 -U postgres; do
@@ -58,6 +64,7 @@ jobs:
       run: npx nx affected --target=build --base=HEAD~1 --exclude=@physio-ai/mobile-app
 
     - name: Run HIPAA Compliance Tests
+      if: env.ENABLE_DB_TESTS == 'true'
       run: npx nx test backend --configuration=hipaa
       env:
         DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
@@ -93,11 +100,11 @@ jobs:
     - name: Build backend
       run: npx nx build @physio-ai/backend
 
-    - name: Deploy to Render
-      uses: johnbeynon/render-deploy-action@v0.0.8
-      with:
-        service-id: ${{ secrets.RENDER_SERVICE_ID }}
-        api-key: ${{ secrets.RENDER_API_KEY }}
+    # - name: Deploy to Render
+    #   uses: johnbeynon/render-deploy-action@v0.0.8
+    #   with:
+    #     service-id: ${{ secrets.RENDER_SERVICE_ID }}
+    #     api-key: ${{ secrets.RENDER_API_KEY }}
 
   deploy-frontend:
     needs: test
@@ -119,11 +126,11 @@ jobs:
     - name: Build frontend
       run: npx nx build @physio-ai/clinician-web
 
-    - name: Deploy to Vercel
-      uses: amondnet/vercel-action@v25
-      with:
-        vercel-token: ${{ secrets.VERCEL_TOKEN }}
-        vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-        vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-        working-directory: ./dist/apps/clinician-web
-        vercel-args: '--prod'
+    # - name: Deploy to Vercel
+    #   uses: amondnet/vercel-action@v25
+    #   with:
+    #     vercel-token: ${{ secrets.VERCEL_TOKEN }}
+    #     vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+    #     vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+    #     working-directory: ./dist/apps/clinician-web
+    #     vercel-args: '--prod'
