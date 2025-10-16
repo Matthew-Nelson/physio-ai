@@ -11,15 +11,15 @@ npm ci --legacy-peer-deps --include=dev
 
 echo ""
 echo "Building backend with Nx..."
-npx nx build backend --prod
+npx nx build @physio-ai/backend --prod
 
 echo ""
 echo "Verifying build output..."
-if [ -f "apps/backend/dist/main.js" ]; then
-  echo "✅ Build successful! Found: apps/backend/dist/main.js"
-  ls -lh apps/backend/dist/main.js
+if [ -f "dist/apps/backend/main.js" ]; then
+  echo "✅ Build successful! Found: dist/apps/backend/main.js"
+  ls -lh dist/apps/backend/main.js
 else
-  echo "❌ Build failed! Cannot find apps/backend/dist/main.js"
+  echo "❌ Build failed! Cannot find dist/apps/backend/main.js"
   echo "Searching for build output..."
   find . -name "main.js" -type f 2>/dev/null | head -10
   exit 1

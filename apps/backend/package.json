@@ -1,5 +1,8 @@
 {
   "name": "@physio-ai/backend",
   "version": "0.0.1",
-  "private": true
+  "private": true,
+  "scripts": {
+    "start": "node dist/apps/backend/main.js"
+  }
 }
