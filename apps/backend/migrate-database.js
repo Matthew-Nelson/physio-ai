@@ -33,8 +33,25 @@ async function migrateDatabase() {
     console.log(`Found existing tables: ${existingTables.join(', ')}`);
 
     if (existingTables.length > 0) {
-      console.log('⚠️ Database already has tables. Skipping schema creation.');
-      console.log('If you need to update the schema, please do so manually.');
+      console.log('⚠️ Database already has tables. Running incremental migrations...');
+      
+      // Check if user_sessions table exists
+      const sessionsTableResult = await client.query(`
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+        AND table_name = 'user_sessions'
+      `);
+      
+      if (sessionsTableResult.rows.length === 0) {
+        console.log('Adding user_sessions table...');
+        const migrationFile = fs.readFileSync('./apps/backend/src/database/migration-add-user-sessions.sql', 'utf8');
+        await client.query(migrationFile);
+        console.log('✅ user_sessions table added successfully');
+      } else {
+        console.log('✅ user_sessions table already exists');
+      }
+      
       return;
     }
 

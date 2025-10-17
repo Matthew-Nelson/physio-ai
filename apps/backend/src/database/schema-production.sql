@@ -114,6 +114,24 @@ CREATE TABLE IF NOT EXISTS user_role_assignments (
   UNIQUE(user_id, role_type, organization_id, department_id)
 );
 
+-- User sessions for JWT token management
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL, -- JWT tokens can be quite long
+  refresh_token TEXT NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  ip_address INET,
+  user_agent TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  last_accessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  
+  -- Index for performance
+  INDEX idx_user_sessions_token (token),
+  INDEX idx_user_sessions_user_id (user_id),
+  INDEX idx_user_sessions_expires_at (expires_at)
+);
+
 -- ============================================
 -- PATIENT MANAGEMENT
 -- ============================================
