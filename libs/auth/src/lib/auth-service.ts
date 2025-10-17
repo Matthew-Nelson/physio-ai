@@ -678,15 +678,14 @@ export class HIPAAAuthService {
   // Private helper methods
 
   private static generateToken(user: User): string {
+    // Minimal payload for HIPAA compliance - only essential data
     const payload = {
       id: user.id,
       email: user.email,
       primaryRole: user.primaryRole,
-      name: user.name,
       organizationId: user.organizationId,
       mfaEnabled: user.mfaEnabled,
-      lastLogin: user.lastLogin?.toISOString(),
-      createdAt: user.createdAt
+      iat: Math.floor(Date.now() / 1000) // issued at
     };
 
     return jwt.sign(payload, JWT_SECRET, {

@@ -50,6 +50,25 @@ async function migrateDatabase() {
         console.log('✅ user_sessions table added successfully');
       } else {
         console.log('✅ user_sessions table already exists');
+        
+        // Check if token columns need to be fixed (VARCHAR(500) -> TEXT)
+        const columnCheckResult = await client.query(`
+          SELECT column_name, data_type, character_maximum_length
+          FROM information_schema.columns
+          WHERE table_name = 'user_sessions'
+          AND column_name IN ('token', 'refresh_token')
+          AND data_type = 'character varying'
+          AND character_maximum_length = 500
+        `);
+        
+        if (columnCheckResult.rows.length > 0) {
+          console.log('Fixing token column types (VARCHAR(500) -> TEXT)...');
+          const fixMigrationFile = fs.readFileSync('./apps/backend/src/database/migration-fix-token-columns.sql', 'utf8');
+          await client.query(fixMigrationFile);
+          console.log('✅ Token column types fixed');
+        } else {
+          console.log('✅ Token columns are already TEXT');
+        }
       }
       
       return;
