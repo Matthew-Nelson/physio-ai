@@ -3,5 +3,8 @@
   "buildCommand": "npx nx build @physio-ai/clinician-web --prod",
   "outputDirectory": "dist/apps/clinician-web/.next",
   "installCommand": "npm install",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": false
+  }
 }
