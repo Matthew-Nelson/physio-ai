@@ -34,7 +34,7 @@ async function migrateDatabase() {
 
     if (existingTables.length > 0) {
       console.log('⚠️ Database already has tables. Running incremental migrations...');
-      
+
       // Check if user_sessions table exists
       const sessionsTableResult = await client.query(`
         SELECT table_name
@@ -42,7 +42,7 @@ async function migrateDatabase() {
         WHERE table_schema = 'public'
         AND table_name = 'user_sessions'
       `);
-      
+
       if (sessionsTableResult.rows.length === 0) {
         console.log('Adding user_sessions table...');
         const migrationFile = fs.readFileSync('./apps/backend/src/database/migration-add-user-sessions.sql', 'utf8');
@@ -50,7 +50,7 @@ async function migrateDatabase() {
         console.log('✅ user_sessions table added successfully');
       } else {
         console.log('✅ user_sessions table already exists');
-        
+
         // Check if token columns need to be fixed (VARCHAR(500) -> TEXT)
         const columnCheckResult = await client.query(`
           SELECT column_name, data_type, character_maximum_length
@@ -60,7 +60,7 @@ async function migrateDatabase() {
           AND data_type = 'character varying'
           AND character_maximum_length = 500
         `);
-        
+
         if (columnCheckResult.rows.length > 0) {
           console.log('Fixing token column types (VARCHAR(500) -> TEXT)...');
           const fixMigrationFile = fs.readFileSync('./apps/backend/src/database/migration-fix-token-columns.sql', 'utf8');
@@ -70,7 +70,24 @@ async function migrateDatabase() {
           console.log('✅ Token columns are already TEXT');
         }
       }
-      
+
+      // Check if feature gating tables exist
+      const featureGatingTablesResult = await client.query(`
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+        AND table_name IN ('organization_subscriptions', 'role_feature_permissions', 'user_feature_overrides', 'organization_onboarding')
+      `);
+
+      if (featureGatingTablesResult.rows.length === 0) {
+        console.log('Adding feature gating tables...');
+        const featureGatingMigrationFile = fs.readFileSync('./apps/backend/src/database/migration-add-feature-gating.sql', 'utf8');
+        await client.query(featureGatingMigrationFile);
+        console.log('✅ Feature gating tables added successfully');
+      } else {
+        console.log('✅ Feature gating tables already exist');
+      }
+
       return;
     }
 

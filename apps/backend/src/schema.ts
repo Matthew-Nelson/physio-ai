@@ -215,11 +215,85 @@ type KeyframeMoment {
     EVALUATION
   }
 
+  # Feature Gating Types
+  type PlatformFeatures {
+    patient_records_emr: Boolean!
+    exercise_prescription: Boolean!
+    clinician_dashboard: Boolean!
+    scheduling: Boolean!
+    patient_calendar_dashboard: Boolean!
+    billing: Boolean!
+    insurance_interfacing: Boolean!
+    rom_analysis: Boolean!
+    soap_notes: Boolean!
+    session_summaries: Boolean!
+  }
+
+  type FeatureInfo {
+    name: String!
+    description: String!
+    category: String!
+  }
+
+  type OnboardingProgress {
+    current_step: Int!
+    completed_steps: [Int!]!
+    onboarding_data: String!
+    is_completed: Boolean!
+    started_at: String!
+    completed_at: String
+  }
+
+  type MutationResult {
+    success: Boolean!
+    message: String
+  }
+
+  input PlatformFeaturesInput {
+    patient_records_emr: Boolean!
+    exercise_prescription: Boolean!
+    clinician_dashboard: Boolean!
+    scheduling: Boolean!
+    patient_calendar_dashboard: Boolean!
+    billing: Boolean!
+    insurance_interfacing: Boolean!
+    rom_analysis: Boolean!
+    soap_notes: Boolean!
+    session_summaries: Boolean!
+  }
+
+  input OnboardingDataInput {
+    organization_name: String!
+    organization_type: String!
+    selected_features: PlatformFeaturesInput!
+    roles: [RoleInput!]!
+    admin_user: AdminUserInput!
+  }
+
+  input RoleInput {
+    name: String!
+    description: String!
+    permissions: String!
+  }
+
+  input AdminUserInput {
+    email: String!
+    first_name: String!
+    last_name: String!
+    password: String!
+  }
+
   type Query {
     me: User
     exercises: [Exercise]
     sessions(userId: ID): [ExerciseSession]
     session(id: ID!): ExerciseSession
+
+    # Feature Gating Queries
+    userFeatures: PlatformFeatures!
+    canAccessFeature(feature: String!, action: String): Boolean!
+    onboardingProgress: OnboardingProgress!
+    availableFeatures: [FeatureInfo!]!
   }
 
   type Mutation {
@@ -244,6 +318,12 @@ type KeyframeMoment {
     updateROMAssessment(input: UpdateROMAssessmentInput!): ROMAssessment
     createSOAPNote(input: CreateSOAPNoteInput!): SOAPNote
     createAppointment(input: CreateAppointmentInput!): Appointment
+
+    # Feature Gating Mutations
+    updateOrganizationFeatures(features: PlatformFeaturesInput!, subscriptionTier: String): MutationResult!
+    setUserFeatureOverride(userId: ID!, feature: String!, isEnabled: Boolean!, reason: String, expiresAt: String): MutationResult!
+    updateOnboardingProgress(step: Int!, data: String!, isCompleted: Boolean): MutationResult!
+    completeOnboarding(onboardingData: OnboardingDataInput!): MutationResult!
   }
 
 
@@ -468,7 +548,7 @@ export const resolvers = {
       return {
         id: context.user.id,
         email: context.user.email,
-        role: context.user.role,
+        primaryRole: context.user.primaryRole,
         name: context.user.name,
         organizationId: context.user.organizationId,
         mfaEnabled: context.user.mfaEnabled,
@@ -480,12 +560,12 @@ export const resolvers = {
     exercises: () => exercises,
     sessions: (_parent: unknown, { userId }: SessionArgs, context: AuthContext) => {
       // For MVP, allow clinicians to see all sessions, patients only their own
-      if (context.user?.role === 'CLINICIAN') {
+      if (context.user?.primaryRole === 'PHYSICAL_THERAPIST') {
         if (userId) {
           return sessions.filter(session => session.userId === userId);
         }
         return sessions;
-      } else if (context.user?.role === 'PATIENT') {
+      } else if (context.user?.primaryRole === 'PATIENT') {
         const userId = context.user.id;
         return sessions.filter(session => session.userId === userId);
       }
@@ -500,7 +580,7 @@ export const resolvers = {
         throw new Error('Session not found');
       }
       // Patients can only see their own sessions, therapists can see all
-      if (context.user.role === 'PATIENT' && session.userId !== context.user.id) {
+      if (context.user.primaryRole === 'PATIENT' && session.userId !== context.user.id) {
         throw new Error('Access denied');
       }
       return session;
@@ -679,4 +759,7 @@ export const resolvers = {
       return users[userIndex];
     },
   },
+
+  // Feature Gating Resolvers
+  ...require('./resolvers/feature-gating-resolvers').featureGatingResolvers,
 };
