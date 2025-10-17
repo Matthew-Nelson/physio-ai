@@ -36,14 +36,14 @@ const TEST_DATA = {
     id: 'user-1-test',
     email: 'clinician1@testclinic1.com',
     name: 'Dr. Test One',
-    role: 'PHYSICAL_THERAPIST',
+    primaryRole: 'PHYSICAL_THERAPIST',
     organizationId: 'org-1-test'
   },
   user2: {
     id: 'user-2-test',
     email: 'clinician2@testclinic2.com',
     name: 'Dr. Test Two',
-    role: 'PHYSICAL_THERAPIST',
+    primaryRole: 'PHYSICAL_THERAPIST',
     organizationId: 'org-2-test'
   },
   patient1: {

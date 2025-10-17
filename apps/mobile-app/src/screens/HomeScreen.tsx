@@ -40,7 +40,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <View>
           <Text style={styles.greeting}>Hello, {user?.name}!</Text>
           <Text style={styles.subGreeting}>
-            {user?.role === 'PATIENT' ? 'Ready to exercise?' : 'Patient Dashboard'}
+            {user?.primaryRole === 'PATIENT' ? 'Ready to exercise?' : 'Patient Dashboard'}
           </Text>
         </View>
         <TouchableOpacity style={styles.profileButton} onPress={onNavigateToProfile}>

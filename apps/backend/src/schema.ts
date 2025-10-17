@@ -441,7 +441,7 @@ interface CreateUserArgs {
   input: {
     email: string;
     name: string;
-    role: 'THERAPIST' | 'PATIENT';
+    primaryRole: 'PHYSICAL_THERAPIST' | 'PATIENT';
   };
 }
 

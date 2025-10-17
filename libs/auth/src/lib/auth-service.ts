@@ -6,7 +6,7 @@ import { randomBytes } from 'crypto';
 export interface User {
   id: string;
   email: string;
-  role: UserRole;
+  primaryRole: UserRole;
   name: string;
   organizationId?: string;
   mfaEnabled: boolean;
@@ -20,7 +20,7 @@ export interface DbUser {
   email: string;
   password_hash: string;
   name: string;
-  role: UserRole;
+  role: UserRole; // This maps to primary_role in the database
   organization_id?: string;
   mfa_secret?: string;
   mfa_enabled: boolean;
@@ -29,7 +29,24 @@ export interface DbUser {
   updated_at: Date;
 }
 
-export type UserRole = 'CLINICIAN' | 'ADMIN' | 'PATIENT';
+export enum UserRole {
+  SYSTEM_ADMIN = 'SYSTEM_ADMIN',
+  COMPLIANCE_OFFICER = 'COMPLIANCE_OFFICER',
+  AUDITOR = 'AUDITOR',
+  ORGANIZATION_ADMIN = 'ORGANIZATION_ADMIN',
+  CLINIC_DIRECTOR = 'CLINIC_DIRECTOR',
+  QUALITY_MANAGER = 'QUALITY_MANAGER',
+  PHYSICAL_THERAPIST = 'PHYSICAL_THERAPIST',
+  PHYSICAL_THERAPIST_ASSISTANT = 'PHYSICAL_THERAPIST_ASSISTANT',
+  OCCUPATIONAL_THERAPIST = 'OCCUPATIONAL_THERAPIST',
+  PHYSICIAN = 'PHYSICIAN',
+  STUDENT_CLINICIAN = 'STUDENT_CLINICIAN',
+  HIPAA_OFFICER = 'HIPAA_OFFICER',
+  EXTERNAL_AUDITOR = 'EXTERNAL_AUDITOR',
+  LEGAL_COUNSEL = 'LEGAL_COUNSEL',
+  PATIENT = 'PATIENT',
+  PATIENT_GUARDIAN = 'PATIENT_GUARDIAN',
+}
 
 export interface AuthResult {
   user: User;
@@ -587,7 +604,7 @@ export class HIPAAAuthService {
       return {
         id: decoded.id,
         email: decoded.email,
-        role: decoded.role,
+        primaryRole: decoded.primaryRole || decoded.role,
         name: decoded.name,
         organizationId: decoded.organizationId,
         mfaEnabled: decoded.mfaEnabled || false,
@@ -664,7 +681,7 @@ export class HIPAAAuthService {
     const payload = {
       id: user.id,
       email: user.email,
-      role: user.role,
+      primaryRole: user.primaryRole,
       name: user.name,
       organizationId: user.organizationId,
       mfaEnabled: user.mfaEnabled,
@@ -704,7 +721,7 @@ export class HIPAAAuthService {
     return {
       id: dbUser.id,
       email: dbUser.email,
-      role: dbUser.role,
+      primaryRole: dbUser.role,
       name: dbUser.name,
       organizationId: dbUser.organization_id,
       mfaEnabled: dbUser.mfa_enabled,

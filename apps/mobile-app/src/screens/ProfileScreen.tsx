@@ -49,7 +49,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
           <Text style={styles.name}>{user?.name}</Text>
           <Text style={styles.email}>{user?.email}</Text>
           <View style={styles.roleBadge}>
-            <Text style={styles.roleBadgeText}>{user?.role}</Text>
+            <Text style={styles.roleBadgeText}>{user?.primaryRole}</Text>
           </View>
         </View>
 
@@ -68,7 +68,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onBack }) => {
             <View style={styles.divider} />
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Account Type</Text>
-              <Text style={styles.infoValue}>{user?.role}</Text>
+              <Text style={styles.infoValue}>{user?.primaryRole}</Text>
             </View>
           </View>
         </View>
