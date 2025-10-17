@@ -7,7 +7,7 @@ echo "Current directory: $(pwd)"
 echo ""
 
 echo "Installing dependencies (including devDependencies for build tools)..."
-npm ci --legacy-peer-deps --include=dev
+npm install --legacy-peer-deps --include=dev
 
 echo ""
 echo "Building backend with Nx (dependencies will be built automatically)..."
