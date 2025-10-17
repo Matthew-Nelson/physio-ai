@@ -10,7 +10,7 @@ echo "Installing dependencies (including devDependencies for build tools)..."
 npm ci --legacy-peer-deps --include=dev
 
 echo ""
-echo "Building backend with Nx..."
+echo "Building backend with Nx (dependencies will be built automatically)..."
 npx nx build @physio-ai/backend --prod
 
 echo ""
