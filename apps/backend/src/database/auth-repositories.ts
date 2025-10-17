@@ -60,7 +60,7 @@ export class UserRepository implements IUserRepository {
         userData.email,
         userData.passwordHash,
         userData.name,
-        userData.role,
+        userData.role, // This maps to primary_role in the database
         userData.organizationId || null,
         userData.mfaSecret || null,
         userData.mfaEnabled || false
@@ -144,7 +144,7 @@ export class UserRepository implements IUserRepository {
       email: row.email,
       password_hash: row.password_hash,
       name: row.name,
-      role: row.primary_role, // Map primary_role to role
+      role: row.primary_role, // Use primary_role directly as role
       organization_id: row.organization_id,
       mfa_secret: row.mfa_secret,
       mfa_enabled: row.mfa_enabled || false,

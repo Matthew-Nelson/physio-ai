@@ -4,7 +4,7 @@ export const typeDefs = `#graphql
   type User {
     id: ID!
     email: String!
-    role: UserRole!
+    primaryRole: UserRole!
     name: String!
     organizationId: String
     mfaEnabled: Boolean!
@@ -335,7 +335,7 @@ type KeyframeMoment {
   input CreateUserInput {
     email: String!
     name: String!
-    role: UserRole!
+    primaryRole: UserRole!
     organizationId: String
     password: String
   }
@@ -352,14 +352,14 @@ const users = [
   {
     id: '1',
     email: 'therapist@example.com',
-    role: 'THERAPIST',
+    primaryRole: 'PHYSICAL_THERAPIST',
     name: 'Dr. Sarah Johnson',
     createdAt: new Date().toISOString(),
   },
   {
     id: '2',
     email: 'patient@example.com',
-    role: 'PATIENT',
+    primaryRole: 'PATIENT',
     name: 'John Doe',
     createdAt: new Date().toISOString(),
   },
@@ -667,7 +667,7 @@ export const resolvers = {
       }
 
       // Users can only update themselves
-      if (context.user.id !== input.id && context.user.role !== 'CLINICIAN') {
+      if (context.user.id !== input.id && context.user.primaryRole !== 'ORGANIZATION_ADMIN') {
         throw new Error('Access denied');
       }
 

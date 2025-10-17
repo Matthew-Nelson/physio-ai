@@ -10,16 +10,34 @@ import { ROMMeasurement } from './rom-types.js';
 // ============================================================================
 
 export enum UserRole {
-  THERAPIST = 'THERAPIST',
+  SYSTEM_ADMIN = 'SYSTEM_ADMIN',
+  COMPLIANCE_OFFICER = 'COMPLIANCE_OFFICER',
+  AUDITOR = 'AUDITOR',
+  ORGANIZATION_ADMIN = 'ORGANIZATION_ADMIN',
+  CLINIC_DIRECTOR = 'CLINIC_DIRECTOR',
+  QUALITY_MANAGER = 'QUALITY_MANAGER',
+  PHYSICAL_THERAPIST = 'PHYSICAL_THERAPIST',
+  PHYSICAL_THERAPIST_ASSISTANT = 'PHYSICAL_THERAPIST_ASSISTANT',
+  OCCUPATIONAL_THERAPIST = 'OCCUPATIONAL_THERAPIST',
+  PHYSICIAN = 'PHYSICIAN',
+  STUDENT_CLINICIAN = 'STUDENT_CLINICIAN',
+  HIPAA_OFFICER = 'HIPAA_OFFICER',
+  EXTERNAL_AUDITOR = 'EXTERNAL_AUDITOR',
+  LEGAL_COUNSEL = 'LEGAL_COUNSEL',
   PATIENT = 'PATIENT',
+  PATIENT_GUARDIAN = 'PATIENT_GUARDIAN',
 }
 
 export interface User {
   id: string;
   email: string;
-  role: UserRole;
+  primaryRole: UserRole;
   name: string;
+  organizationId?: string;
+  mfaEnabled: boolean;
+  lastLogin?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface AuthPayload {
@@ -30,7 +48,9 @@ export interface AuthPayload {
 export interface CreateUserInput {
   email: string;
   name: string;
-  role: UserRole;
+  primaryRole: UserRole;
+  organizationId?: string;
+  password?: string;
 }
 
 export interface UpdateUserInput {

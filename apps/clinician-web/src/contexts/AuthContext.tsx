@@ -99,7 +99,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                   id
                   email
                   name
-                  role
+                  primaryRole
                   organizationId
                   mfaEnabled
                   lastLogin
@@ -218,7 +218,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                   id
                   email
                   name
-                  role
+                  primaryRole
                   organizationId
                   mfaEnabled
                   lastLogin
