@@ -603,6 +603,45 @@ describe('HIPAA Compliance Test Suite', () => {
         throw error;
       }
     });
+
+    test('JWT Token Storage should support large tokens', async () => {
+      try {
+        // Check that token columns are TEXT (not VARCHAR with length limits)
+        const tokenColumnsResult = await query(`
+          SELECT column_name, data_type, character_maximum_length
+          FROM information_schema.columns
+          WHERE table_name = 'user_sessions'
+            AND column_name IN ('token', 'refresh_token')
+        `);
+
+        const tokenColumns = tokenColumnsResult.rows;
+        const hasTextColumns = tokenColumns.every(col => 
+          col.data_type === 'text' || 
+          (col.data_type === 'character varying' && col.character_maximum_length > 1000)
+        );
+
+        const status = hasTextColumns ? 'PASS' : 'FAIL';
+        const message = tokenColumns.map(col => 
+          `${col.column_name}: ${col.data_type}${col.character_maximum_length ? `(${col.character_maximum_length})` : ''}`
+        ).join(', ');
+
+        testResults.push({
+          testName: 'JWT Token Storage',
+          status,
+          message: `Token columns: ${message}`
+        });
+
+        expect(hasTextColumns).toBe(true);
+      } catch (error: any) {
+        testResults.push({
+          testName: 'JWT Token Storage',
+          status: 'ERROR',
+          message: error.message
+        });
+
+        throw error;
+      }
+    });
   });
 
   describe('End-to-End Integration Tests', () => {
