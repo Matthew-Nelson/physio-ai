@@ -133,32 +133,79 @@ echo "🔄 Starting NX build process..."
 echo "   Command: node node_modules/nx/bin/nx.js build @physio-ai/backend --prod --verbose"
 echo ""
 
-# Run with stdbuf to force unbuffered output
-# Use node directly instead of npx to avoid any npx-related issues
-timeout 600 stdbuf -oL -eL node node_modules/nx/bin/nx.js build @physio-ai/backend --prod --verbose 2>&1 || {
+# NUCLEAR OPTION: NX is fundamentally broken on Render
+# Bypass NX entirely and build with webpack/tsc directly
+echo "⚠️  BYPASSING NX - Building with direct webpack/tsc execution"
+echo ""
+
+# Step 1: Build library dependencies manually in correct order
+echo "📦 Building library dependencies manually..."
+echo ""
+
+# Build @physio-ai/types (no dependencies)
+echo "   1/4 Building @physio-ai/types..."
+cd libs/types && npx tsc --build tsconfig.lib.json && cd ../.. || {
+  echo "❌ Failed to build @physio-ai/types"
+  exit 1
+}
+echo "      ✅ @physio-ai/types built"
+
+# Build @physio-ai/utils (no dependencies)
+echo "   2/4 Building @physio-ai/utils..."
+cd libs/utils && npx tsc --build tsconfig.lib.json && cd ../.. || {
+  echo "❌ Failed to build @physio-ai/utils"
+  exit 1
+}
+echo "      ✅ @physio-ai/utils built"
+
+# Build @physio-ai/auth (depends on types, utils)
+echo "   3/4 Building @physio-ai/auth..."
+cd libs/auth && npx tsc --build tsconfig.lib.json && cd ../.. || {
+  echo "❌ Failed to build @physio-ai/auth"
+  exit 1
+}
+echo "      ✅ @physio-ai/auth built"
+
+# Build @physio-ai/ml (depends on types)
+echo "   4/4 Building @physio-ai/ml..."
+cd libs/ml && npx tsc --build tsconfig.lib.json && cd ../.. || {
+  echo "❌ Failed to build @physio-ai/ml"
+  exit 1
+}
+echo "      ✅ @physio-ai/ml built"
+
+echo ""
+echo "✅ All library dependencies built successfully!"
+echo ""
+
+# Step 2: Build backend with webpack directly
+echo "🔨 Building backend with webpack (bypassing NX)..."
+cd apps/backend || {
+  echo "❌ Failed to cd into apps/backend"
+  exit 1
+}
+
+# Run webpack directly with production config
+NODE_ENV=production npx webpack --config webpack.config.cjs --mode production 2>&1 || {
   EXIT_CODE=$?
   echo ""
-  if [ $EXIT_CODE -eq 124 ]; then
-    echo "⏱️  NX build TIMED OUT after 600 seconds"
-    echo "   This likely means NX Cloud connection is hanging"
-    echo "   Consider disabling NX Cloud or troubleshooting network connectivity"
-  else
-    echo "❌ NX build failed with exit code: $EXIT_CODE"
-  fi
+  echo "❌ Webpack build failed with exit code: $EXIT_CODE"
   echo ""
   echo "📋 Diagnostics:"
-  echo "   NX version: $(npx nx --version 2>&1 || echo 'Could not determine')"
   echo "   Working directory: $(pwd)"
   echo "   Contents of current directory:"
   ls -la | head -20
   echo ""
   echo "   Checking what was built..."
-  ls -la dist/ 2>/dev/null || echo "   No dist/ directory"
+  ls -la ../../dist/ 2>/dev/null || echo "   No dist/ directory in root"
   exit 1
 }
 
+# Go back to root directory
+cd ../..
+
 echo ""
-echo "✅ NX build completed!"
+echo "✅ Webpack build completed!"
 echo ""
 echo "🔍 Verifying build output..."
 if [ -f "dist/apps/backend/main.js" ]; then
