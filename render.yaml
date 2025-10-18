@@ -13,6 +13,13 @@ services:
           property: connectionString
       - key: NODE_ENV
         value: production
+      # Nx Cloud settings for Render (disable distributed execution to prevent hanging)
+      - key: NX_CLOUD_NO_TIMEOUTS
+        value: true
+      - key: NX_DAEMON
+        value: false
+      - key: NX_CLOUD_DISTRIBUTED_EXECUTION
+        value: false
 
   # NEW: ML Service
   - type: web
