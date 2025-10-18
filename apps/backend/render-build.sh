@@ -12,6 +12,8 @@ echo "NPM version: $(npm --version)"
 echo ""
 
 # Disable NX Cloud for Render builds (build without cloud caching)
+# IMPORTANT: Unset NX_CLOUD_ACCESS_TOKEN if it exists to prevent cloud connection attempts
+unset NX_CLOUD_ACCESS_TOKEN
 export CI=true
 export NX_DAEMON=false
 export NX_NO_CLOUD=true
@@ -90,7 +92,7 @@ fi
 echo "🔨 Building backend with NX..."
 echo ""
 echo "🔍 NX Configuration:"
-echo "   NX_CLOUD_ACCESS_TOKEN: $([ -n "$NX_CLOUD_ACCESS_TOKEN" ] && echo 'SET (***hidden***)' || echo 'NOT SET')"
+echo "   NX_CLOUD_ACCESS_TOKEN: $([ -n "$NX_CLOUD_ACCESS_TOKEN" ] && echo '⚠️  STILL SET (should be unset!)' || echo '✅ NOT SET (unset successfully)')"
 echo "   NX_NO_CLOUD: ${NX_NO_CLOUD:-not set}"
 echo "   NX_CLOUD_DISABLED: ${NX_CLOUD_DISABLED:-not set}"
 echo "   NX_DAEMON: ${NX_DAEMON:-not set}"
