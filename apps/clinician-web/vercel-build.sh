@@ -1,0 +1,78 @@
+#!/bin/bash
+set -e  # Exit on any error
+
+echo "============================================"
+echo "🚀 Custom Vercel Build (NX Bypass)"
+echo "============================================"
+echo ""
+
+# Unset any NX Cloud tokens that might exist
+unset NX_CLOUD_ACCESS_TOKEN
+
+# Force disable NX Cloud
+export NX_CLOUD_DISABLED=true
+export NX_NO_CLOUD=true
+export NX_DAEMON=false
+export CI=true
+
+echo "📦 Building library dependencies manually..."
+echo ""
+
+# Save current directory (should be repo root on Vercel)
+REPO_ROOT=$(pwd)
+echo "   Working from: $REPO_ROOT"
+echo ""
+
+# Build @physio-ai/types
+echo "   1/3 Building @physio-ai/types..."
+cd "$REPO_ROOT/libs/types" && npx tsc --build tsconfig.lib.json || exit 1
+echo "      ✅ @physio-ai/types built"
+
+# Build @physio-ai/utils
+echo "   2/3 Building @physio-ai/utils..."
+cd "$REPO_ROOT/libs/utils" && npx tsc --build tsconfig.lib.json || exit 1
+echo "      ✅ @physio-ai/utils built"
+
+# Build @physio-ai/ui
+echo "   3/3 Building @physio-ai/ui..."
+cd "$REPO_ROOT/libs/ui" && npx tsc --build tsconfig.lib.json || exit 1
+echo "      ✅ @physio-ai/ui built"
+
+echo ""
+echo "✅ All library dependencies built!"
+echo ""
+
+# Build clinician-web with Next.js directly (no NX)
+echo "🔨 Building clinician-web with Next.js..."
+cd "$REPO_ROOT/apps/clinician-web" || exit 1
+
+# Use Next.js CLI directly
+echo "   Running: npx next build"
+npx next build || {
+  echo "❌ Next.js build failed"
+  exit 1
+}
+
+echo ""
+echo "✅ Next.js build complete!"
+echo ""
+
+# Copy build to expected location for Vercel
+echo "📦 Preparing build output..."
+cd "$REPO_ROOT"
+
+# Vercel expects the output in dist/apps/clinician-web
+mkdir -p dist/apps/clinician-web
+
+# Copy Next.js build output
+cp -r apps/clinician-web/.next dist/apps/clinician-web/.next
+cp -r apps/clinician-web/public dist/apps/clinician-web/public
+cp apps/clinician-web/package.json dist/apps/clinician-web/package.json
+cp apps/clinician-web/next.config.js dist/apps/clinician-web/next.config.js
+
+echo "✅ Build output prepared!"
+echo ""
+echo "============================================"
+echo "✅ Build complete!"
+echo "============================================"
+
