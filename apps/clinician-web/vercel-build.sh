@@ -46,12 +46,22 @@ echo ""
 echo "🔨 Building clinician-web with Next.js..."
 cd "$REPO_ROOT/apps/clinician-web" || exit 1
 
-# Use Next.js CLI directly
-echo "   Running: npx next build"
+# Backup NX config and use vanilla config
+echo "   Switching to NX-free Next.js config"
+mv next.config.js next.config.nx.backup
+cp next.config.vercel.js next.config.js
+
+# Use Next.js CLI directly with vanilla config
+echo "   Running: npx next build (NO NX PLUGINS)"
 npx next build || {
   echo "❌ Next.js build failed"
+  # Restore original config
+  mv next.config.nx.backup next.config.js
   exit 1
 }
+
+# Restore original config for local development
+mv next.config.nx.backup next.config.js
 
 echo ""
 echo "✅ Next.js build complete!"
