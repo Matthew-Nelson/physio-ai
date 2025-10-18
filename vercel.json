@@ -1,10 +1,19 @@
 {
   "version": 2,
   "buildCommand": "npx nx build @physio-ai/clinician-web --prod",
-  "outputDirectory": "dist/apps/clinician-web/.next",
-  "installCommand": "npm install",
+  "outputDirectory": "dist/apps/clinician-web",
+  "installCommand": "npm install --legacy-peer-deps",
   "framework": "nextjs",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": true
+  },
+  "build": {
+    "env": {
+      "NX_CLOUD_DISABLED": "true",
+      "NX_NO_CLOUD": "true",
+      "NX_DAEMON": "false",
+      "CI": "true",
+      "NX_VERBOSE_LOGGING": "true"
+    }
   }
 }
