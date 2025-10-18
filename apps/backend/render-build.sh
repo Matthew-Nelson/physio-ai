@@ -105,12 +105,30 @@ else
   echo "   🚫 NX Cloud: DISABLED (building without cloud cache)"
 fi
 echo ""
+
+# First, test if NX is responsive with a simple command
+echo "🧪 Testing NX responsiveness..."
+echo "   Running: npx nx --version"
+timeout 10 npx nx --version 2>&1 || {
+  echo "❌ NX is not responding to simple commands!"
+  echo "   This indicates a deeper issue with NX installation or configuration"
+  exit 1
+}
+echo "✅ NX is responsive!"
+echo ""
+
 echo "   Running: npx nx build @physio-ai/backend --prod --verbose"
 echo "   Timeout: 600 seconds (10 minutes)"
 echo ""
 
 # Add timeout to prevent indefinite hangs on NX Cloud connection
-timeout 600 npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
+# Show immediate output to prove command is running
+echo "🔄 Starting NX build process..."
+echo "   Command: npx nx build @physio-ai/backend --prod --verbose"
+echo ""
+
+# Run with stdbuf to force unbuffered output
+timeout 600 stdbuf -oL -eL npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
   EXIT_CODE=$?
   echo ""
   if [ $EXIT_CODE -eq 124 ]; then
