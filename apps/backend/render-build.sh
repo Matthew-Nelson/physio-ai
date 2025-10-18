@@ -178,18 +178,19 @@ echo ""
 echo "✅ All library dependencies built successfully!"
 echo ""
 
-# Step 2: Build backend with webpack directly
-echo "🔨 Building backend with webpack (bypassing NX)..."
+# Step 2: Build backend with TypeScript directly (no webpack, no NX)
+echo "🔨 Building backend with TypeScript directly..."
 cd apps/backend || {
   echo "❌ Failed to cd into apps/backend"
   exit 1
 }
 
-# Run webpack directly with production config
-NODE_ENV=production npx webpack --config webpack.config.cjs --mode production 2>&1 || {
+# Use tsc to compile the backend
+echo "   Compiling TypeScript..."
+npx tsc --build tsconfig.app.json 2>&1 || {
   EXIT_CODE=$?
   echo ""
-  echo "❌ Webpack build failed with exit code: $EXIT_CODE"
+  echo "❌ TypeScript compilation failed with exit code: $EXIT_CODE"
   echo ""
   echo "📋 Diagnostics:"
   echo "   Working directory: $(pwd)"
@@ -201,11 +202,27 @@ NODE_ENV=production npx webpack --config webpack.config.cjs --mode production 2>
   exit 1
 }
 
+echo "   ✅ TypeScript compilation complete"
+
 # Go back to root directory
 cd ../..
 
+# Copy necessary files to dist
+echo "   Copying package files..."
+mkdir -p dist/apps/backend
+cp apps/backend/package.json dist/apps/backend/ 2>/dev/null || echo "   No package.json to copy"
+cp package.json dist/apps/backend/package.json 2>/dev/null || true
+cp package-lock.json dist/apps/backend/ 2>/dev/null || true
+
+# Copy assets if they exist
+if [ -d "apps/backend/src/assets" ]; then
+  echo "   Copying assets..."
+  mkdir -p dist/apps/backend/assets
+  cp -r apps/backend/src/assets/* dist/apps/backend/assets/ 2>/dev/null || true
+fi
+
 echo ""
-echo "✅ Webpack build completed!"
+echo "✅ Backend build completed!"
 echo ""
 echo "🔍 Verifying build output..."
 if [ -f "dist/apps/backend/main.js" ]; then
