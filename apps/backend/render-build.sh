@@ -29,11 +29,13 @@ echo "   This will build: @physio-ai/auth, @physio-ai/types, @physio-ai/utils, @
 echo ""
 
 # Run NX build with verbose output
-# Note: We keep local cache enabled, but disable NX Cloud distributed execution
+# Note: Forcefully disable NX Cloud to prevent hanging
+echo "⚠️  Disabling NX Cloud to prevent connection timeout..."
 NX_CLOUD_NO_TIMEOUTS=true \
 NX_DAEMON=false \
 NX_CLOUD_DISTRIBUTED_EXECUTION=false \
-npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
+NX_NO_CLOUD=true \
+npx nx build @physio-ai/backend --prod --verbose --skip-nx-cloud 2>&1 || {
   echo "❌ NX build failed!"
   echo ""
   echo "📋 Checking what was built..."
