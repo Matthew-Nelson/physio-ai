@@ -9,7 +9,15 @@ export {
 export type {
   AuthResult,
   User,
-  AuthContext
+  AuthContext,
+  DbUser,
+  Session,
+  CreateUserData,
+  CreateSessionData,
+  SecurityEvent,
+  UserRepository,
+  SessionRepository,
+  AuditService
 } from './lib/auth-service.js';
 
 export {

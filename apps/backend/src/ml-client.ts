@@ -66,6 +66,8 @@ interface VideoAnalyzeRequest {
 interface KeyframeMoment {
   timestamp: number;
   frame_image: string; // Base64 JPEG
+  frame_width?: number;
+  frame_height?: number;
   keypoints: KeypointData[];
   moment_type: 'REP_START' | 'REP_BOTTOM' | 'REP_TOP';
   form_score: number;

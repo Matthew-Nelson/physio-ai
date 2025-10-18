@@ -15,7 +15,7 @@ import { query } from './db.js';
  * - Proper key management and rotation
  */
 
-export class EncryptionService {
+class EncryptionService {
   private static readonly ALGORITHM = 'aes-256-cbc';
   private static readonly KEY_LENGTH = 32; // 256 bits
   private static readonly IV_LENGTH = 16; // 128 bits
@@ -41,10 +41,10 @@ export class EncryptionService {
     try {
       // Generate a proper 256-bit key from the input
       const keyBuffer = crypto.createHash('sha256').update(key).digest();
-      const iv = crypto.randomBytes(16); // 128-bit IV
+      const iv = crypto.randomBytes(this.IV_LENGTH); // 128-bit IV
 
       // Create cipher with AES-256-CBC
-      const cipher = crypto.createCipheriv('aes-256-cbc', keyBuffer, iv);
+      const cipher = crypto.createCipheriv(this.ALGORITHM, keyBuffer, iv);
 
       let encrypted = cipher.update(plaintext, 'utf8', 'hex');
       encrypted += cipher.final('hex');
@@ -73,7 +73,7 @@ export class EncryptionService {
       const encrypted = parts[1];
 
       // Create decipher with AES-256-CBC
-      const decipher = crypto.createDecipheriv('aes-256-cbc', keyBuffer, iv);
+      const decipher = crypto.createDecipheriv(this.ALGORITHM, keyBuffer, iv);
 
       let decrypted = decipher.update(encrypted, 'hex', 'utf8');
       decrypted += decipher.final('utf8');
@@ -144,7 +144,7 @@ export class EncryptionService {
  *
  * Implements automated data retention policies for HIPAA compliance
  */
-export class DataRetentionService {
+class DataRetentionService {
   /**
    * Clean up expired audit logs (retain for 6 years per HIPAA)
    */
@@ -228,7 +228,7 @@ export class DataRetentionService {
  *
  * Monitors for suspicious access patterns and potential breaches
  */
-export class BreachDetectionService {
+class BreachDetectionService {
   /**
    * Check for suspicious access patterns
    */
@@ -349,7 +349,7 @@ export class BreachDetectionService {
  *
  * Manages secure session handling with automatic rotation and timeout
  */
-export class SessionSecurityService {
+class SessionSecurityService {
   /**
    * Rotate user sessions (force re-authentication)
    */
@@ -424,7 +424,7 @@ export class SessionSecurityService {
  *
  * Implements rate limiting to prevent brute force attacks
  */
-export class RateLimitingService {
+class RateLimitingService {
   private static readonly RATE_LIMITS = {
     LOGIN_ATTEMPTS: { max: 5, window: 15 * 60 * 1000 }, // 5 attempts per 15 minutes
     API_REQUESTS: { max: 100, window: 60 * 1000 }, // 100 requests per minute

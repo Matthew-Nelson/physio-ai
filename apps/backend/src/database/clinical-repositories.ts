@@ -1,6 +1,6 @@
 import { query } from './db.js';
 import { auditService } from './auth-repositories.js';
-import { UserContext, withContext, getUserContext } from './context-middleware.js';
+import { withContext, getUserContext } from './context-middleware.js';
 
 /**
  * HIPAA-compliant clinical data repositories with built-in audit logging
@@ -12,6 +12,7 @@ export interface Patient {
   firstName: string;
   lastName: string;
   dateOfBirth: Date;
+  gender?: string;
   medicalRecordNumber: string;
   email: string;
   phone: string;
@@ -20,6 +21,7 @@ export interface Patient {
   medicalHistory: string;
   allergies: string[];
   medications: string[];
+  assignedClinicianId?: string;
   organizationId: string;
   isActive: boolean;
   createdAt: Date;
