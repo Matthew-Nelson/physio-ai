@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -15,6 +15,7 @@ import { Label } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
 import { Eye, EyeOff, Lock, Mail, Shield, AlertCircle } from 'lucide-react';
+import { addNumbers, getCurrentTime } from '@physio-ai/sample-lib';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -46,6 +47,11 @@ export default function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    console.log('addNumbers(1, 2) ::', addNumbers(1, 2));
+    console.log('getCurrentTime() ::', getCurrentTime());
+  }, []);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">

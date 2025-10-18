@@ -8,6 +8,7 @@ import { createAuthMiddleware, createGraphQLContext } from './auth';
 import { testConnection } from './database/db';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { getCurrentTime } from '@physio-ai/sample-lib';
 
 // Load environment variables
 dotenv.config();
@@ -23,7 +24,9 @@ const server = new ApolloServer({
 
 async function startServer() {
   // Test database connection first
-  console.log('Testing database connection...');
+  console.log('🔍 Testing database connection...');
+  const currentTime = getCurrentTime();
+  console.log('⏰ currentTime ::', currentTime);
   const dbConnected = await testConnection();
   if (!dbConnected) {
     console.error('Failed to connect to database. Please check your PostgreSQL setup.');

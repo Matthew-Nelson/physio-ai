@@ -11,6 +11,9 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useAuth } from '../lib/auth-context';
+// TODO - SUS
+// import useAuth from '@physio-ai/auth';
+// import { addNumbers, getCurrentTime } from '@physio-ai/sample-lib';
 
 export const LoginScreen: React.FC = () => {
   const [email, setEmail] = useState('');

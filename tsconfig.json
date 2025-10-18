@@ -35,6 +35,9 @@
     },
     {
       "path": "./apps/clinician-web"
+    },
+    {
+      "path": "./libs/sample-lib"
     }
   ]
 }

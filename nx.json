@@ -58,7 +58,11 @@
       "options": {
         "targetName": "test"
       },
-      "exclude": ["apps-e2e/**/*", "apps/backend-e2e/**/*", "apps/mobile-app/**/*"]
+      "exclude": [
+        "apps-e2e/**/*",
+        "apps/backend-e2e/**/*",
+        "apps/mobile-app/**/*"
+      ]
     },
     {
       "plugin": "@nx/playwright/plugin",
