@@ -25,13 +25,14 @@ echo "   package-lock.json exists: $([ -f package-lock.json ] && echo 'YES' || e
 echo ""
 
 # Use npm ci (clean install) which is faster and more reliable for CI/CD
-echo "🔍 Using npm ci for clean, reproducible install..."
+# IMPORTANT: This must install workspace dependencies (apps/* and libs/*)
+echo "🔍 Using npm ci for clean, reproducible install (including workspaces)..."
 npm ci --legacy-peer-deps --loglevel=info 2>&1 || {
   EXIT_CODE=$?
   echo ""
   echo "❌ npm ci failed with exit code: $EXIT_CODE"
   echo ""
-  echo "🔄 Falling back to npm install..."
+  echo "🔄 Falling back to npm install with workspace support..."
   npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
     echo ""
     echo "❌ npm install also failed!"
@@ -48,6 +49,19 @@ npm ci --legacy-peer-deps --loglevel=info 2>&1 || {
   }
 }
 
+# Verify workspace packages are linked
+echo ""
+echo "🔗 Verifying workspace setup..."
+echo "   Checking workspace packages..."
+for workspace in apps/* libs/*; do
+  if [ -d "$workspace" ] && [ -f "$workspace/package.json" ]; then
+    PKG_NAME=$(node -p "require('./$workspace/package.json').name" 2>/dev/null || echo "unknown")
+    if [ "$PKG_NAME" != "unknown" ]; then
+      echo "   ✓ $PKG_NAME"
+    fi
+  fi
+done
+
 echo ""
 echo "✅ Dependencies installed successfully!"
 echo "📦 Total packages: $(find node_modules -maxdepth 1 -type d 2>/dev/null | wc -l)"
@@ -57,18 +71,46 @@ echo "🔨 Building backend with NX (dependencies will be built automatically)..
 echo "   This will build: @physio-ai/auth, @physio-ai/types, @physio-ai/utils, @physio-ai/ml, @physio-ai/backend"
 echo ""
 
+# Debug: Check NX installation and workspace
+echo "🔍 Debugging NX setup..."
+echo "   Current directory: $(pwd)"
+echo "   node_modules exists: $([ -d node_modules ] && echo 'YES' || echo 'NO')"
+echo "   nx binary exists: $([ -f node_modules/.bin/nx ] && echo 'YES' || echo 'NO')"
+echo "   nx.json exists: $([ -f nx.json ] && echo 'YES' || echo 'NO')"
+echo "   package.json exists: $([ -f package.json ] && echo 'YES' || echo 'NO')"
+echo ""
+
+# Check if NX is installed
+if [ ! -f "node_modules/.bin/nx" ]; then
+  echo "❌ NX binary not found in node_modules/.bin/"
+  echo "   Checking if nx package is installed..."
+  ls -la node_modules/ | grep nx || echo "   No nx package found"
+  exit 1
+fi
+
 # Run NX build with verbose output
 # Note: Forcefully disable NX Cloud to prevent hanging
 echo "⚠️  Disabling NX Cloud to prevent connection timeout..."
+echo "   Running: npx nx build @physio-ai/backend --prod --skip-nx-cloud"
+echo ""
+
 NX_CLOUD_NO_TIMEOUTS=true \
 NX_DAEMON=false \
 NX_CLOUD_DISTRIBUTED_EXECUTION=false \
 NX_NO_CLOUD=true \
 npx nx build @physio-ai/backend --prod --verbose --skip-nx-cloud 2>&1 || {
-  echo "❌ NX build failed!"
+  EXIT_CODE=$?
   echo ""
-  echo "📋 Checking what was built..."
-  ls -la dist/ 2>/dev/null || echo "No dist/ directory"
+  echo "❌ NX build failed with exit code: $EXIT_CODE"
+  echo ""
+  echo "📋 Diagnostics:"
+  echo "   NX version: $(npx nx --version 2>&1 || echo 'Could not determine')"
+  echo "   Working directory: $(pwd)"
+  echo "   Contents of current directory:"
+  ls -la | head -20
+  echo ""
+  echo "   Checking what was built..."
+  ls -la dist/ 2>/dev/null || echo "   No dist/ directory"
   exit 1
 }
 
