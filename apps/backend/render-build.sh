@@ -11,16 +11,11 @@ echo "Node version: $(node --version)"
 echo "NPM version: $(npm --version)"
 echo ""
 
-# Disable NX Cloud for Render builds (prevents hanging on cache access)
-# The workspace has a claimed NX Cloud ID which causes connection attempts
-export NX_CLOUD_NO_TIMEOUTS=true
-export NX_SKIP_NX_CACHE=false
-export NX_DAEMON=false
-export NX_CLOUD_DISTRIBUTED_EXECUTION=false
-export NX_NO_CLOUD=true
-export NX_CLOUD_DISABLED=true
-# Prevent NX post-install from hanging
+# Enable NX Cloud for Render builds with CI access token
+# The NX_CLOUD_ACCESS_TOKEN environment variable should be set in Render
+# This enables distributed caching and faster builds
 export CI=true
+export NX_DAEMON=false  # Disable daemon in CI environments
 
 echo "📦 Installing dependencies (including devDependencies for build tools)..."
 echo "   Using npm cache: $(npm config get cache)"
@@ -69,9 +64,6 @@ echo "✅ Dependencies installed successfully!"
 echo "📦 Total packages: $(find node_modules -maxdepth 1 -type d 2>/dev/null | wc -l)"
 
 echo ""
-echo "🔨 Building backend with NX (dependencies will be built automatically)..."
-echo "   This will build: @physio-ai/auth, @physio-ai/types, @physio-ai/utils, @physio-ai/ml, @physio-ai/backend"
-echo ""
 
 # Debug: Check NX installation and workspace
 echo "🔍 Debugging NX setup..."
@@ -91,21 +83,17 @@ if [ ! -f "node_modules/.bin/nx" ]; then
 fi
 
 # Run NX build with verbose output
-# Note: Forcefully disable NX Cloud to prevent hanging
-echo "⚠️  Disabling NX Cloud to prevent connection timeout..."
-echo "   Running: npx nx build @physio-ai/backend --prod --skip-nx-cloud"
+# NX Cloud will be used if NX_CLOUD_ACCESS_TOKEN is set
+echo "🔨 Building backend with NX..."
+if [ -n "$NX_CLOUD_ACCESS_TOKEN" ]; then
+  echo "   ✅ NX Cloud enabled (distributed caching available)"
+else
+  echo "   ⚠️  NX Cloud disabled (no access token found)"
+fi
+echo "   Running: npx nx build @physio-ai/backend --prod"
 echo ""
 
-# Absolutely disable any NX interactivity or cloud features
-NX_CLOUD_NO_TIMEOUTS=true \
-NX_DAEMON=false \
-NX_CLOUD_DISTRIBUTED_EXECUTION=false \
-NX_NO_CLOUD=true \
-NX_CLOUD_DISABLED=true \
-CI=true \
-NX_NON_INTERACTIVE=true \
-NX_SKIP_NX_CACHE=false \
-npx nx build @physio-ai/backend --prod --verbose --skip-nx-cloud 2>&1 || {
+npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
   EXIT_CODE=$?
   echo ""
   echo "❌ NX build failed with exit code: $EXIT_CODE"
