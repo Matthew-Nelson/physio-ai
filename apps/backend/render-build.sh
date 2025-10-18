@@ -29,10 +29,11 @@ echo ""
 
 # npm ci has issues with workspace dependencies in monorepos
 # Use npm install instead for proper workspace hoisting
+# Skip post-install scripts to prevent NX Cloud connection hang
 echo "🔍 Installing all dependencies (including workspace packages)..."
-echo "   Note: Using npm install instead of npm ci for proper workspace support"
+echo "   Note: Using npm install with --ignore-scripts to prevent post-install hangs"
 echo "   Timeout: 600 seconds (10 minutes)"
-timeout 600 npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
+timeout 600 npm install --legacy-peer-deps --include=dev --ignore-scripts --loglevel=info 2>&1 || {
   EXIT_CODE=$?
   echo ""
   echo "❌ npm install failed with exit code: $EXIT_CODE"
