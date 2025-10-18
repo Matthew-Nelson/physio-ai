@@ -2,7 +2,7 @@
   "version": 2,
   "buildCommand": "bash apps/clinician-web/vercel-build.sh",
   "outputDirectory": "dist/apps/clinician-web",
-  "installCommand": "npm install --legacy-peer-deps",
+  "installCommand": "npm install --legacy-peer-deps --ignore-scripts",
   "framework": null,
   "git": {
     "deploymentEnabled": true
