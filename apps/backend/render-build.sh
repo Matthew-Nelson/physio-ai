@@ -10,8 +10,18 @@ echo "Installing dependencies (including devDependencies for build tools)..."
 npm install --legacy-peer-deps --include=dev
 
 echo ""
-echo "Building backend with Nx (dependencies will be built automatically)..."
-npx nx build @physio-ai/backend --prod
+echo "Building dependencies explicitly first..."
+# Disable Nx Cloud for Render deployment to prevent hanging
+export NX_CLOUD_DISTRIBUTED_EXECUTION=false
+export NX_CLOUD_DISTRIBUTED_EXECUTION_AGENT_COUNT=0
+npx nx build @physio-ai/auth --prod --skip-nx-cache
+npx nx build @physio-ai/types --prod --skip-nx-cache
+npx nx build @physio-ai/utils --prod --skip-nx-cache
+npx nx build @physio-ai/ml --prod --skip-nx-cache
+
+echo ""
+echo "Building backend..."
+npx nx build @physio-ai/backend --prod --skip-nx-cache --verbose
 
 echo ""
 echo "Verifying build output..."
