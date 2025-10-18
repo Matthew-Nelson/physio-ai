@@ -204,13 +204,32 @@ npx tsc --build tsconfig.app.json 2>&1 || {
 
 echo "   ✅ TypeScript compilation complete"
 
+# Verify TypeScript output exists
+if [ ! -d "dist" ] || [ ! -f "dist/main.js" ]; then
+  echo "   ❌ TypeScript output not found in apps/backend/dist/"
+  echo "   Contents of apps/backend:"
+  ls -la
+  exit 1
+fi
+
+echo "   📦 TypeScript output:"
+ls -la dist/ | head -10
+
 # Go back to root directory
 cd ../..
 
-# Copy necessary files to dist
-echo "   Copying package files..."
+# Copy compiled JavaScript files from apps/backend/dist/ to dist/apps/backend/
+echo "   Copying compiled JS files..."
 mkdir -p dist/apps/backend
-cp apps/backend/package.json dist/apps/backend/ 2>/dev/null || echo "   No package.json to copy"
+cp -r apps/backend/dist/* dist/apps/backend/ 2>&1 || {
+  echo "   ❌ Failed to copy compiled files"
+  echo "   Source: apps/backend/dist/"
+  ls -la apps/backend/dist/ 2>/dev/null || echo "   Directory doesn't exist!"
+  exit 1
+}
+
+# Copy package files
+echo "   Copying package files..."
 cp package.json dist/apps/backend/package.json 2>/dev/null || true
 cp package-lock.json dist/apps/backend/ 2>/dev/null || true
 
