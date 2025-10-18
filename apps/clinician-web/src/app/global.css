@@ -2,8 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Import shadcn/ui styles - using relative path instead of alias */
-@import '../../../../libs/ui/src/styles.css';
+/* Import shadcn/ui styles - using package import */
+@import '@physio-ai/ui/styles.css';
 
 /* Custom base styles for the clinician web app */
 @layer base {

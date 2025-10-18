@@ -15,6 +15,11 @@ dotenv.config();
 
 const app = express();
 const httpServer = http.createServer(app);
+
+console.log('🔧 Initializing Apollo Server...');
+console.log('📝 Resolvers:', Object.keys(resolvers));
+console.log('📝 Mutations:', Object.keys(resolvers.Mutation || {}));
+
 const server = new ApolloServer({
   typeDefs,
   resolvers,
@@ -39,8 +44,19 @@ async function startServer() {
     '/graphql',
     cors<cors.CorsRequest>({
       origin: (origin, callback) => {
+        console.log('🌐 CORS request from origin:', origin);
+
         // Allow requests with no origin (like mobile apps or Postman)
-        if (!origin) return callback(null, true);
+        if (!origin) {
+          console.log('✅ CORS: Allowing request with no origin');
+          return callback(null, true);
+        }
+
+        // In development, allow all localhost origins
+        if (process.env.NODE_ENV !== 'production' && origin.includes('localhost')) {
+          console.log('✅ CORS: Allowing localhost origin in development');
+          return callback(null, true);
+        }
 
         // List of allowed origins
         const allowedOrigins = [
@@ -55,20 +71,24 @@ async function startServer() {
 
         // Check if origin is in allowed list
         if (allowedOrigins.includes(origin)) {
+          console.log('✅ CORS: Allowing origin from allowlist');
           return callback(null, true);
         }
 
         // Allow any expo:// URLs (for Expo development)
         if (origin.startsWith('exp://')) {
+          console.log('✅ CORS: Allowing Expo origin');
           return callback(null, true);
         }
 
         // Allow any http://192.168.*.* URLs (for local network testing)
         if (/^http:\/\/192\.168\.\d+\.\d+(:\d+)?$/.test(origin)) {
+          console.log('✅ CORS: Allowing local network origin');
           return callback(null, true);
         }
 
         // Reject other origins
+        console.error('❌ CORS: Rejecting origin:', origin);
         callback(new Error('Not allowed by CORS'));
       },
       credentials: true,

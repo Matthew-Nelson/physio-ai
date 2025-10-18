@@ -598,11 +598,19 @@ export const resolvers = {
         userAgent?: string;
       }
     ) => {
-      const result = await HIPAAAuthService.authenticate(email, password, ipAddress, userAgent);
-      if (!result) {
-        throw new Error('Invalid credentials');
+      console.log('🔐 Authenticate mutation called for:', email);
+      try {
+        const result = await HIPAAAuthService.authenticate(email, password, ipAddress, userAgent);
+        console.log('🔐 Authentication result:', result ? 'SUCCESS' : 'NULL');
+        if (!result) {
+          console.error('🔐 Authentication returned null for:', email);
+          throw new Error('Invalid credentials');
+        }
+        return result;
+      } catch (error) {
+        console.error('🔐 Authentication error:', error);
+        throw error;
       }
-      return result;
     },
 
     authenticateWithMFA: async (
@@ -758,8 +766,15 @@ export const resolvers = {
       users[userIndex] = { ...users[userIndex], ...input };
       return users[userIndex];
     },
-  },
 
-  // Feature Gating Resolvers
-  ...require('./resolvers/feature-gating-resolvers').featureGatingResolvers,
+    // Feature Gating Mutations - merge with existing mutations
+    ...require('./resolvers/feature-gating-resolvers').featureGatingResolvers.Mutation,
+  },
+};
+
+// Merge feature gating queries with existing queries
+const featureGatingResolvers = require('./resolvers/feature-gating-resolvers').featureGatingResolvers;
+resolvers.Query = {
+  ...resolvers.Query,
+  ...featureGatingResolvers.Query,
 };
