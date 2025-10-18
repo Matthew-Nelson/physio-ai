@@ -16,6 +16,9 @@ export NX_CLOUD_NO_TIMEOUTS=true
 export NX_SKIP_NX_CACHE=false
 export NX_DAEMON=false
 export NX_CLOUD_DISTRIBUTED_EXECUTION=false
+export NX_NO_CLOUD=true
+# Prevent NX post-install from hanging
+export CI=true
 
 echo "📦 Installing dependencies (including devDependencies for build tools)..."
 echo "   Using npm cache: $(npm config get cache)"
@@ -28,7 +31,8 @@ echo ""
 # Use npm install instead for proper workspace hoisting
 echo "🔍 Installing all dependencies (including workspace packages)..."
 echo "   Note: Using npm install instead of npm ci for proper workspace support"
-npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
+echo "   Timeout: 600 seconds (10 minutes)"
+timeout 600 npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
   EXIT_CODE=$?
   echo ""
   echo "❌ npm install failed with exit code: $EXIT_CODE"
