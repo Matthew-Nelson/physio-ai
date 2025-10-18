@@ -11,12 +11,14 @@ echo "Node version: $(node --version)"
 echo "NPM version: $(npm --version)"
 echo ""
 
-# Enable NX Cloud for Render builds with CI access token
-# The NX_CLOUD_ACCESS_TOKEN environment variable should be set in Render
-# This enables distributed caching and faster builds
+# Disable NX Cloud for Render builds (build without cloud caching)
 export CI=true
-export NX_DAEMON=false  # Disable daemon in CI environments
-export NX_CLOUD_NO_TIMEOUTS=true  # Prevent hanging on cloud connection timeouts
+export NX_DAEMON=false
+export NX_NO_CLOUD=true
+export NX_CLOUD_DISABLED=true
+# Enable verbose logging to diagnose any NX issues
+export NX_VERBOSE_LOGGING=true
+export NX_TASKS_RUNNER_DYNAMIC_OUTPUT=false
 
 echo "📦 Installing dependencies (including devDependencies for build tools)..."
 echo "   Using npm cache: $(npm config get cache)"
@@ -86,12 +88,22 @@ fi
 # Run NX build with verbose output
 # NX Cloud will be used if NX_CLOUD_ACCESS_TOKEN is set
 echo "🔨 Building backend with NX..."
-if [ -n "$NX_CLOUD_ACCESS_TOKEN" ]; then
-  echo "   ☁️ NX Cloud enabled (distributed caching available)"
+echo ""
+echo "🔍 NX Configuration:"
+echo "   NX_CLOUD_ACCESS_TOKEN: $([ -n "$NX_CLOUD_ACCESS_TOKEN" ] && echo 'SET (***hidden***)' || echo 'NOT SET')"
+echo "   NX_NO_CLOUD: ${NX_NO_CLOUD:-not set}"
+echo "   NX_CLOUD_DISABLED: ${NX_CLOUD_DISABLED:-not set}"
+echo "   NX_DAEMON: ${NX_DAEMON:-not set}"
+echo "   NX_VERBOSE_LOGGING: ${NX_VERBOSE_LOGGING:-not set}"
+echo "   CI: ${CI:-not set}"
+echo ""
+if [ -n "$NX_CLOUD_ACCESS_TOKEN" ] && [ "$NX_NO_CLOUD" != "true" ]; then
+  echo "   ☁️ NX Cloud: ENABLED (will attempt to connect)"
 else
-  echo "   ⚠️ NX Cloud disabled (no access token found)"
+  echo "   🚫 NX Cloud: DISABLED (building without cloud cache)"
 fi
-echo "   Running: npx nx build @physio-ai/backend --prod"
+echo ""
+echo "   Running: npx nx build @physio-ai/backend --prod --verbose"
 echo "   Timeout: 600 seconds (10 minutes)"
 echo ""
 
