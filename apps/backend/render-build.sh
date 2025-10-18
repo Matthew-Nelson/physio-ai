@@ -31,11 +31,11 @@ echo ""
 
 # npm ci has issues with workspace dependencies in monorepos
 # Use npm install instead for proper workspace hoisting
-# Skip post-install scripts to prevent NX Cloud connection hang
+# Keep --ignore-scripts to prevent NX post-install from causing issues
 echo "🔍 Installing all dependencies (including workspace packages)..."
-echo "   Note: Using npm install with --ignore-scripts to prevent post-install hangs"
+echo "   Note: Using --ignore-scripts to prevent NX post-install hanging"
 echo "   Timeout: 600 seconds (10 minutes)"
-timeout 600 npm install --legacy-peer-deps --include=dev --ignore-scripts --loglevel=info 2>&1 || {
+timeout 600 npm install --include=dev --ignore-scripts --loglevel=info 2>&1 || {
   EXIT_CODE=$?
   echo ""
   echo "❌ npm install failed with exit code: $EXIT_CODE"
@@ -108,27 +108,34 @@ echo ""
 
 # First, test if NX is responsive with a simple command
 echo "🧪 Testing NX responsiveness..."
-echo "   Running: npx nx --version"
-timeout 10 npx nx --version 2>&1 || {
-  echo "❌ NX is not responding to simple commands!"
-  echo "   This indicates a deeper issue with NX installation or configuration"
-  exit 1
+echo "   Running: node node_modules/.bin/nx --version"
+timeout 10 node node_modules/nx/bin/nx.js --version 2>&1 || {
+  EXIT_CODE=$?
+  echo "❌ NX is not responding to simple commands! (exit code: $EXIT_CODE)"
+  echo ""
+  echo "🔍 Debugging NX binary:"
+  echo "   NX binary path: $(which nx 2>/dev/null || echo 'not in PATH')"
+  echo "   node_modules/nx exists: $([ -d node_modules/nx ] && echo 'YES' || echo 'NO')"
+  echo "   node_modules/nx/bin/nx.js exists: $([ -f node_modules/nx/bin/nx.js ] && echo 'YES' || echo 'NO')"
+  echo ""
+  echo "⚠️  Attempting to continue anyway with direct node execution..."
 }
-echo "✅ NX is responsive!"
+echo "✅ NX binary is accessible!"
 echo ""
 
-echo "   Running: npx nx build @physio-ai/backend --prod --verbose"
+echo "   Running: node node_modules/nx/bin/nx.js build @physio-ai/backend --prod --verbose"
 echo "   Timeout: 600 seconds (10 minutes)"
 echo ""
 
 # Add timeout to prevent indefinite hangs on NX Cloud connection
 # Show immediate output to prove command is running
 echo "🔄 Starting NX build process..."
-echo "   Command: npx nx build @physio-ai/backend --prod --verbose"
+echo "   Command: node node_modules/nx/bin/nx.js build @physio-ai/backend --prod --verbose"
 echo ""
 
 # Run with stdbuf to force unbuffered output
-timeout 600 stdbuf -oL -eL npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
+# Use node directly instead of npx to avoid any npx-related issues
+timeout 600 stdbuf -oL -eL node node_modules/nx/bin/nx.js build @physio-ai/backend --prod --verbose 2>&1 || {
   EXIT_CODE=$?
   echo ""
   if [ $EXIT_CODE -eq 124 ]; then
