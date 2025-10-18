@@ -24,29 +24,24 @@ echo "   Current directory: $(pwd)"
 echo "   package-lock.json exists: $([ -f package-lock.json ] && echo 'YES' || echo 'NO')"
 echo ""
 
-# Use npm ci (clean install) which is faster and more reliable for CI/CD
-# IMPORTANT: This must install workspace dependencies (apps/* and libs/*)
-echo "🔍 Using npm ci for clean, reproducible install (including workspaces)..."
-npm ci --legacy-peer-deps --loglevel=info 2>&1 || {
+# npm ci has issues with workspace dependencies in monorepos
+# Use npm install instead for proper workspace hoisting
+echo "🔍 Installing all dependencies (including workspace packages)..."
+echo "   Note: Using npm install instead of npm ci for proper workspace support"
+npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
   EXIT_CODE=$?
   echo ""
-  echo "❌ npm ci failed with exit code: $EXIT_CODE"
+  echo "❌ npm install failed with exit code: $EXIT_CODE"
   echo ""
-  echo "🔄 Falling back to npm install with workspace support..."
-  npm install --legacy-peer-deps --include=dev --loglevel=info 2>&1 || {
-    echo ""
-    echo "❌ npm install also failed!"
-    echo ""
-    echo "📋 Diagnostics:"
-    echo "   Node version: $(node --version)"
-    echo "   NPM version: $(npm --version)"
-    echo "   Disk space:"
-    df -h . 2>/dev/null || echo "   Could not check disk space"
-    echo ""
-    echo "   Last 20 lines of npm debug log:"
-    cat ~/.npm/_logs/*.log 2>/dev/null | tail -20 || echo "   No npm debug log found"
-    exit 1
-  }
+  echo "📋 Diagnostics:"
+  echo "   Node version: $(node --version)"
+  echo "   NPM version: $(npm --version)"
+  echo "   Disk space:"
+  df -h . 2>/dev/null || echo "   Could not check disk space"
+  echo ""
+  echo "   Last 20 lines of npm debug log:"
+  cat ~/.npm/_logs/*.log 2>/dev/null | tail -20 || echo "   No npm debug log found"
+  exit 1
 }
 
 # Verify workspace packages are linked
