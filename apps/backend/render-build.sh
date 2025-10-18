@@ -12,11 +12,13 @@ echo "NPM version: $(npm --version)"
 echo ""
 
 # Disable NX Cloud for Render builds (prevents hanging on cache access)
+# The workspace has a claimed NX Cloud ID which causes connection attempts
 export NX_CLOUD_NO_TIMEOUTS=true
 export NX_SKIP_NX_CACHE=false
 export NX_DAEMON=false
 export NX_CLOUD_DISTRIBUTED_EXECUTION=false
 export NX_NO_CLOUD=true
+export NX_CLOUD_DISABLED=true
 # Prevent NX post-install from hanging
 export CI=true
 
@@ -94,10 +96,15 @@ echo "⚠️  Disabling NX Cloud to prevent connection timeout..."
 echo "   Running: npx nx build @physio-ai/backend --prod --skip-nx-cloud"
 echo ""
 
+# Absolutely disable any NX interactivity or cloud features
 NX_CLOUD_NO_TIMEOUTS=true \
 NX_DAEMON=false \
 NX_CLOUD_DISTRIBUTED_EXECUTION=false \
 NX_NO_CLOUD=true \
+NX_CLOUD_DISABLED=true \
+CI=true \
+NX_NON_INTERACTIVE=true \
+NX_SKIP_NX_CACHE=false \
 npx nx build @physio-ai/backend --prod --verbose --skip-nx-cloud 2>&1 || {
   EXIT_CODE=$?
   echo ""
