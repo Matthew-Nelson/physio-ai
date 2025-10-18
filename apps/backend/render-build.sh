@@ -14,8 +14,9 @@ echo ""
 # Enable NX Cloud for Render builds with CI access token
 # The NX_CLOUD_ACCESS_TOKEN environment variable should be set in Render
 # This enables distributed caching and faster builds
-export CI=true
-export NX_DAEMON=false  # Disable daemon in CI environments
+# export CI=true
+# export NX_DAEMON=false  # Disable daemon in CI environments
+# export NX_CLOUD_NO_TIMEOUTS=true  # Prevent hanging on cloud connection timeouts
 
 echo "📦 Installing dependencies (including devDependencies for build tools)..."
 echo "   Using npm cache: $(npm config get cache)"
@@ -86,17 +87,25 @@ fi
 # NX Cloud will be used if NX_CLOUD_ACCESS_TOKEN is set
 echo "🔨 Building backend with NX..."
 if [ -n "$NX_CLOUD_ACCESS_TOKEN" ]; then
-  echo "   ✅ NX Cloud enabled (distributed caching available)"
+  echo "   ☁️ NX Cloud enabled (distributed caching available)"
 else
-  echo "   ⚠️  NX Cloud disabled (no access token found)"
+  echo "   ⚠️ NX Cloud disabled (no access token found)"
 fi
 echo "   Running: npx nx build @physio-ai/backend --prod"
+echo "   Timeout: 600 seconds (10 minutes)"
 echo ""
 
-npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
+# Add timeout to prevent indefinite hangs on NX Cloud connection
+timeout 600 npx nx build @physio-ai/backend --prod --verbose 2>&1 || {
   EXIT_CODE=$?
   echo ""
-  echo "❌ NX build failed with exit code: $EXIT_CODE"
+  if [ $EXIT_CODE -eq 124 ]; then
+    echo "⏱️  NX build TIMED OUT after 600 seconds"
+    echo "   This likely means NX Cloud connection is hanging"
+    echo "   Consider disabling NX Cloud or troubleshooting network connectivity"
+  else
+    echo "❌ NX build failed with exit code: $EXIT_CODE"
+  fi
   echo ""
   echo "📋 Diagnostics:"
   echo "   NX version: $(npx nx --version 2>&1 || echo 'Could not determine')"
