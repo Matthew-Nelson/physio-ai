@@ -14,9 +14,9 @@ echo ""
 # Enable NX Cloud for Render builds with CI access token
 # The NX_CLOUD_ACCESS_TOKEN environment variable should be set in Render
 # This enables distributed caching and faster builds
-# export CI=true
-# export NX_DAEMON=false  # Disable daemon in CI environments
-# export NX_CLOUD_NO_TIMEOUTS=true  # Prevent hanging on cloud connection timeouts
+export CI=true
+export NX_DAEMON=false  # Disable daemon in CI environments
+export NX_CLOUD_NO_TIMEOUTS=true  # Prevent hanging on cloud connection timeouts
 
 echo "📦 Installing dependencies (including devDependencies for build tools)..."
 echo "   Using npm cache: $(npm config get cache)"
