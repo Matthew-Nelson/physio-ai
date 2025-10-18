@@ -4,6 +4,9 @@
   "include": [],
   "references": [
     {
+      "path": "../../libs/sample-lib"
+    },
+    {
       "path": "../../libs/auth"
     },
     {
