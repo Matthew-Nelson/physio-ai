@@ -6,15 +6,61 @@ echo "🚀 Building Physio AI Backend"
 echo "============================================"
 echo ""
 
+echo "🔍 ENVIRONMENT DIAGNOSTICS"
+echo "----------------------------------------"
+echo "Current directory: $(pwd)"
+echo "Node version: $(node --version)"
+echo "NPM version: $(npm --version)"
+echo "TypeScript version: $(npx tsc --version)"
+echo ""
+
 # Install dependencies
 echo "📦 Installing dependencies..."
 npm install
 echo "   ✅ Dependencies installed"
 echo ""
 
+echo "🔍 DEPENDENCY DIAGNOSTICS"
+echo "----------------------------------------"
+echo "Checking node_modules structure..."
+echo "Root node_modules exists: $([ -d node_modules ] && echo 'YES' || echo 'NO')"
+echo "Root node_modules/@types exists: $([ -d node_modules/@types ] && echo 'YES' || echo 'NO')"
+echo ""
+echo "@types packages installed:"
+ls node_modules/@types/ | grep -E "(jsonwebtoken|bcryptjs)" || echo "   ⚠️  NOT FOUND"
+echo ""
+echo "Workspace structure:"
+npm list --workspaces --depth=0 2>&1 | head -20
+echo ""
+
+echo "🔍 TYPESCRIPT CONFIG DIAGNOSTICS"
+echo "----------------------------------------"
+echo "libs/auth/tsconfig.lib.json baseUrl:"
+grep -A 1 "baseUrl" libs/auth/tsconfig.lib.json || echo "   Not found"
+echo ""
+echo "TypeScript will resolve types from:"
+echo "   Root: $(pwd)/node_modules/@types"
+echo "   Expected: @types/jsonwebtoken, @types/bcryptjs"
+echo ""
+
 # Build shared libraries
-echo "📚 Building shared libraries..."
-npm run build:libs
+echo "📚 Building shared libraries (with verbose output)..."
+npm run build:libs 2>&1 || {
+  echo ""
+  echo "❌ Library build failed!"
+  echo ""
+  echo "🔍 FAILURE DIAGNOSTICS"
+  echo "----------------------------------------"
+  echo "Checking if @types packages are accessible..."
+  find node_modules -name "jsonwebtoken" -type d 2>/dev/null | head -5
+  find node_modules -name "@types" -type d 2>/dev/null | head -5
+  echo ""
+  echo "libs/auth structure:"
+  ls -la libs/auth/ | head -20
+  echo ""
+  echo "libs/auth/node_modules exists: $([ -d libs/auth/node_modules ] && echo 'YES (BAD!)' || echo 'NO (good)')"
+  exit 1
+}
 echo "   ✅ Libraries built"
 echo ""
 
