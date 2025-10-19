@@ -1,5 +1,5 @@
 #!/bin/bash
-# Setup script for Git hooks in Nx monorepo
+# Setup script for Git hooks
 
 echo "🔧 Setting up Git hooks for HIPAA compliance..."
 
@@ -9,9 +9,9 @@ if [ ! -d ".git" ]; then
     exit 1
 fi
 
-# Check if we're in an Nx workspace
-if [ ! -f "nx.json" ]; then
-    echo "❌ Not in an Nx workspace. Please run this from the Nx project root."
+# Check if we're in the physio-ai project
+if [ ! -f "package.json" ]; then
+    echo "❌ Not in the project root. Please run this from the physio-ai root directory."
     exit 1
 fi
 
@@ -38,7 +38,7 @@ if [ -x ".git/hooks/pre-push" ]; then
     echo ""
     echo "💡 Note: HIPAA tests are disabled (require database)."
     echo "   Run manually before production deploy:"
-    echo "   npx nx test backend --configuration=hipaa"
+    echo "   npm run test --workspace=@physio-ai/backend"
     echo ""
     echo "🚀 Your repository is now protected with pre-push checks!"
 else

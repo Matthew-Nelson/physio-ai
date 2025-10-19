@@ -3,6 +3,12 @@
 
 echo "🔍 Running pre-push checks..."
 
+# Check if we're in the physio-ai directory
+if [ ! -f "package.json" ]; then
+    echo "❌ Not in project root. Skipping pre-push checks."
+    exit 0
+fi
+
 # DISABLED: HIPAA compliance tests (require database connection)
 # echo "🧪 Running HIPAA compliance tests..."
 # npm run test --workspace=@physio-ai/backend
