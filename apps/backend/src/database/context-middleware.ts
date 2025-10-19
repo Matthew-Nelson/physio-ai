@@ -104,13 +104,10 @@ export async function getUserContext(userId: string): Promise<UserContext | null
     SELECT
       u.id,
       u.organization_id,
-      u.department_id,
-      u.primary_role,
-      o.name as organization_name,
-      d.name as department_name
+      u.role,
+      o.name as organization_name
     FROM users u
     LEFT JOIN organizations o ON u.organization_id = o.id
-    LEFT JOIN departments d ON u.department_id = d.id
     WHERE u.id = $1 AND u.is_active = true
   `, [userId]);
 
@@ -122,8 +119,7 @@ export async function getUserContext(userId: string): Promise<UserContext | null
   return {
     userId: row.id,
     organizationId: row.organization_id,
-    departmentId: row.department_id,
-    role: row.primary_role
+    role: row.role
   };
 }
 

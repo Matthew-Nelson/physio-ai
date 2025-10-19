@@ -9,29 +9,17 @@ import { ROMMeasurement } from './rom-types.js';
 // USER & AUTHENTICATION TYPES
 // ============================================================================
 
+// MVP: Simplified to 3 core roles
 export enum UserRole {
-  SYSTEM_ADMIN = 'SYSTEM_ADMIN',
-  COMPLIANCE_OFFICER = 'COMPLIANCE_OFFICER',
-  AUDITOR = 'AUDITOR',
-  ORGANIZATION_ADMIN = 'ORGANIZATION_ADMIN',
-  CLINIC_DIRECTOR = 'CLINIC_DIRECTOR',
-  QUALITY_MANAGER = 'QUALITY_MANAGER',
-  PHYSICAL_THERAPIST = 'PHYSICAL_THERAPIST',
-  PHYSICAL_THERAPIST_ASSISTANT = 'PHYSICAL_THERAPIST_ASSISTANT',
-  OCCUPATIONAL_THERAPIST = 'OCCUPATIONAL_THERAPIST',
-  PHYSICIAN = 'PHYSICIAN',
-  STUDENT_CLINICIAN = 'STUDENT_CLINICIAN',
-  HIPAA_OFFICER = 'HIPAA_OFFICER',
-  EXTERNAL_AUDITOR = 'EXTERNAL_AUDITOR',
-  LEGAL_COUNSEL = 'LEGAL_COUNSEL',
+  CLINICIAN = 'CLINICIAN',
+  CLINIC_ADMIN = 'CLINIC_ADMIN',
   PATIENT = 'PATIENT',
-  PATIENT_GUARDIAN = 'PATIENT_GUARDIAN',
 }
 
 export interface User {
   id: string;
   email: string;
-  primaryRole: UserRole;
+  role: UserRole;
   name: string;
   organizationId?: string;
   mfaEnabled: boolean;
@@ -48,7 +36,7 @@ export interface AuthPayload {
 export interface CreateUserInput {
   email: string;
   name: string;
-  primaryRole: UserRole;
+  role: UserRole;
   organizationId?: string;
   password?: string;
 }

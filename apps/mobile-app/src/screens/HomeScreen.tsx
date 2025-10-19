@@ -27,7 +27,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { data: sessionsData, loading: sessionsLoading } = useQuery(GET_SESSIONS, {
     variables: { userId: user?.id },
   });
-  console.log("sessionsData ::", sessionsData);
 
   const exercises = exercisesData?.exercises || [];
   const sessions = sessionsData?.sessions || [];
@@ -40,7 +39,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <View>
           <Text style={styles.greeting}>Hello, {user?.name}!</Text>
           <Text style={styles.subGreeting}>
-            {user?.primaryRole === 'PATIENT' ? 'Ready to exercise?' : 'Patient Dashboard'}
+            {user?.role === 'PATIENT' ? 'Ready to exercise?' : 'Patient Dashboard'}
           </Text>
         </View>
         <TouchableOpacity style={styles.profileButton} onPress={onNavigateToProfile}>

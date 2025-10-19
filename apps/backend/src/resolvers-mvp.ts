@@ -1,0 +1,970 @@
+// MVP Resolvers - Simplified for 3-role, 10-table architecture
+// Matches schema-mvp.ts
+
+import { HIPAAAuthService, AuthContext } from './auth';
+import { query } from './database/db';
+
+// ============================================
+// Mapping Functions (snake_case DB → camelCase GraphQL)
+// ============================================
+
+function mapUser(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    organizationId: row.organization_id,
+    licenseNumber: row.license_number,
+    licenseState: row.license_state,
+    licenseExpiry: row.license_expiry?.toISOString?.() || row.license_expiry,
+    mfaEnabled: row.mfa_enabled,
+    lastLogin: row.last_login?.toISOString?.() || row.last_login,
+    isActive: row.is_active,
+    hipaaTrainingCompleted: row.hipaa_training_completed,
+    hipaaTrainingDate: row.hipaa_training_date?.toISOString?.() || row.hipaa_training_date,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+  };
+}
+
+function mapPatient(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    userId: row.user_id,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    dateOfBirth: row.date_of_birth?.toISOString?.() || row.date_of_birth,
+    gender: row.gender,
+    email: row.email,
+    phone: row.phone,
+    medicalRecordNumber: row.medical_record_number,
+    assignedClinicianId: row.assigned_clinician_id,
+    medicalHistory: row.medical_history,
+    isActive: row.is_active,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    createdBy: row.created_by,
+    updatedBy: row.updated_by,
+  };
+}
+
+function mapROMSession(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    patientId: row.patient_id,
+    clinicianId: row.clinician_id,
+    sessionDate: row.session_date?.toISOString?.() || row.session_date,
+    jointType: row.joint_type,
+    flexionDegrees: row.flexion_degrees,
+    extensionDegrees: row.extension_degrees,
+    abductionDegrees: row.abduction_degrees,
+    adductionDegrees: row.adduction_degrees,
+    internalRotationDegrees: row.internal_rotation_degrees,
+    externalRotationDegrees: row.external_rotation_degrees,
+    keypoints: row.keypoints,
+    mlAnalysis: row.ml_analysis,
+    subjective: row.subjective,
+    objective: row.objective,
+    assessment: row.assessment,
+    plan: row.plan,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    createdBy: row.created_by,
+  };
+}
+
+function mapExercise(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    videoUrl: row.video_url,
+    thumbnailUrl: row.thumbnail_url,
+    demoImageUrls: row.demo_image_urls,
+    instructions: row.instructions,
+    bodyPart: row.body_part,
+    exerciseType: row.exercise_type,
+    difficultyLevel: row.difficulty_level,
+    equipmentNeeded: row.equipment_needed,
+    defaultSets: row.default_sets,
+    defaultReps: row.default_reps,
+    defaultDurationSeconds: row.default_duration_seconds,
+    defaultFrequency: row.default_frequency,
+    tags: row.tags,
+    organizationId: row.organization_id,
+    isPublic: row.is_public,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+  };
+}
+
+function mapExercisePrescription(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    patientId: row.patient_id,
+    exerciseId: row.exercise_id,
+    clinicianId: row.clinician_id,
+    sets: row.sets,
+    reps: row.reps,
+    durationSeconds: row.duration_seconds,
+    frequency: row.frequency,
+    startDate: row.start_date?.toISOString?.() || row.start_date,
+    endDate: row.end_date?.toISOString?.() || row.end_date,
+    specialInstructions: row.special_instructions,
+    precautions: row.precautions,
+    isActive: row.is_active,
+    discontinuedReason: row.discontinued_reason,
+    discontinuedAt: row.discontinued_at?.toISOString?.() || row.discontinued_at,
+    discontinuedBy: row.discontinued_by,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    organizationId: row.organization_id,
+  };
+}
+
+function mapExerciseLog(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    prescriptionId: row.prescription_id,
+    patientId: row.patient_id,
+    completedAt: row.completed_at?.toISOString?.() || row.completed_at,
+    scheduledDate: row.scheduled_date?.toISOString?.() || row.scheduled_date,
+    setsCompleted: row.sets_completed,
+    repsCompleted: row.reps_completed,
+    durationSeconds: row.duration_seconds,
+    painLevel: row.pain_level,
+    difficultyLevel: row.difficulty_level,
+    notes: row.notes,
+    videoUrl: row.video_url,
+    videoAnalysis: row.video_analysis,
+    loggedBy: row.logged_by,
+    organizationId: row.organization_id,
+  };
+}
+
+function mapAppointment(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    patientId: row.patient_id,
+    clinicianId: row.clinician_id,
+    organizationId: row.organization_id,
+    scheduledStart: row.scheduled_start?.toISOString?.() || row.scheduled_start,
+    scheduledEnd: row.scheduled_end?.toISOString?.() || row.scheduled_end,
+    actualStart: row.actual_start?.toISOString?.() || row.actual_start,
+    actualEnd: row.actual_end?.toISOString?.() || row.actual_end,
+    appointmentType: row.appointment_type,
+    status: row.status,
+    notes: row.notes,
+    cancellationReason: row.cancellation_reason,
+    romSessionId: row.rom_session_id,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+  };
+}
+
+function mapAuditLog(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    timestamp: row.timestamp?.toISOString?.() || row.timestamp,
+    userId: row.user_id,
+    userRole: row.user_role,
+    userEmail: row.user_email,
+    action: row.action,
+    resourceType: row.resource_type,
+    resourceId: row.resource_id,
+    organizationId: row.organization_id,
+    containsPhi: row.contains_phi,
+    status: row.status,
+    errorMessage: row.error_message,
+    ipAddress: row.ip_address,
+    userAgent: row.user_agent,
+    requestId: row.request_id,
+    hash: row.hash,
+    previousHash: row.previous_hash,
+    riskLevel: row.risk_level,
+  };
+}
+
+function mapAuthResult(result: any) {
+  // Auth service returns DbUser (snake_case) - map to GraphQL User (camelCase)
+  return {
+    token: result.token,
+    refreshToken: result.refreshToken,
+    expiresIn: result.expiresIn,
+    user: mapUser(result.user),  // DbUser → GraphQL User
+  };
+}
+
+export const resolvers = {
+  // ============================================
+  // Field Resolvers (for nested relationships)
+  // ============================================
+  User: {
+    organization: async (parent: any) => {
+      if (!parent.organizationId) return null;
+      const result = await query('SELECT * FROM organizations WHERE id = $1', [parent.organizationId]);
+      if (!result.rows[0]) return null;
+      const org = result.rows[0];
+      return {
+        id: org.id,
+        name: org.name,
+        type: org.type,
+        email: org.email,
+        phone: org.phone,
+        hipaaAgreed: org.hipaa_agreed,
+        hipaaAgreedDate: org.hipaa_agreed_date?.toISOString?.(),
+        hipaaAgreedBy: org.hipaa_agreed_by,
+        createdAt: org.created_at.toISOString(),
+        updatedAt: org.updated_at.toISOString(),
+      };
+    },
+  },
+
+  Patient: {
+    organization: async (parent: any) => {
+      if (!parent.organizationId) return null;
+      const result = await query('SELECT * FROM organizations WHERE id = $1', [parent.organizationId]);
+      if (!result.rows[0]) return null;
+      const org = result.rows[0];
+      return {
+        id: org.id,
+        name: org.name,
+        type: org.type,
+        email: org.email,
+        phone: org.phone,
+        hipaaAgreed: org.hipaa_agreed,
+        hipaaAgreedDate: org.hipaa_agreed_date?.toISOString?.(),
+        hipaaAgreedBy: org.hipaa_agreed_by,
+        createdAt: org.created_at.toISOString(),
+        updatedAt: org.updated_at.toISOString(),
+      };
+    },
+    user: async (parent: any) => {
+      if (!parent.userId) return null;
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.userId]);
+      return mapUser(result.rows[0]);
+    },
+    assignedClinician: async (parent: any) => {
+      if (!parent.assignedClinicianId) return null;
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
+      return mapUser(result.rows[0]);
+    },
+  },
+
+  ROMSession: {
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
+    },
+    clinician: async (parent: any) => {
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
+      return mapUser(result.rows[0]);
+    },
+  },
+
+  ExercisePrescription: {
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
+    },
+    exercise: async (parent: any) => {
+      const result = await query('SELECT * FROM exercises WHERE id = $1', [parent.exerciseId]);
+      return mapExercise(result.rows[0]);
+    },
+    clinician: async (parent: any) => {
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
+      return mapUser(result.rows[0]);
+    },
+    logs: async (parent: any) => {
+      const result = await query(
+        'SELECT * FROM exercise_logs WHERE prescription_id = $1 ORDER BY completed_at DESC',
+        [parent.id]
+      );
+      return result.rows.map(mapExerciseLog);
+    },
+  },
+
+  ExerciseLog: {
+    prescription: async (parent: any) => {
+      const result = await query('SELECT * FROM exercise_prescriptions WHERE id = $1', [parent.prescriptionId]);
+      return mapExercisePrescription(result.rows[0]);
+    },
+  },
+
+  Appointment: {
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
+    },
+    clinician: async (parent: any) => {
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
+      return mapUser(result.rows[0]);
+    },
+    romSession: async (parent: any) => {
+      if (!parent.romSessionId) return null;
+      const result = await query('SELECT * FROM rom_sessions WHERE id = $1', [parent.romSessionId]);
+      return mapROMSession(result.rows[0]);
+    },
+  },
+
+  Query: {
+    // ========== Authentication ==========
+    me: async (_: any, __: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // Fetch fresh user data from database
+      const result = await query('SELECT * FROM users WHERE id = $1', [context.user.id]);
+
+      if (!result.rows[0]) {
+        throw new Error('User not found');
+      }
+
+      return mapUser(result.rows[0]);
+    },
+
+    // ========== Patients ==========
+    patient: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // Patients can only view their own record
+      if (context.user.role === 'PATIENT') {
+        const patientResult = await query(
+          'SELECT * FROM patients WHERE user_id = $1 AND id = $2',
+          [context.user.id, id]
+        );
+        if (!patientResult.rows[0]) {
+          throw new Error('Unauthorized');
+        }
+        return mapPatient(patientResult.rows[0]);
+      }
+
+      // Clinicians/admins can view patients in their org
+      const result = await query(
+        'SELECT * FROM patients WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapPatient(result.rows[0]);
+    },
+
+    patients: async (_: any, { organizationId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      if (context.user.role === 'PATIENT') {
+        throw new Error('Patients cannot list other patients');
+      }
+
+      const orgId = organizationId || context.user.organization_id;
+      const result = await query(
+        'SELECT * FROM patients WHERE organization_id = $1 AND is_active = true ORDER BY last_name, first_name',
+        [orgId]
+      );
+      return result.rows.map(mapPatient);
+    },
+
+    myPatientProfile: async (_: any, __: any, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'PATIENT') {
+        throw new Error('Only patients can access this');
+      }
+
+      const result = await query(
+        'SELECT * FROM patients WHERE user_id = $1',
+        [context.user.id]
+      );
+      return mapPatient(result.rows[0]);
+    },
+
+    // ========== ROM Sessions ==========
+    romSession: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        'SELECT * FROM rom_sessions WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapROMSession(result.rows[0]);
+    },
+
+    romSessions: async (_: any, { patientId, clinicianId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (patientId) {
+        whereClause += ' AND patient_id = $2';
+        params.push(patientId);
+      }
+
+      if (clinicianId) {
+        whereClause += ` AND clinician_id = $${params.length + 1}`;
+        params.push(clinicianId);
+      }
+
+      const result = await query(
+        `SELECT * FROM rom_sessions ${whereClause} ORDER BY session_date DESC`,
+        params
+      );
+      return result.rows.map(mapROMSession);
+    },
+
+    // ========== Exercises ==========
+    exercise: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      const result = await query('SELECT * FROM exercises WHERE id = $1', [id]);
+      return mapExercise(result.rows[0]);
+    },
+
+    exercises: async (_: any, { bodyPart, tags }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE (organization_id = $1 OR is_public = true)';
+      const params: any[] = [context.user.organization_id];
+
+      if (bodyPart) {
+        whereClause += ' AND body_part = $2';
+        params.push(bodyPart);
+      }
+
+      // TODO: Add tag filtering with GIN index
+
+      const result = await query(
+        `SELECT * FROM exercises ${whereClause} ORDER BY name`,
+        params
+      );
+      return result.rows.map(mapExercise);
+    },
+
+    publicExercises: async (_: any, { bodyPart }: any) => {
+      let whereClause = 'WHERE is_public = true';
+      const params: any[] = [];
+
+      if (bodyPart) {
+        whereClause += ' AND body_part = $1';
+        params.push(bodyPart);
+      }
+
+      const result = await query(
+        `SELECT * FROM exercises ${whereClause} ORDER BY name`,
+        params
+      );
+      return result.rows.map(mapExercise);
+    },
+
+    // ========== Exercise Prescriptions ==========
+    exercisePrescription: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        'SELECT * FROM exercise_prescriptions WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapExercisePrescription(result.rows[0]);
+    },
+
+    exercisePrescriptions: async (_: any, { patientId, isActive }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (patientId) {
+        whereClause += ' AND patient_id = $2';
+        params.push(patientId);
+      }
+
+      if (isActive !== undefined) {
+        whereClause += ` AND is_active = $${params.length + 1}`;
+        params.push(isActive);
+      }
+
+      const result = await query(
+        `SELECT * FROM exercise_prescriptions ${whereClause} ORDER BY created_at DESC`,
+        params
+      );
+      return result.rows.map(mapExercisePrescription);
+    },
+
+    myExercisePrescriptions: async (_: any, __: any, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'PATIENT') {
+        throw new Error('Only patients can access this');
+      }
+
+      // Get patient record
+      const patientResult = await query(
+        'SELECT id FROM patients WHERE user_id = $1',
+        [context.user.id]
+      );
+      const patientId = patientResult.rows[0]?.id;
+
+      if (!patientId) {
+        return [];
+      }
+
+      const result = await query(
+        `SELECT * FROM exercise_prescriptions
+         WHERE patient_id = $1 AND is_active = true
+         ORDER BY created_at DESC`,
+        [patientId]
+      );
+      return result.rows.map(mapExercisePrescription);
+    },
+
+    // ========== Exercise Logs ==========
+    exerciseLogs: async (_: any, { prescriptionId, patientId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (prescriptionId) {
+        whereClause += ' AND prescription_id = $2';
+        params.push(prescriptionId);
+      }
+
+      if (patientId) {
+        whereClause += ` AND patient_id = $${params.length + 1}`;
+        params.push(patientId);
+      }
+
+      const result = await query(
+        `SELECT * FROM exercise_logs ${whereClause} ORDER BY completed_at DESC`,
+        params
+      );
+      return result.rows.map(mapExerciseLog);
+    },
+
+    // ========== Appointments ==========
+    appointment: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        'SELECT * FROM appointments WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapAppointment(result.rows[0]);
+    },
+
+    appointments: async (_: any, { patientId, clinicianId, status }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (patientId) {
+        whereClause += ' AND patient_id = $2';
+        params.push(patientId);
+      }
+
+      if (clinicianId) {
+        whereClause += ` AND clinician_id = $${params.length + 1}`;
+        params.push(clinicianId);
+      }
+
+      if (status) {
+        whereClause += ` AND status = $${params.length + 1}`;
+        params.push(status);
+      }
+
+      const result = await query(
+        `SELECT * FROM appointments ${whereClause} ORDER BY scheduled_start`,
+        params
+      );
+      return result.rows.map(mapAppointment);
+    },
+
+    myAppointments: async (_: any, __: any, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'PATIENT') {
+        throw new Error('Only patients can access this');
+      }
+
+      // Get patient record
+      const patientResult = await query(
+        'SELECT id FROM patients WHERE user_id = $1',
+        [context.user.id]
+      );
+      const patientId = patientResult.rows[0]?.id;
+
+      if (!patientId) {
+        return [];
+      }
+
+      const result = await query(
+        `SELECT * FROM appointments
+         WHERE patient_id = $1
+         ORDER BY scheduled_start DESC`,
+        [patientId]
+      );
+      return result.rows.map(mapAppointment);
+    },
+
+    upcomingAppointments: async (_: any, { clinicianId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const clinician = clinicianId || context.user.id;
+
+      const result = await query(
+        `SELECT * FROM appointments
+         WHERE clinician_id = $1
+         AND scheduled_start > NOW()
+         AND status IN ('SCHEDULED', 'CONFIRMED')
+         ORDER BY scheduled_start`,
+        [clinician]
+      );
+      return result.rows.map(mapAppointment);
+    },
+
+    // ========== Audit Logs (HIPAA Compliance) ==========
+    auditLogs: async (_: any, args: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // Only admins can view audit logs
+      if (context.user.role !== 'CLINIC_ADMIN') {
+        throw new Error('Only administrators can view audit logs');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      // Add filters based on args
+      if (args.userId) {
+        whereClause += ` AND user_id = $${params.length + 1}`;
+        params.push(args.userId);
+      }
+
+      if (args.action) {
+        whereClause += ` AND action = $${params.length + 1}`;
+        params.push(args.action);
+      }
+
+      if (args.resourceType) {
+        whereClause += ` AND resource_type = $${params.length + 1}`;
+        params.push(args.resourceType);
+      }
+
+      if (args.containsPhi !== undefined) {
+        whereClause += ` AND contains_phi = $${params.length + 1}`;
+        params.push(args.containsPhi);
+      }
+
+      if (args.riskLevel) {
+        whereClause += ` AND risk_level = $${params.length + 1}`;
+        params.push(args.riskLevel);
+      }
+
+      if (args.startDate) {
+        whereClause += ` AND timestamp >= $${params.length + 1}`;
+        params.push(args.startDate);
+      }
+
+      if (args.endDate) {
+        whereClause += ` AND timestamp <= $${params.length + 1}`;
+        params.push(args.endDate);
+      }
+
+      const limit = args.limit || 100;
+
+      const result = await query(
+        `SELECT * FROM audit_logs ${whereClause}
+         ORDER BY timestamp DESC
+         LIMIT ${limit}`,
+        params
+      );
+      return result.rows.map(mapAuditLog);
+    },
+  },
+
+  Mutation: {
+    // ========== Authentication ==========
+    authenticate: async (_: any, { email, password }: any) => {
+      const result = await HIPAAAuthService.authenticate(email, password);
+      if (!result) {
+        throw new Error('Invalid credentials');
+      }
+      return mapAuthResult(result);
+    },
+
+    refreshToken: async (_: any, { refreshToken }: any) => {
+      const result = await HIPAAAuthService.refreshToken(refreshToken);
+      if (!result) {
+        throw new Error('Invalid refresh token');
+      }
+      return result;
+    },
+
+    logout: async (_: any, __: any, context: AuthContext) => {
+      // Get token from session if available
+      if (context.session?.token) {
+        await HIPAAAuthService.logout(context.session.token);
+      }
+      return true;
+    },
+
+    changePassword: async (_: any, { currentPassword, newPassword }: any, context: AuthContext) => {
+      if (!context.user?.id) {
+        throw new Error('Authentication required');
+      }
+      await HIPAAAuthService.changePassword(context.user.id, currentPassword, newPassword);
+      return true;
+    },
+
+    // ========== User Management ==========
+    createUser: async (_: any, { input }: any, context: AuthContext) => {
+      // if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
+      //   throw new Error('Only administrators can create users');
+      // }
+
+      // Use auth service to register user (handles password hashing)
+      const authResult = await HIPAAAuthService.register(
+        input.email,
+        input.password,
+        input.name,
+        input.role,
+        input.organizationId
+      );
+
+      // Update additional fields if provided
+      if (input.licenseNumber || input.licenseState || input.licenseExpiry) {
+        await query(
+          `UPDATE users
+           SET license_number = $1, license_state = $2, license_expiry = $3
+           WHERE id = $4`,
+          [
+            input.licenseNumber || null,
+            input.licenseState || null,
+            input.licenseExpiry || null,
+            authResult.user.id,
+          ]
+        );
+      }
+
+      // Always fetch and map the complete user object from database
+      const userResult = await query('SELECT * FROM users WHERE id = $1', [authResult.user.id]);
+      return mapUser(userResult.rows[0]);
+    },
+
+    updateUser: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
+        throw new Error('Only administrators can update users');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.email) {
+        updates.push(`email = $${paramCounter++}`);
+        values.push(input.email);
+      }
+      if (input.name) {
+        updates.push(`name = $${paramCounter++}`);
+        values.push(input.name);
+      }
+      if (input.licenseNumber !== undefined) {
+        updates.push(`license_number = $${paramCounter++}`);
+        values.push(input.licenseNumber);
+      }
+      if (input.licenseState !== undefined) {
+        updates.push(`license_state = $${paramCounter++}`);
+        values.push(input.licenseState);
+      }
+      if (input.licenseExpiry !== undefined) {
+        updates.push(`license_expiry = $${paramCounter++}`);
+        values.push(input.licenseExpiry);
+      }
+
+      if (updates.length === 0) {
+        throw new Error('No fields to update');
+      }
+
+      updates.push('updated_at = CURRENT_TIMESTAMP');
+      values.push(id);
+
+      const result = await query(
+        `UPDATE users
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter}
+         RETURNING *`,
+        values
+      );
+
+      return mapUser(result.rows[0]);
+    },
+
+    deactivateUser: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
+        throw new Error('Only administrators can deactivate users');
+      }
+
+      await query(
+        'UPDATE users SET is_active = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1',
+        [id]
+      );
+      return true;
+    },
+
+    // ========== Patients ==========
+    createPatient: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can create patients');
+      }
+
+      const result = await query(
+        `INSERT INTO patients (
+          organization_id, first_name, last_name, date_of_birth, gender,
+          email, phone, medical_record_number, assigned_clinician_id,
+          medical_history, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING *`,
+        [
+          context.user.organization_id,
+          input.firstName,
+          input.lastName,
+          input.dateOfBirth,
+          input.gender,
+          input.email,
+          input.phone,
+          input.medicalRecordNumber,
+          input.assignedClinicianId,
+          input.medicalHistory || {},
+          context.user.id,
+        ]
+      );
+
+      return mapPatient(result.rows[0]);
+    },
+
+    updatePatient: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can update patients');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.firstName) {
+        updates.push(`first_name = $${paramCounter++}`);
+        values.push(input.firstName);
+      }
+      if (input.lastName) {
+        updates.push(`last_name = $${paramCounter++}`);
+        values.push(input.lastName);
+      }
+      if (input.email) {
+        updates.push(`email = $${paramCounter++}`);
+        values.push(input.email);
+      }
+      if (input.phone) {
+        updates.push(`phone = $${paramCounter++}`);
+        values.push(input.phone);
+      }
+      if (input.assignedClinicianId) {
+        updates.push(`assigned_clinician_id = $${paramCounter++}`);
+        values.push(input.assignedClinicianId);
+      }
+      if (input.medicalHistory) {
+        updates.push(`medical_history = $${paramCounter++}`);
+        values.push(input.medicalHistory);
+      }
+      if (input.isActive !== undefined) {
+        updates.push(`is_active = $${paramCounter++}`);
+        values.push(input.isActive);
+      }
+
+      updates.push(`updated_by = $${paramCounter++}`);
+      values.push(context.user.id);
+      updates.push('updated_at = CURRENT_TIMESTAMP');
+
+      values.push(id);
+      values.push(context.user.organization_id);
+
+      const result = await query(
+        `UPDATE patients
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapPatient(result.rows[0]);
+    },
+
+    // ========== ROM Sessions ==========
+    createROMSession: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians can create ROM sessions');
+      }
+
+      const result = await query(
+        `INSERT INTO rom_sessions (
+          organization_id, patient_id, clinician_id, session_date, joint_type,
+          flexion_degrees, extension_degrees, abduction_degrees, adduction_degrees,
+          internal_rotation_degrees, external_rotation_degrees,
+          keypoints, ml_analysis, subjective, objective, assessment, plan, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+        RETURNING *`,
+        [
+          context.user.organization_id,
+          input.patientId,
+          context.user.id,
+          input.sessionDate || new Date(),
+          input.jointType,
+          input.flexionDegrees,
+          input.extensionDegrees,
+          input.abductionDegrees,
+          input.adductionDegrees,
+          input.internalRotationDegrees,
+          input.externalRotationDegrees,
+          input.keypoints || null,
+          input.mlAnalysis || null,
+          input.subjective,
+          input.objective,
+          input.assessment,
+          input.plan,
+          context.user.id,
+        ]
+      );
+
+      return mapROMSession(result.rows[0]);
+    },
+
+    // TODO: Add remaining mutations (updateROMSession, createExercise, etc.)
+    // See documentation/GRAPHQL_SCHEMA_MIGRATION.md for full examples
+  },
+};
+

@@ -9,7 +9,7 @@ interface HeaderProps {
   user?: {
     name: string;
     email: string;
-    primaryRole: string;
+    role: string;
     avatar?: string;
   };
   onLogout?: () => void;
@@ -76,7 +76,7 @@ export function Header({ user, onLogout }: HeaderProps) {
             </Avatar>
             <div className="hidden md:block">
               <p className="text-sm font-medium">{user?.name || 'User'}</p>
-              <p className="text-xs text-muted-foreground">{user?.primaryRole || 'Clinician'}</p>
+              <p className="text-xs text-muted-foreground">{user?.role || 'Clinician'}</p>
             </div>
             <Button variant="ghost" size="icon" onClick={onLogout}>
               <LogOut className="h-4 w-4" />

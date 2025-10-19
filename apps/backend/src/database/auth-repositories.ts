@@ -52,7 +52,7 @@ export class UserRepository implements IUserRepository {
   async create(userData: CreateUserData): Promise<DbUser> {
     const result = await query(
       `INSERT INTO users (
-        email, password_hash, name, primary_role, organization_id,
+        email, password_hash, name, role, organization_id,
         mfa_secret, mfa_enabled, created_at, updated_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       RETURNING *`,
@@ -60,7 +60,7 @@ export class UserRepository implements IUserRepository {
         userData.email,
         userData.passwordHash,
         userData.name,
-        userData.role, // This maps to primary_role in the database
+        userData.role, // MVP: maps to role column in database
         userData.organizationId || null,
         userData.mfaSecret || null,
         userData.mfaEnabled || false
@@ -144,11 +144,25 @@ export class UserRepository implements IUserRepository {
       email: row.email,
       password_hash: row.password_hash,
       name: row.name,
-      role: row.primary_role, // Use primary_role directly as role
+      role: row.role, // MVP: read from role column
       organization_id: row.organization_id,
+
+      // Professional info (for clinicians)
+      license_number: row.license_number,
+      license_state: row.license_state,
+      license_expiry: row.license_expiry,
+
+      // Security
       mfa_secret: row.mfa_secret,
       mfa_enabled: row.mfa_enabled || false,
       last_login: row.last_login,
+      is_active: row.is_active !== undefined ? row.is_active : true,
+
+      // HIPAA training
+      hipaa_training_completed: row.hipaa_training_completed || false,
+      hipaa_training_date: row.hipaa_training_date,
+
+      // Audit
       created_at: row.created_at,
       updated_at: row.updated_at
     };
@@ -421,14 +435,6 @@ export class AuditService implements IAuditService {
     );
   }
 
-  /**
-   * Generate hash for audit log integrity
-   */
-  private generateHash(userId: string, resource: string, action: string, details: any): string {
-    const crypto = require('crypto');
-    const data = `${userId}:${resource}:${action}:${JSON.stringify(details)}:${Date.now()}`;
-    return crypto.createHash('sha256').update(data).digest('hex');
-  }
 }
 
 // Export singleton instances

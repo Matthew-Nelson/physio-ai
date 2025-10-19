@@ -6,7 +6,7 @@ interface User {
   id: string;
   email: string;
   name: string;
-  primaryRole: 'PHYSICAL_THERAPIST' | 'PATIENT';
+  role: 'PHYSICAL_THERAPIST' | 'PATIENT';
 }
 
 interface AuthContextType {

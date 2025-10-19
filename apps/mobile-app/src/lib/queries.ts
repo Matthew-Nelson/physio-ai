@@ -9,7 +9,7 @@ export const LOGIN = gql`
         id
         email
         name
-        primaryRole
+        role
         createdAt
       }
     }
@@ -24,7 +24,7 @@ export const REGISTER = gql`
         id
         email
         name
-        primaryRole
+        role
         createdAt
       }
     }
@@ -38,7 +38,7 @@ export const GET_ME = gql`
       id
       email
       name
-      primaryRole
+      role
       createdAt
     }
   }

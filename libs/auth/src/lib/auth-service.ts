@@ -6,11 +6,25 @@ import { randomBytes } from 'crypto';
 export interface User {
   id: string;
   email: string;
-  primaryRole: UserRole;
+  role: UserRole;
   name: string;
   organizationId?: string;
+
+  // Professional info (for clinicians)
+  licenseNumber?: string;
+  licenseState?: string;
+  licenseExpiry?: string;
+
+  // Security
   mfaEnabled: boolean;
-  lastLogin?: Date;
+  lastLogin?: string;
+  isActive: boolean;
+
+  // HIPAA training
+  hipaaTrainingCompleted: boolean;
+  hipaaTrainingDate?: string;
+
+  // Audit
   createdAt: string;
   updatedAt?: string;
 }
@@ -20,36 +34,39 @@ export interface DbUser {
   email: string;
   password_hash: string;
   name: string;
-  role: UserRole; // This maps to primary_role in the database
+  role: UserRole; // This maps to role in the database
   organization_id?: string;
+
+  // Professional info (for clinicians)
+  license_number?: string;
+  license_state?: string;
+  license_expiry?: Date;
+
+  // Security
   mfa_secret?: string;
   mfa_enabled: boolean;
   last_login?: Date;
+  is_active: boolean;
+
+  // HIPAA training
+  hipaa_training_completed: boolean;
+  hipaa_training_date?: Date;
+
+  // Audit
   created_at: Date;
   updated_at: Date;
 }
 
+// MVP: Simplified to 3 core roles
 export enum UserRole {
-  SYSTEM_ADMIN = 'SYSTEM_ADMIN',
-  COMPLIANCE_OFFICER = 'COMPLIANCE_OFFICER',
-  AUDITOR = 'AUDITOR',
-  ORGANIZATION_ADMIN = 'ORGANIZATION_ADMIN',
-  CLINIC_DIRECTOR = 'CLINIC_DIRECTOR',
-  QUALITY_MANAGER = 'QUALITY_MANAGER',
-  PHYSICAL_THERAPIST = 'PHYSICAL_THERAPIST',
-  PHYSICAL_THERAPIST_ASSISTANT = 'PHYSICAL_THERAPIST_ASSISTANT',
-  OCCUPATIONAL_THERAPIST = 'OCCUPATIONAL_THERAPIST',
-  PHYSICIAN = 'PHYSICIAN',
-  STUDENT_CLINICIAN = 'STUDENT_CLINICIAN',
-  HIPAA_OFFICER = 'HIPAA_OFFICER',
-  EXTERNAL_AUDITOR = 'EXTERNAL_AUDITOR',
-  LEGAL_COUNSEL = 'LEGAL_COUNSEL',
+  CLINICIAN = 'CLINICIAN',
+  CLINIC_ADMIN = 'CLINIC_ADMIN',
   PATIENT = 'PATIENT',
-  PATIENT_GUARDIAN = 'PATIENT_GUARDIAN',
 }
 
+// Auth result returns raw DB user - resolvers will map to GraphQL format
 export interface AuthResult {
-  user: User;
+  user: DbUser;  // Changed from User to DbUser (resolvers handle mapping)
   token: string;
   refreshToken: string;
   expiresIn: number;
@@ -67,8 +84,9 @@ export interface Session {
   userAgent?: string;
 }
 
+// Context contains minimal user info from JWT - resolvers fetch full data from DB
 export interface AuthContext {
-  user?: User;
+  user?: Partial<DbUser>;  // Minimal user from JWT token
   session?: Session;
   organizationId?: string;
 }
@@ -230,11 +248,11 @@ export class HIPAAAuthService {
         return null;
       }
 
-      // Update last login
-      await this.userRepository.update(dbUser.id, { last_login: new Date() });
+      // Update last login and get fresh user data
+      const updatedUser = await this.userRepository.update(dbUser.id, { last_login: new Date() });
+      const user = updatedUser || dbUser;  // Use updated user or original if update failed
 
-      // Generate tokens
-      const user = this.mapDbUserToUser(dbUser);
+      // Generate tokens (using minimal payload)
       const token = this.generateToken(user);
       const refreshToken = this.generateRefreshToken(user);
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
@@ -259,8 +277,9 @@ export class HIPAAAuthService {
         timestamp: new Date()
       });
 
+      // Return raw DbUser - resolvers will map to GraphQL format
       return {
-        user,
+        user,  // DbUser (snake_case)
         token,
         refreshToken,
         expiresIn: this.getTokenExpirationMs()
@@ -336,11 +355,11 @@ export class HIPAAAuthService {
         return null;
       }
 
-      // Update last login
-      await this.userRepository.update(dbUser.id, { last_login: new Date() });
+      // Update last login and get fresh user data
+      const updatedUser = await this.userRepository.update(dbUser.id, { last_login: new Date() });
+      const user = updatedUser || dbUser;
 
       // Generate tokens
-      const user = this.mapDbUserToUser(dbUser);
       const token = this.generateToken(user);
       const refreshToken = this.generateRefreshToken(user);
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
@@ -365,8 +384,9 @@ export class HIPAAAuthService {
         timestamp: new Date()
       });
 
+      // Return raw DbUser - resolvers will map to GraphQL format
       return {
-        user,
+        user,  // DbUser (snake_case)
         token,
         refreshToken,
         expiresIn: this.getTokenExpirationMs()
@@ -423,15 +443,14 @@ export class HIPAAAuthService {
         mfaEnabled: false
       });
 
-      // Generate tokens
-      const user = this.mapDbUserToUser(dbUser);
-      const token = this.generateToken(user);
-      const refreshToken = this.generateRefreshToken(user);
+      // Generate tokens (using DbUser directly)
+      const token = this.generateToken(dbUser);
+      const refreshToken = this.generateRefreshToken(dbUser);
       const expiresAt = new Date(Date.now() + this.getTokenExpirationMs());
 
       // Create session
       await this.sessionRepository.create({
-        userId: user.id,
+        userId: dbUser.id,
         token,
         refreshToken,
         expiresAt,
@@ -442,16 +461,17 @@ export class HIPAAAuthService {
       // Log registration
       await this.auditService.logSecurityEvent({
         type: 'LOGIN_SUCCESS',
-        userId: user.id,
-        email: user.email,
+        userId: dbUser.id,
+        email: dbUser.email,
         ipAddress,
         userAgent,
         details: { action: 'registration' },
         timestamp: new Date()
       });
 
+      // Return raw DbUser - resolvers will map to GraphQL format
       return {
-        user,
+        user: dbUser,  // DbUser (snake_case)
         token,
         refreshToken,
         expiresIn: this.getTokenExpirationMs()
@@ -518,10 +538,9 @@ export class HIPAAAuthService {
         return null;
       }
 
-      // Generate new tokens
-      const user = this.mapDbUserToUser(dbUser);
-      const newToken = this.generateToken(user);
-      const newRefreshToken = this.generateRefreshToken(user);
+      // Generate new tokens (using DbUser directly)
+      const newToken = this.generateToken(dbUser);
+      const newRefreshToken = this.generateRefreshToken(dbUser);
       const newExpiresAt = new Date(Date.now() + this.getTokenExpirationMs());
 
       // Update session
@@ -535,14 +554,15 @@ export class HIPAAAuthService {
       // Log token refresh
       await this.auditService.logSecurityEvent({
         type: 'TOKEN_REFRESH',
-        userId: user.id,
+        userId: dbUser.id,
         ipAddress,
         userAgent,
         timestamp: new Date()
       });
 
+      // Return raw DbUser - resolvers will map to GraphQL format
       return {
-        user,
+        user: dbUser,  // DbUser (snake_case)
         token: newToken,
         refreshToken: newRefreshToken,
         expiresIn: this.getTokenExpirationMs()
@@ -596,21 +616,22 @@ export class HIPAAAuthService {
   }
 
   /**
-   * Verify JWT token and return user info
+   * Verify JWT token and return minimal user info from token
+   * Note: Returns only fields stored in JWT - resolvers fetch full user from DB
    */
-  static verifyToken(token: string): User | null {
+  static verifyToken(token: string): Partial<DbUser> | null {
     try {
       const decoded = jwt.verify(token, JWT_SECRET) as any;
+      // Return minimal fields from JWT payload
+      // Resolvers will fetch full user data from database when needed
       return {
         id: decoded.id,
         email: decoded.email,
-        primaryRole: decoded.primaryRole || decoded.role,
-        name: decoded.name,
-        organizationId: decoded.organizationId,
-        mfaEnabled: decoded.mfaEnabled || false,
-        lastLogin: decoded.lastLogin ? new Date(decoded.lastLogin) : undefined,
-        createdAt: decoded.createdAt
-      };
+        role: decoded.role,
+        organization_id: decoded.organizationId,
+        mfa_enabled: decoded.mfaEnabled || false,
+        // Other fields will be fetched from DB by resolvers
+      } as Partial<DbUser>;
     } catch (error) {
       return null;
     }
@@ -677,14 +698,14 @@ export class HIPAAAuthService {
 
   // Private helper methods
 
-  private static generateToken(user: User): string {
+  private static generateToken(user: DbUser): string {
     // Minimal payload for HIPAA compliance - only essential data
     const payload = {
       id: user.id,
       email: user.email,
-      primaryRole: user.primaryRole,
-      organizationId: user.organizationId,
-      mfaEnabled: user.mfaEnabled,
+      role: user.role,
+      organizationId: user.organization_id,  // snake_case from DbUser
+      mfaEnabled: user.mfa_enabled,          // snake_case from DbUser
       iat: Math.floor(Date.now() / 1000) // issued at
     };
 
@@ -693,7 +714,7 @@ export class HIPAAAuthService {
     } as jwt.SignOptions);
   }
 
-  private static generateRefreshToken(user: User): string {
+  private static generateRefreshToken(user: DbUser): string {
     const payload = {
       id: user.id,
       type: 'refresh'
@@ -714,20 +735,6 @@ export class HIPAAAuthService {
       return parseInt(expiresIn) * 60 * 1000;
     }
     return 60 * 60 * 1000; // Default 1 hour
-  }
-
-  private static mapDbUserToUser(dbUser: DbUser): User {
-    return {
-      id: dbUser.id,
-      email: dbUser.email,
-      primaryRole: dbUser.role,
-      name: dbUser.name,
-      organizationId: dbUser.organization_id,
-      mfaEnabled: dbUser.mfa_enabled,
-      lastLogin: dbUser.last_login,
-      createdAt: dbUser.created_at.toISOString(),
-      updatedAt: dbUser.updated_at?.toISOString()
-    };
   }
 
   private static validatePasswordStrength(password: string): void {
@@ -861,7 +868,7 @@ export function createAuthMiddleware() {
  */
 export function createGraphQLContext({ req }: { req: any }): Promise<AuthContext> {
   return Promise.resolve({
-    user: req.user || null,
-    organizationId: req.user?.organizationId || null
+    user: req.user || null,  // Partial<DbUser> from JWT
+    organizationId: req.user?.organization_id || null  // snake_case from DbUser
   });
 }

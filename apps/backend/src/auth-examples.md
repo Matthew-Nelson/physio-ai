@@ -20,7 +20,7 @@ mutation Login {
     user {
       id
       email
-      primaryRole
+      role
       name
     }
   }
@@ -33,13 +33,13 @@ mutation Register {
   register(input: {
     email: "newuser@example.com"
     name: "New User"
-    primaryRole: PATIENT
+    role: PATIENT
   }) {
     token
     user {
       id
       email
-      primaryRole
+      role
       name
     }
   }
@@ -52,7 +52,7 @@ query Me {
   me {
     id
     email
-    primaryRole
+    role
     name
     createdAt
   }
@@ -106,7 +106,7 @@ mutation LogSession {
 curl -X POST http://localhost:4000/graphql \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE" \
-  -d '{"query": "query { me { id email primaryRole name } }"}'
+  -d '{"query": "query { me { id email role name } }"}'
 ```
 
 ## Role-Based Access Control

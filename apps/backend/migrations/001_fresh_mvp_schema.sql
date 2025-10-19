@@ -6,6 +6,9 @@
 
 -- Drop ALL existing tables (old schema + new schema)
 -- Order matters for foreign key constraints
+DROP TABLE IF EXISTS exercise_logs CASCADE;
+DROP TABLE IF EXISTS exercise_prescriptions CASCADE;
+DROP TABLE IF EXISTS exercises CASCADE;
 DROP TABLE IF EXISTS audit_logs CASCADE;
 DROP TABLE IF EXISTS rom_sessions CASCADE;
 DROP TABLE IF EXISTS rom_results CASCADE;
@@ -447,9 +450,36 @@ CREATE INDEX idx_appointments_status ON appointments(status);
 CREATE INDEX idx_appointments_upcoming ON appointments(scheduled_start, status) WHERE status IN ('scheduled', 'confirmed');
 
 -- ============================================
--- Note: Initial audit log will be created by mock data generator
--- (after users/organizations exist to satisfy foreign keys)
+-- Create System User for Audit Logs
 -- ============================================
+-- System organization (for system-level operations)
+INSERT INTO organizations (
+  id, name, type, hipaa_agreed, created_at, updated_at
+) VALUES (
+  '00000000-0000-0000-0000-000000000000',
+  'System',
+  'SOLO',
+  true,
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP
+);
+
+-- System user (for audit logs when no user context exists)
+INSERT INTO users (
+  id, email, password_hash, name, role, organization_id,
+  is_active, hipaa_training_completed, created_at, updated_at
+) VALUES (
+  '00000000-0000-0000-0000-000000000000',
+  'system@physioai.com',
+  '$2b$12$DUMMY_HASH_SYSTEM_USER_NO_LOGIN',  -- Invalid hash, cannot be used to log in
+  'System User',
+  'CLINIC_ADMIN',
+  '00000000-0000-0000-0000-000000000000',
+  false,  -- Inactive - cannot log in
+  true,
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP
+);
 
 -- ============================================
 -- Success Message
@@ -458,6 +488,7 @@ DO $$
 BEGIN
   RAISE NOTICE '✅ Fresh MVP schema created successfully!';
   RAISE NOTICE '   - 10 core tables created';
+  RAISE NOTICE '   - System user created for audit logging';
   RAISE NOTICE '   - HIPAA audit logging enabled';
   RAISE NOTICE '   - Exercise prescription ready';
   RAISE NOTICE '   - Scheduling ready';
