@@ -24,17 +24,27 @@ echo "   Working from: $REPO_ROOT"
 echo ""
 
 # Build @physio-ai/types
-echo "   1/3 Building @physio-ai/types..."
+echo "   1/5 Building @physio-ai/types..."
 cd "$REPO_ROOT/libs/types" && npx tsc --build tsconfig.lib.json || exit 1
 echo "      ✅ @physio-ai/types built"
 
 # Build @physio-ai/utils
-echo "   2/3 Building @physio-ai/utils..."
+echo "   2/5 Building @physio-ai/utils..."
 cd "$REPO_ROOT/libs/utils" && npx tsc --build tsconfig.lib.json || exit 1
 echo "      ✅ @physio-ai/utils built"
 
+# Build @physio-ai/sample-lib
+echo "   3/5 Building @physio-ai/sample-lib..."
+cd "$REPO_ROOT/libs/sample-lib" && npx tsc --build tsconfig.lib.json || exit 1
+echo "      ✅ @physio-ai/sample-lib built"
+
+# Build @physio-ai/ml
+echo "   4/5 Building @physio-ai/ml..."
+cd "$REPO_ROOT/libs/ml" && npx tsc --build tsconfig.lib.json || exit 1
+echo "      ✅ @physio-ai/ml built"
+
 # Build @physio-ai/ui
-echo "   3/3 Building @physio-ai/ui..."
+echo "   5/5 Building @physio-ai/ui..."
 cd "$REPO_ROOT/libs/ui" && npx tsc --build tsconfig.lib.json || exit 1
 echo "      ✅ @physio-ai/ui built"
 

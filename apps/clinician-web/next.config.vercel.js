@@ -9,16 +9,18 @@ const nextConfig = {
     '@physio-ai/types',
     '@physio-ai/utils',
     '@physio-ai/auth',
+    '@physio-ai/sample-lib',
+    '@physio-ai/ml',
   ],
-  
+
   // Output standalone for better performance
   output: 'standalone',
-  
+
   typescript: {
     // Disable TypeScript checking during build - we'll handle it separately
     ignoreBuildErrors: true,
   },
-  
+
   eslint: {
     // Disable ESLint during build - we'll handle it separately
     ignoreDuringBuilds: true,
