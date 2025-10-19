@@ -1,8 +1,0 @@
-{
-  "name": "@physio-ai/types",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/types/src",
-  "projectType": "library",
-  "tags": ["scope:shared", "type:library"]
-}
-
