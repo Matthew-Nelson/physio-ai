@@ -26,6 +26,13 @@ cd ../..
 echo "   ✅ Backend built"
 echo ""
 
+# Copy build output to expected location
+echo "📦 Copying build output..."
+mkdir -p dist/apps/backend
+cp -r apps/backend/dist/* dist/apps/backend/
+echo "   ✅ Build output copied"
+echo ""
+
 # Verify build output
 echo "🔍 Verifying build..."
 if [ -f "dist/apps/backend/main.js" ]; then

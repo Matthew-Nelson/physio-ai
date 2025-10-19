@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "build": "tsc --build tsconfig.app.json && webpack --config webpack.config.cjs",
+    "build": "tsc --build tsconfig.app.json",
     "dev": "nodemon src/main.ts",
     "start": "node dist/apps/backend/main.js",
     "test": "jest",
