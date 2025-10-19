@@ -1,5 +1,6 @@
 #!/bin/sh
 # Pre-push hook for HIPAA compliance validation
+set -e  # Exit immediately if any command fails
 
 echo "🔍 Running pre-push checks..."
 
@@ -24,12 +25,6 @@ echo "📝 Checking TypeScript compilation..."
 npm run build:libs
 npm run build:backend
 npm run build:web
-
-if [ $? -ne 0 ]; then
-    echo "❌ Build failed! Push blocked."
-    echo "Please fix errors before pushing."
-    exit 1
-fi
 
 echo "✅ All pre-push checks passed!"
 echo "🚀 Ready to push!"

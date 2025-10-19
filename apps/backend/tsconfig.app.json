@@ -8,7 +8,6 @@
     "moduleResolution": "node",
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "baseUrl": "../..",
-    "customConditions": [],
     "emitDeclarationOnly": false,
     "declaration": true,
     "sourceMap": true,
