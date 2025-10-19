@@ -87,6 +87,24 @@ async function generateMockData() {
     console.log(`   ✅ ${clinician.role}: ${clinician.name}`);
     console.log(`      Email: ${clinician.email}`);
     console.log(`      Password: demo123`);
+
+    // Patient User (for portal access)
+    const patientUserResult = await client.query(`
+      INSERT INTO users (
+        email, password_hash, name, role, organization_id, is_active
+      ) VALUES ($1, $2, $3, $4, $5, true)
+      RETURNING id, name, email, role
+    `, [
+      'jane.doe@example.com',
+      passwordHash,
+      'Jane Doe',
+      'PATIENT',
+      orgId
+    ]);
+    const patientUser = patientUserResult.rows[0];
+    console.log(`   ✅ ${patientUser.role}: ${patientUser.name}`);
+    console.log(`      Email: ${patientUser.email}`);
+    console.log(`      Password: demo123`);
     console.log('');
 
     // Update organization hipaa_agreed_by
@@ -101,7 +119,7 @@ async function generateMockData() {
         organization_id, first_name, last_name, date_of_birth, gender,
         email, phone, medical_record_number, assigned_clinician_id,
         medical_history, is_active, created_by
-      ) VALUES 
+      ) VALUES
         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true, $11),
         ($1, $12, $13, $14, $15, $16, $17, $18, $9, $19, true, $11),
         ($1, $20, $21, $22, $23, $24, $25, $26, $9, $27, true, $11)
@@ -111,8 +129,8 @@ async function generateMockData() {
       // Patient 1
       'Jane', 'Doe', new Date('1985-05-15'), 'Female',
       'jane.doe@example.com', '555-0101', 'MRN-001', clinician.id,
-      JSON.stringify({ 
-        conditions: ['Post-op ACL repair'], 
+      JSON.stringify({
+        conditions: ['Post-op ACL repair'],
         surgeryDate: '2024-09-15',
         allergies: [],
         medications: []
@@ -121,26 +139,34 @@ async function generateMockData() {
       // Patient 2
       'Robert', 'Johnson', new Date('1972-08-22'), 'Male',
       'robert.j@example.com', '555-0102', 'MRN-002',
-      JSON.stringify({ 
-        conditions: ['Chronic shoulder pain', 'Adhesive capsulitis'], 
+      JSON.stringify({
+        conditions: ['Chronic shoulder pain', 'Adhesive capsulitis'],
         allergies: ['Penicillin'],
         medications: ['Ibuprofen 400mg PRN']
       }),
       // Patient 3
       'Maria', 'Garcia', new Date('1990-03-10'), 'Female',
       'maria.garcia@example.com', '555-0103', 'MRN-003',
-      JSON.stringify({ 
+      JSON.stringify({
         conditions: ['Hip replacement recovery'],
         surgeryDate: '2024-08-01',
         allergies: [],
         medications: ['Aspirin 81mg daily']
       })
     ]);
-    
+
     patientResult.rows.forEach((patient, idx) => {
       console.log(`   ${idx + 1}. ${patient.first_name} ${patient.last_name} (${patient.medical_record_number})`);
     });
     const patientIds = patientResult.rows.map(r => r.id);
+
+    // Link Jane Doe's patient record to her user account (for portal access)
+    await client.query(`
+      UPDATE patients
+      SET user_id = $1
+      WHERE id = $2
+    `, [patientUser.id, patientIds[0]]); // Jane Doe is first patient
+    console.log(`   🔗 Linked Jane Doe to user account (portal access enabled)`);
     console.log('');
 
     // 4. Create Demo ROM Sessions
@@ -153,9 +179,9 @@ async function generateMockData() {
         keypoints, ml_analysis,
         subjective, objective, assessment, plan,
         created_by
-      ) VALUES 
+      ) VALUES
         -- Jane's first session (7 days ago)
-        ($1, $2, $3, NOW() - INTERVAL '7 days', 'knee', 
+        ($1, $2, $3, NOW() - INTERVAL '7 days', 'knee',
          120.5, 5.0, NULL,
          $4, $5,
          'Patient reports decreased pain this week. Pain 4/10 with activity, 1/10 at rest.',
@@ -163,9 +189,9 @@ async function generateMockData() {
          'Progressing well post-op. Ahead of typical 6-week timeline.',
          'Continue current exercise regimen. Add mini squats. Progress to resistance band exercises. Follow-up in 3 days.',
          $3),
-        
+
         -- Jane's second session (3 days ago)
-        ($1, $2, $3, NOW() - INTERVAL '3 days', 'knee', 
+        ($1, $2, $3, NOW() - INTERVAL '3 days', 'knee',
          125.0, 3.0, NULL,
          $6, $7,
          'Minimal pain during exercises. Pain 2/10 with activity. Patient reports increased confidence.',
@@ -173,9 +199,9 @@ async function generateMockData() {
          'Ahead of typical recovery timeline. Ready for advanced strengthening.',
          'Advance to resistance exercises: leg press, hamstring curls. Begin step-ups. RTS protocol initiated.',
          $3),
-        
+
         -- Robert's shoulder session (5 days ago)
-        ($1, $8, $3, NOW() - INTERVAL '5 days', 'shoulder', 
+        ($1, $8, $3, NOW() - INTERVAL '5 days', 'shoulder',
          150.0, 40.0, 140.0,
          $9, $10,
          'Shoulder stiffness in morning, improves throughout day. Pain 5/10 with overhead reaching.',
@@ -183,7 +209,7 @@ async function generateMockData() {
          'Frozen shoulder phase 2 (freezing stage). Symptoms improving with mobilization.',
          'Continue Grade III-IV mobilizations. Add pendulum exercises. Heat before therapy. Follow-up in 1 week.',
          $3),
-         
+
         -- Maria's hip session (2 days ago)
         ($1, $11, $3, NOW() - INTERVAL '2 days', 'hip',
          105.0, 10.0, 35.0,
@@ -209,7 +235,7 @@ async function generateMockData() {
       JSON.stringify({ landmarks: ['hip', 'knee', 'ankle'], confidence: 0.96 }),
       JSON.stringify({ overallScore: 88, formFeedback: ['Symmetric hip motion', 'Good balance'] })
     ]);
-    
+
     console.log(`   ✅ Created ${romSessionsResult.rows.length} ROM sessions`);
     romSessionsResult.rows.forEach((session, idx) => {
       console.log(`      ${idx + 1}. ${session.joint_type} - ${session.session_date.toLocaleDateString()}`);
@@ -221,7 +247,7 @@ async function generateMockData() {
     const auditHash = crypto.createHash('sha256')
       .update(JSON.stringify({ action: 'mock_data_generated', timestamp: new Date(), orgId }))
       .digest('hex');
-    
+
     await client.query(`
       INSERT INTO audit_logs (
         user_id, user_role, user_email, action, resource_type,

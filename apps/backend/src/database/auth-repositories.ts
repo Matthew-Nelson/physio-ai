@@ -317,25 +317,49 @@ export class AuditService implements IAuditService {
    * Log access event
    */
   async logAccess(userId: string, resource: string, action: string, details: any): Promise<void> {
+    // Get user info for audit log
+    const userResult = await query('SELECT role, email, organization_id FROM users WHERE id = $1', [userId]);
+    const user = userResult.rows[0];
+
+    if (!user) {
+      console.warn(`Cannot log access for unknown user: ${userId}`);
+      return;
+    }
+
+    // Get previous hash
+    const prevHashResult = await query(
+      'SELECT hash FROM audit_logs WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT 1',
+      [user.organization_id]
+    );
+    const previousHash = prevHashResult.rows[0]?.hash || 'GENESIS';
+
+    // Calculate hash
+    const eventData = JSON.stringify({ userId, action, resource, timestamp: new Date() });
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
+
     await query(
       `INSERT INTO audit_logs (
-        user_id, action, resource, resource_type, resource_id, timestamp,
-        ip_address, user_agent, success, context, hash, risk_level, risk_score, phi_oriented
-      ) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        user_id, user_role, user_email, action, resource_type, resource_id,
+        organization_id, contains_phi, status, ip_address, user_agent,
+        request_id, hash, previous_hash, risk_level
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
       [
         userId,
+        user.role,
+        user.email,
         action,
-        resource, // resource
         resource, // resource_type
         details?.resourceId || null,
+        user.organization_id,
+        details?.containsPHI || false,
+        'SUCCESS', // status
         details?.ipAddress || null,
         details?.userAgent || null,
-        true,
-        JSON.stringify(details), // context (JSONB)
-        this.generateHash(userId, resource, action, details),
-        'LOW', // risk_level
-        1, // risk_score
-        false // phi_oriented
+        details?.requestId || null,
+        hash,
+        previousHash,
+        'LOW' // risk_level
       ]
     );
   }
@@ -344,29 +368,55 @@ export class AuditService implements IAuditService {
    * Log security event
    */
   async logSecurityEvent(event: SecurityEvent): Promise<void> {
+    // Get user info if userId provided
+    let user = null;
+    if (event.userId) {
+      const userResult = await query('SELECT role, email, organization_id FROM users WHERE id = $1', [event.userId]);
+      user = userResult.rows[0];
+    }
+
+    // For system events, use system user
+    const userId = event.userId || '00000000-0000-0000-0000-000000000000';
+    const userRole = user?.role || 'SYSTEM';
+    const userEmail = user?.email || 'system@physioai.com';
+    const orgId = user?.organization_id || '00000000-0000-0000-0000-000000000000';
+
+    // Get previous hash
+    const prevHashResult = await query(
+      'SELECT hash FROM audit_logs ORDER BY timestamp DESC LIMIT 1'
+    );
+    const previousHash = prevHashResult.rows[0]?.hash || 'GENESIS';
+
+    // Calculate hash
+    const eventData = JSON.stringify({
+      userId,
+      action: event.type,
+      timestamp: new Date()
+    });
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
+
     await query(
       `INSERT INTO audit_logs (
-        action, user_id, organization_id, resource, resource_type, resource_id,
-        context, timestamp, ip_address, user_agent, risk_level, risk_score,
-        phi_oriented, success, failure_reason, hash
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+        user_id, user_role, user_email, action, resource_type, resource_id,
+        organization_id, contains_phi, status, ip_address, user_agent,
+        hash, previous_hash, risk_level
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
-        event.type, // Map to action
-        event.userId || null,
-        null, // organization_id - will be set by RLS policy
-        'authentication', // resource
+        userId,
+        userRole,
+        userEmail,
+        event.type,
         'security_event', // resource_type
         null, // resource_id
-        JSON.stringify(event.details || {}), // context (JSONB)
-        event.timestamp,
+        orgId,
+        false, // contains_phi - security events don't contain PHI
+        'SUCCESS', // status
         event.ipAddress || null,
         event.userAgent || null,
-        'MEDIUM', // risk_level
-        5, // risk_score
-        false, // phi_oriented - security events don't contain PHI
-        true, // success
-        null, // failure_reason
-        this.generateHash(event.userId || 'system', 'security_event', event.type, event.details)
+        hash,
+        previousHash,
+        'MEDIUM' // risk_level
       ]
     );
   }
