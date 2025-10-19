@@ -1,5 +1,12 @@
 {
   "name": "@physio-ai/clinician-web",
   "version": "0.0.1",
-  "private": true
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "start": "next start",
+    "test": "jest",
+    "lint": "next lint"
+  }
 }

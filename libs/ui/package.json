@@ -16,6 +16,11 @@
       "default": "./dist/index.js"
     }
   },
+  "scripts": {
+    "build": "tsc --build tsconfig.lib.json",
+    "test": "jest",
+    "lint": "eslint src"
+  },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-avatar": "^1.1.10",

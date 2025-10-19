@@ -14,5 +14,10 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     }
+  },
+  "scripts": {
+    "build": "tsc --build tsconfig.lib.json",
+    "test": "jest",
+    "lint": "eslint src"
   }
 }

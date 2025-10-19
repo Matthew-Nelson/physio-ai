@@ -3,12 +3,23 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "build:types": "npm run build --workspace=@physio-ai/types",
+    "build:utils": "npm run build --workspace=@physio-ai/utils",
+    "build:auth": "npm run build --workspace=@physio-ai/auth",
+    "build:sample-lib": "npm run build --workspace=@physio-ai/sample-lib",
+    "build:ml": "npm run build --workspace=@physio-ai/ml",
+    "build:ui": "npm run build --workspace=@physio-ai/ui",
+    "build:libs": "npm run build:types && npm run build:utils && npm run build:auth && npm run build:sample-lib && npm run build:ml && npm run build:ui",
+    "build:backend": "npm run build:libs && npm run build --workspace=@physio-ai/backend",
+    "build:web": "npm run build:libs && npm run build --workspace=@physio-ai/clinician-web",
+    "dev:web": "npm run dev --workspace=@physio-ai/clinician-web",
+    "dev:backend": "npm run dev --workspace=@physio-ai/backend",
+    "dev:mobile": "npm run start --workspace=@physio-ai/mobile-app",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "setup:hooks": "bash scripts/setup-git-hooks.sh",
-    "test:hipaa": "nx test backend --configuration=hipaa",
-    "test:affected": "nx affected --target=test --base=HEAD~1",
-    "build:affected": "nx affected --target=build --base=HEAD~1"
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "setup:hooks": "bash scripts/setup-git-hooks.sh"
   },
   "private": true,
   "dependencies": {
