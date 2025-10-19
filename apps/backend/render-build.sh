@@ -15,8 +15,8 @@ echo "TypeScript version: $(npx tsc --version)"
 echo ""
 
 # Install dependencies
-echo "📦 Installing dependencies..."
-npm install
+echo "📦 Installing dependencies (including devDependencies for build)..."
+npm install --include=dev
 echo "   ✅ Dependencies installed"
 echo ""
 
