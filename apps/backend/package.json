@@ -3,6 +3,10 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "start": "node dist/apps/backend/main.js"
+    "build": "tsc --build tsconfig.app.json",
+    "dev": "nodemon src/main.ts",
+    "start": "node dist/main.js",
+    "test": "jest",
+    "lint": "eslint src"
   }
 }

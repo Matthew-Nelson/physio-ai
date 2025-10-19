@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -15,7 +15,7 @@ import { Label } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
 import { Eye, EyeOff, Lock, Mail, Shield, AlertCircle } from 'lucide-react';
-import { addNumbers, getCurrentTime } from '@physio-ai/sample-lib';
+import { addNumbers } from '@physio-ai/sample-lib';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -48,11 +48,6 @@ export default function LoginPage() {
     }
   };
 
-  useEffect(() => {
-    console.log('addNumbers(1, 2) ::', addNumbers(1, 2));
-    console.log('getCurrentTime() ::', getCurrentTime());
-  }, []);
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
       <div className="w-full max-w-md">
@@ -65,7 +60,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-3xl font-bold text-gray-900">PhysioAI</h1>
           <p className="text-gray-600 mt-2">
-            HIPAA-Compliant Clinical Platform
+            HIPAA-Compliant Clinical Platform {addNumbers(1, 2).toString()}
           </p>
         </div>
 

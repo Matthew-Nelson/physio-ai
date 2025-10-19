@@ -1,18 +1,10 @@
 {
   "version": 2,
-  "buildCommand": "bash apps/clinician-web/vercel-build.sh",
-  "outputDirectory": "dist/apps/clinician-web",
-  "installCommand": "npm install --legacy-peer-deps --ignore-scripts",
-  "framework": null,
+  "buildCommand": "npm run build:web",
+  "outputDirectory": "apps/clinician-web/.next",
+  "installCommand": "npm install",
+  "framework": "nextjs",
   "git": {
-    "deploymentEnabled": true
-  },
-  "build": {
-    "env": {
-      "NX_CLOUD_DISABLED": "true",
-      "NX_NO_CLOUD": "true",
-      "NX_DAEMON": "false",
-      "CI": "true"
-    }
+    "deploymentEnabled": false
   }
 }

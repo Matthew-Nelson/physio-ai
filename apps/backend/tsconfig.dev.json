@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": "../..",
+    "paths": {
+      "@physio-ai/auth": ["libs/auth/src/index.ts"],
+      "@physio-ai/ml": ["libs/ml/src/index.ts"],
+      "@physio-ai/types": ["libs/types/src/index.ts"],
+      "@physio-ai/ui": ["libs/ui/src/index.ts"],
+      "@physio-ai/utils": ["libs/utils/src/index.ts"],
+      "@physio-ai/sample-lib": ["libs/sample-lib/src/index.ts"]
+    }
+  }
+}
+

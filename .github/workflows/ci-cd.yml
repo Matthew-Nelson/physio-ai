@@ -60,11 +60,12 @@ jobs:
     #   env:
     #     PGPASSWORD: postgres
 
-    - name: Build affected projects
+    - name: Build all projects
       run: |
-        # Try to build affected projects, fallback to all if no base exists
-        npx nx affected --target=build --base=origin/main --exclude=@physio-ai/mobile-app || \
-        npx nx run-many --target=build --projects=@physio-ai/clinician-web,@physio-ai/backend,@physio-ai/types,@physio-ai/utils,@physio-ai/auth,@physio-ai/ml,@physio-ai/ui
+        # Build libraries and apps
+        npm run build:libs
+        npm run build:backend
+        npm run build:web
 
     # - name: Run HIPAA Compliance Tests
     #   if: env.ENABLE_DB_TESTS == 'true'
@@ -73,11 +74,10 @@ jobs:
     #     DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
     #     NODE_ENV: test
 
-    - name: Run Affected Tests
+    - name: Run tests
       run: |
-        # Try to test affected projects, fallback to all if no base exists
-        npx nx affected --target=test --base=origin/main --exclude=@physio-ai/mobile-app || \
-        npx nx run-many --target=test --projects=@physio-ai/clinician-web,@physio-ai/backend
+        # Run tests for all workspaces that have test scripts
+        npm run test
 
     - name: Upload test results
       uses: actions/upload-artifact@v4
@@ -104,7 +104,7 @@ jobs:
       run: npm install
 
     - name: Build backend
-      run: npx nx build @physio-ai/backend
+      run: npm run build:backend
 
     # - name: Deploy to Render
     #   uses: johnbeynon/render-deploy-action@v0.0.8
@@ -130,7 +130,7 @@ jobs:
       run: npm install
 
     - name: Build frontend
-      run: npx nx build @physio-ai/clinician-web
+      run: npm run build:web
 
     # - name: Deploy to Vercel
     #   uses: amondnet/vercel-action@v25
