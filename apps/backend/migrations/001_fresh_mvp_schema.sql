@@ -1,34 +1,17 @@
 -- ============================================
 -- Fresh MVP Schema for Simplified RBAC/HIPAA
 -- Date: 2025-10-19
--- Description: Clean slate with 5 core tables
+-- Description: Clean slate with 10 core tables
 -- ============================================
 
--- Drop ALL existing tables (old schema + new schema)
--- Order matters for foreign key constraints
-DROP TABLE IF EXISTS exercise_logs CASCADE;
-DROP TABLE IF EXISTS exercise_prescriptions CASCADE;
-DROP TABLE IF EXISTS exercises CASCADE;
-DROP TABLE IF EXISTS audit_logs CASCADE;
-DROP TABLE IF EXISTS rom_sessions CASCADE;
-DROP TABLE IF EXISTS rom_results CASCADE;
-DROP TABLE IF EXISTS rom_assessments CASCADE;
-DROP TABLE IF EXISTS joint_measurements CASCADE;
-DROP TABLE IF EXISTS soap_notes CASCADE;
-DROP TABLE IF EXISTS appointments CASCADE;
-DROP TABLE IF EXISTS patient_clinician_assignments CASCADE;
-DROP TABLE IF EXISTS patients CASCADE;
-DROP TABLE IF EXISTS user_sessions CASCADE;
-DROP TABLE IF EXISTS user_feature_overrides CASCADE;
-DROP TABLE IF EXISTS role_feature_permissions CASCADE;
-DROP TABLE IF EXISTS user_role_assignments CASCADE;
-DROP TABLE IF EXISTS users CASCADE;
-DROP TABLE IF EXISTS organization_subscriptions CASCADE;
-DROP TABLE IF EXISTS organization_onboarding CASCADE;
-DROP TABLE IF EXISTS retention_policies CASCADE;
-DROP TABLE IF EXISTS encryption_keys CASCADE;
-DROP TABLE IF EXISTS departments CASCADE;
-DROP TABLE IF EXISTS organizations CASCADE;
+-- NUCLEAR OPTION: Drop entire public schema and recreate
+-- This ensures NO leftover indexes, constraints, or tables from old schema
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public;
+
+-- Grant permissions (standard PostgreSQL setup)
+GRANT ALL ON SCHEMA public TO postgres;
+GRANT ALL ON SCHEMA public TO public;
 
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
