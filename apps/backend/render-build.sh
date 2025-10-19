@@ -96,6 +96,15 @@ node apps/backend/migrate-database.js || {
 }
 echo ""
 
+# Optional: Generate mock data (controlled by env var)
+if [ "$GENERATE_MOCK_DATA" = "true" ]; then
+  echo "🎭 Generating mock data for demo/testing..."
+  node scripts/generate-mvp-mock-data.js || {
+    echo "   ⚠️  Mock data generation failed (non-critical)"
+  }
+  echo ""
+fi
+
 echo "============================================"
 echo "✅ Build complete!"
 echo "============================================"
