@@ -3,5 +3,8 @@
   "buildCommand": "npm run build:web",
   "outputDirectory": "apps/clinician-web/.next",
   "installCommand": "npm install",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": false
+  }
 }
