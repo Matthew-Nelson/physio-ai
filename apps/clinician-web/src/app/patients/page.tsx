@@ -25,9 +25,12 @@ import {
   Loader2
 } from 'lucide-react';
 import { useQuery } from '@apollo/client';
+import { useRouter } from 'next/navigation';
 import { GET_PATIENTS } from '../../lib/graphql-queries';
 
 export default function PatientsPage() {
+  const router = useRouter();
+  
   // Fetch real patient data from GraphQL API
   const { data, loading, error } = useQuery(GET_PATIENTS);
 
@@ -189,7 +192,11 @@ export default function PatientsPage() {
                   </TableRow>
                 )}
                 {!loading && patients.map((patient) => (
-                  <TableRow key={patient.id}>
+                  <TableRow 
+                    key={patient.id} 
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => router.push(`/patients/${patient.id}`)}
+                  >
                     <TableCell>
                       <div className="flex items-center space-x-3">
                         <Avatar className="h-8 w-8">

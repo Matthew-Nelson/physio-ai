@@ -1,0 +1,600 @@
+"use client";
+
+import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@apollo/client';
+import { MainLayout } from '../../../components/layout/MainLayout';
+import { ProtectedRoute } from '../../../components/auth/ProtectedRoute';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
+import { Button } from '@physio-ai/ui';
+import { Badge } from '@physio-ai/ui';
+import { Separator } from '@physio-ai/ui';
+import {
+  ArrowLeft,
+  User,
+  Phone,
+  Mail,
+  Calendar,
+  Activity,
+  Stethoscope,
+  Pill,
+  ClipboardList,
+  FileText,
+  Loader2,
+  AlertCircle,
+  Edit,
+  Plus
+} from 'lucide-react';
+import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
+
+export default function PatientDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const patientId = params.id as string;
+
+  const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
+    variables: { id: patientId },
+  });
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
+  const formatDateTime = (dateString: string) => {
+    return new Date(dateString).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  };
+
+  const calculateAge = (dob: string) => {
+    const birthDate = new Date(dob);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  if (loading) {
+    return (
+      <ProtectedRoute>
+        <MainLayout currentPath="/patients">
+          <div className="flex items-center justify-center h-[60vh]">
+            <div className="text-center">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+              <p className="text-muted-foreground">Loading patient details...</p>
+            </div>
+          </div>
+        </MainLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  if (error || !data?.patient) {
+    return (
+      <ProtectedRoute>
+        <MainLayout currentPath="/patients">
+          <div className="flex items-center justify-center h-[60vh]">
+            <Card className="max-w-md">
+              <CardHeader>
+                <CardTitle className="text-destructive flex items-center">
+                  <AlertCircle className="mr-2 h-5 w-5" />
+                  Patient Not Found
+                </CardTitle>
+                <CardDescription>
+                  {error?.message || 'The patient you are looking for does not exist or you do not have permission to view them.'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={() => router.push('/patients')}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to Patients
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </MainLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  const patient = data.patient;
+  const appointments = data.appointments || [];
+  const romSessions = data.romSessions || [];
+  const prescriptions = data.exercisePrescriptions || [];
+
+  // Parse medical history JSON
+  const medicalHistory = typeof patient.medicalHistory === 'string' 
+    ? JSON.parse(patient.medicalHistory) 
+    : patient.medicalHistory || {};
+
+  // Sort appointments by date
+  const upcomingAppointments = appointments
+    .filter((apt: any) => ['SCHEDULED', 'CONFIRMED'].includes(apt.status))
+    .sort((a: any, b: any) => new Date(a.scheduledStart).getTime() - new Date(b.scheduledStart).getTime());
+  
+  const pastAppointments = appointments
+    .filter((apt: any) => apt.status === 'COMPLETED')
+    .sort((a: any, b: any) => new Date(b.scheduledStart).getTime() - new Date(a.scheduledStart).getTime());
+
+  // Calculate compliance for prescriptions
+  const calculateCompliance = (logs: any[]) => {
+    if (!logs || logs.length === 0) return 0;
+    // Simple calculation: completion rate based on expected frequency
+    return Math.round((logs.length / 7) * 100); // Assume 7 days for demo
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, any> = {
+      SCHEDULED: { variant: 'outline', text: 'Scheduled' },
+      CONFIRMED: { variant: 'default', text: 'Confirmed' },
+      COMPLETED: { variant: 'secondary', text: 'Completed' },
+      CANCELLED: { variant: 'destructive', text: 'Cancelled' },
+      NO_SHOW: { variant: 'destructive', text: 'No Show' },
+    };
+    const badge = variants[status] || { variant: 'outline', text: status };
+    return <Badge variant={badge.variant}>{badge.text}</Badge>;
+  };
+
+  return (
+    <ProtectedRoute>
+      <MainLayout currentPath="/patients">
+        <div className="space-y-6">
+          {/* Header with Back Button */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" size="icon" onClick={() => router.push('/patients')}>
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">
+                  {patient.firstName} {patient.lastName}
+                </h1>
+                <p className="text-muted-foreground">
+                  MRN: {patient.medicalRecordNumber || 'Not assigned'} • {patient.isActive ? 'Active' : 'Inactive'} Patient
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button variant="outline">
+                <Edit className="mr-2 h-4 w-4" />
+                Edit Patient
+              </Button>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                New Appointment
+              </Button>
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="grid gap-3 md:grid-cols-3">
+            <Button size="lg" className="w-full">
+              <Activity className="mr-2 h-5 w-5" />
+              Start ROM Assessment
+            </Button>
+            <Button size="lg" variant="outline" className="w-full">
+              <Pill className="mr-2 h-5 w-5" />
+              Prescribe Exercise
+            </Button>
+            <Button size="lg" variant="outline" className="w-full">
+              <Calendar className="mr-2 h-5 w-5" />
+              Schedule Appointment
+            </Button>
+          </div>
+
+          {/* Demographics Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <User className="mr-2 h-5 w-5" />
+                Patient Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Full Name</p>
+                    <p className="text-base">{patient.firstName} {patient.lastName}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Date of Birth</p>
+                    <p className="text-base">
+                      {formatDate(patient.dateOfBirth)} ({calculateAge(patient.dateOfBirth)} years old)
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Gender</p>
+                    <p className="text-base">{patient.gender || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Medical Record Number</p>
+                    <p className="text-base font-mono">{patient.medicalRecordNumber || 'Not assigned'}</p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground flex items-center">
+                      <Mail className="mr-1 h-4 w-4" />
+                      Email
+                    </p>
+                    <p className="text-base">{patient.email || 'Not provided'}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground flex items-center">
+                      <Phone className="mr-1 h-4 w-4" />
+                      Phone
+                    </p>
+                    <p className="text-base">{patient.phone || 'Not provided'}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground flex items-center">
+                      <Stethoscope className="mr-1 h-4 w-4" />
+                      Assigned Clinician
+                    </p>
+                    <p className="text-base">
+                      {patient.assignedClinician?.name || 'Unassigned'}
+                      {patient.assignedClinician?.licenseNumber && (
+                        <span className="text-sm text-muted-foreground ml-2">
+                          ({patient.assignedClinician.licenseNumber})
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Patient Since</p>
+                    <p className="text-base">{formatDate(patient.createdAt)}</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Medical History Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <ClipboardList className="mr-2 h-5 w-5" />
+                Medical History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {medicalHistory.conditions && medicalHistory.conditions.length > 0 ? (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Conditions</p>
+                    <div className="flex flex-wrap gap-2">
+                      {medicalHistory.conditions.map((condition: string, idx: number) => (
+                        <Badge key={idx} variant="outline">{condition}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No medical conditions recorded</p>
+                )}
+
+                {medicalHistory.allergies && medicalHistory.allergies.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Allergies</p>
+                    <div className="flex flex-wrap gap-2">
+                      {medicalHistory.allergies.map((allergy: string, idx: number) => (
+                        <Badge key={idx} variant="destructive">{allergy}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {medicalHistory.medications && medicalHistory.medications.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Current Medications</p>
+                    <div className="space-y-1">
+                      {medicalHistory.medications.map((med: string, idx: number) => (
+                        <p key={idx} className="text-sm">• {med}</p>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {medicalHistory.surgeryDate && (
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Recent Surgery</p>
+                    <p className="text-sm">Surgery Date: {formatDate(medicalHistory.surgeryDate)}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Appointments Timeline (General Visits) */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center">
+                    <Calendar className="mr-2 h-5 w-5" />
+                    Appointments
+                  </CardTitle>
+                  <Button size="sm" variant="ghost">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <CardDescription>
+                  General treatment visits and check-ups
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {upcomingAppointments.length > 0 && (
+                  <div className="mb-4">
+                    <p className="text-sm font-medium mb-2">Upcoming</p>
+                    <div className="space-y-2">
+                      {upcomingAppointments.slice(0, 3).map((apt: any) => (
+                        <div key={apt.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <p className="text-sm font-medium">{apt.appointmentType}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDateTime(apt.scheduledStart)}
+                            </p>
+                          </div>
+                          {getStatusBadge(apt.status)}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {pastAppointments.length > 0 && (
+                  <div>
+                    <Separator className="my-4" />
+                    <p className="text-sm font-medium mb-2">Recent Visits</p>
+                    <div className="space-y-2">
+                      {pastAppointments.slice(0, 3).map((apt: any) => (
+                        <div key={apt.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                          <div>
+                            <p className="text-sm font-medium">{apt.appointmentType}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDateTime(apt.actualStart || apt.scheduledStart)}
+                            </p>
+                            {apt.notes && (
+                              <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                                {apt.notes}
+                              </p>
+                            )}
+                          </div>
+                          <Badge variant="secondary">Completed</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {appointments.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Calendar className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No appointments scheduled</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* ROM Assessments (Specific Measurements) */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center">
+                    <Activity className="mr-2 h-5 w-5" />
+                    ROM Assessments
+                  </CardTitle>
+                  <Button size="sm" variant="ghost">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+                <CardDescription>
+                  Range of motion measurements and evaluations
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {romSessions.length > 0 ? (
+                  <div className="space-y-3">
+                    {romSessions.slice(0, 5).map((session: any) => (
+                      <div key={session.id} className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
+                        <div className="flex items-center justify-between mb-2">
+                          <div>
+                            <p className="text-sm font-medium capitalize">{session.jointType} ROM</p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDate(session.sessionDate)} • {session.clinician.name}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-xs">
+                          {session.flexionDegrees && (
+                            <div>
+                              <span className="text-muted-foreground">Flexion:</span>
+                              <span className="ml-1 font-medium">{session.flexionDegrees}°</span>
+                            </div>
+                          )}
+                          {session.extensionDegrees && (
+                            <div>
+                              <span className="text-muted-foreground">Extension:</span>
+                              <span className="ml-1 font-medium">{session.extensionDegrees}°</span>
+                            </div>
+                          )}
+                          {session.abductionDegrees && (
+                            <div>
+                              <span className="text-muted-foreground">Abduction:</span>
+                              <span className="ml-1 font-medium">{session.abductionDegrees}°</span>
+                            </div>
+                          )}
+                        </div>
+                        {session.assessment && (
+                          <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
+                            Assessment: {session.assessment}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No ROM assessments recorded</p>
+                    <Button size="sm" variant="link" className="mt-2">
+                      Start First Assessment
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Active Exercise Prescriptions */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <Pill className="mr-2 h-5 w-5" />
+                  Active Exercise Prescriptions
+                </CardTitle>
+                <Button size="sm" variant="outline">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Prescribe Exercise
+                </Button>
+              </div>
+              <CardDescription>
+                Current treatment plans and home exercise programs
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {prescriptions.length > 0 ? (
+                <div className="space-y-4">
+                  {prescriptions.map((rx: any) => (
+                    <div key={rx.id} className="border rounded-lg p-4">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <h4 className="font-medium">{rx.exercise.name}</h4>
+                          <p className="text-sm text-muted-foreground capitalize">{rx.exercise.bodyPart}</p>
+                        </div>
+                        <Badge variant={rx.isActive ? 'default' : 'secondary'}>
+                          {rx.isActive ? 'Active' : 'Discontinued'}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Sets × Reps</p>
+                          <p className="text-sm font-medium">{rx.sets} × {rx.reps || rx.durationSeconds + 's'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Frequency</p>
+                          <p className="text-sm font-medium">{rx.frequency}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Compliance</p>
+                          <p className="text-sm font-medium">{calculateCompliance(rx.logs)}%</p>
+                        </div>
+                      </div>
+
+                      {rx.specialInstructions && (
+                        <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-950 rounded">
+                          <p className="text-xs font-medium text-blue-900 dark:text-blue-100 mb-1">Instructions</p>
+                          <p className="text-xs text-blue-800 dark:text-blue-200">{rx.specialInstructions}</p>
+                        </div>
+                      )}
+
+                      {rx.precautions && (
+                        <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-950 rounded">
+                          <p className="text-xs font-medium text-yellow-900 dark:text-yellow-100 mb-1">⚠️ Precautions</p>
+                          <p className="text-xs text-yellow-800 dark:text-yellow-200">{rx.precautions}</p>
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>Prescribed by {rx.clinician.name}</span>
+                        <span>{formatDate(rx.startDate)} - {rx.endDate ? formatDate(rx.endDate) : 'Ongoing'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Pill className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No active exercise prescriptions</p>
+                  <Button size="sm" variant="link" className="mt-2">
+                    Prescribe First Exercise
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Clinical Notes Section */}
+          {romSessions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <FileText className="mr-2 h-5 w-5" />
+                  Recent SOAP Notes
+                </CardTitle>
+                <CardDescription>
+                  From ROM assessment sessions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {romSessions.slice(0, 3).map((session: any) => (
+                    session.subjective || session.objective || session.assessment || session.plan ? (
+                      <div key={session.id} className="border rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-sm font-medium">
+                            {formatDate(session.sessionDate)} - {session.jointType}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{session.clinician.name}</p>
+                        </div>
+                        <div className="space-y-2 text-sm">
+                          {session.subjective && (
+                            <div>
+                              <span className="font-medium text-muted-foreground">S:</span>
+                              <span className="ml-2">{session.subjective}</span>
+                            </div>
+                          )}
+                          {session.objective && (
+                            <div>
+                              <span className="font-medium text-muted-foreground">O:</span>
+                              <span className="ml-2">{session.objective}</span>
+                            </div>
+                          )}
+                          {session.assessment && (
+                            <div>
+                              <span className="font-medium text-muted-foreground">A:</span>
+                              <span className="ml-2">{session.assessment}</span>
+                            </div>
+                          )}
+                          {session.plan && (
+                            <div>
+                              <span className="font-medium text-muted-foreground">P:</span>
+                              <span className="ml-2">{session.plan}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : null
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </MainLayout>
+    </ProtectedRoute>
+  );
+}
+

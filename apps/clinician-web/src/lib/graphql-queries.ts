@@ -184,6 +184,111 @@ export const GET_PATIENT = gql`
   }
 `;
 
+// Get patient with all related data (for detail page)
+export const GET_PATIENT_DETAIL = gql`
+  query GetPatientDetail($id: ID!) {
+    patient(id: $id) {
+      id
+      firstName
+      lastName
+      email
+      phone
+      dateOfBirth
+      gender
+      medicalRecordNumber
+      medicalHistory
+      isActive
+      createdAt
+      updatedAt
+      assignedClinicianId
+      assignedClinician {
+        id
+        name
+        email
+        licenseNumber
+      }
+      organization {
+        id
+        name
+        type
+      }
+    }
+    
+    # Appointments (general visits - separate from ROM)
+    appointments(patientId: $id) {
+      id
+      scheduledStart
+      scheduledEnd
+      actualStart
+      actualEnd
+      appointmentType
+      status
+      notes
+      createdAt
+      clinician {
+        name
+      }
+    }
+    
+    # ROM Assessments (specific measurements)
+    romSessions(patientId: $id) {
+      id
+      sessionDate
+      jointType
+      flexionDegrees
+      extensionDegrees
+      abductionDegrees
+      adductionDegrees
+      internalRotationDegrees
+      externalRotationDegrees
+      subjective
+      objective
+      assessment
+      plan
+      createdAt
+      clinician {
+        name
+      }
+    }
+    
+    # Exercise Prescriptions (treatment plans)
+    exercisePrescriptions(patientId: $id, isActive: true) {
+      id
+      sets
+      reps
+      durationSeconds
+      frequency
+      startDate
+      endDate
+      specialInstructions
+      precautions
+      isActive
+      discontinuedReason
+      createdAt
+      exercise {
+        id
+        name
+        bodyPart
+        instructions
+        videoUrl
+        thumbnailUrl
+      }
+      clinician {
+        name
+      }
+      logs {
+        id
+        completedAt
+        setsCompleted
+        repsCompleted
+        painLevel
+        difficultyLevel
+        notes
+      }
+    }
+  }
+`;
+
 export const CREATE_PATIENT_MUTATION = gql`
   mutation CreatePatient($input: CreatePatientInput!) {
     createPatient(input: $input) {
