@@ -2,6 +2,12 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@physio-ai/types';
+import { useMutation } from '@apollo/client';
+import {
+  AUTHENTICATE_MUTATION,
+  REFRESH_TOKEN_MUTATION,
+  LOGOUT_MUTATION,
+} from '../lib/graphql-queries';
 
 interface AuthResult {
   success: boolean;
@@ -33,6 +39,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Apollo mutations
+  const [authenticateMutation] = useMutation(AUTHENTICATE_MUTATION);
+  const [refreshTokenMutation] = useMutation(REFRESH_TOKEN_MUTATION);
+  const [logoutMutation] = useMutation(LOGOUT_MUTATION);
 
   const isAuthenticated = !!user && !!token;
 
@@ -85,57 +96,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       setIsLoading(true);
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: `
-            mutation Authenticate($email: String!, $password: String!) {
-              authenticate(email: $email, password: $password) {
-                user {
-                  id
-                  email
-                  name
-                  role
-                  organizationId
-                  mfaEnabled
-                  lastLogin
-                  createdAt
-                }
-                token
-                refreshToken
-                expiresIn
-              }
-            }
-          `,
-          variables: { email, password },
-        }),
+      // Use Apollo Client mutation
+      const { data, errors } = await authenticateMutation({
+        variables: { email, password },
       });
 
-      // Check for network errors first
-      if (!response.ok) {
-        throw new Error(`Network error: ${response.status} ${response.statusText}`);
-      }
-
-      const result = await response.json();
-
-      if (result.errors) {
-        console.error('Authentication error:', result.errors);
-        // Check if it's a network/connection error
-        if (result.errors.some((error: any) =>
-          error.message.includes('fetch') ||
-          error.message.includes('network') ||
-          error.message.includes('connection')
-        )) {
-          return { success: false, error: 'Unable to connect to server. Please check your connection and try again.' };
-        }
+      if (errors) {
+        console.error('Authentication error:', errors);
         return { success: false, error: 'Invalid email or password. Please try again.' };
       }
 
-      const authResult: AuthResult = result.data.authenticate;
+      if (!data?.authenticate) {
+        return { success: false, error: 'Authentication failed. Please try again.' };
+      }
+
+      const authResult = data.authenticate;
 
       // Store auth data
       setUser(authResult.user || null);
@@ -154,12 +129,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       return { success: true };
-    } catch (error) {
+    } catch (error: any) {
       console.error('Login failed:', error);
-      // Check if it's a network error
-      if (error instanceof TypeError && error.message.includes('fetch')) {
+
+      // Handle Apollo Client errors
+      if (error.networkError) {
         return { success: false, error: 'Unable to connect to server. Please check your connection and try again.' };
       }
+
+      if (error.graphQLErrors?.length > 0) {
+        return { success: false, error: error.graphQLErrors[0].message || 'Invalid email or password.' };
+      }
+
       return { success: false, error: 'An unexpected error occurred. Please try again.' };
     } finally {
       setIsLoading(false);
@@ -170,22 +151,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       // Call logout mutation if we have a token
       if (token) {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
-        await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            query: `
-              mutation Logout($token: String!) {
-                logout(token: $token)
-              }
-            `,
-            variables: { token },
-          }),
-        });
+        await logoutMutation();
       }
     } catch (error) {
       console.error('Logout error:', error);
@@ -204,44 +170,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!refreshToken) return false;
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/graphql';
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: `
-            mutation RefreshToken($refreshToken: String!) {
-              refreshToken(refreshToken: $refreshToken) {
-                user {
-                  id
-                  email
-                  name
-                  role
-                  organizationId
-                  mfaEnabled
-                  lastLogin
-                  createdAt
-                }
-                token
-                refreshToken
-                expiresIn
-              }
-            }
-          `,
-          variables: { refreshToken },
-        }),
+      // Use Apollo Client mutation
+      const { data, errors } = await refreshTokenMutation({
+        variables: { refreshToken },
       });
 
-      const result = await response.json();
-
-      if (result.errors) {
-        console.error('Token refresh error:', result.errors);
+      if (errors || !data?.refreshToken) {
+        console.error('Token refresh error:', errors);
         return false;
       }
 
-      const authResult: AuthResult = result.data.refreshToken;
+      const authResult = data.refreshToken;
 
       // Update auth data
       setUser(authResult.user || null);

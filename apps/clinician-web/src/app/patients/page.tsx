@@ -21,57 +21,30 @@ import {
   Filter,
   MoreHorizontal,
   Calendar,
-  Activity
+  Activity,
+  Loader2
 } from 'lucide-react';
+import { useQuery } from '@apollo/client';
+import { GET_PATIENTS } from '../../lib/graphql-queries';
 
 export default function PatientsPage() {
-  // Mock data - will be replaced with real data later
-  const patients = [
-    {
-      id: "1",
-      name: "John Doe",
-      email: "john.doe@email.com",
-      phone: "(555) 123-4567",
-      dateOfBirth: "1985-03-15",
-      lastVisit: "2024-01-15",
-      status: "active",
-      totalSessions: 12,
-      nextAppointment: "2024-01-20",
-    },
-    {
-      id: "2",
-      name: "Jane Smith",
-      email: "jane.smith@email.com",
-      phone: "(555) 234-5678",
-      dateOfBirth: "1990-07-22",
-      lastVisit: "2024-01-10",
-      status: "active",
-      totalSessions: 8,
-      nextAppointment: "2024-01-18",
-    },
-    {
-      id: "3",
-      name: "Mike Johnson",
-      email: "mike.johnson@email.com",
-      phone: "(555) 345-6789",
-      dateOfBirth: "1978-11-08",
-      lastVisit: "2024-01-05",
-      status: "inactive",
-      totalSessions: 5,
-      nextAppointment: null,
-    },
-    {
-      id: "4",
-      name: "Sarah Wilson",
-      email: "sarah.wilson@email.com",
-      phone: "(555) 456-7890",
-      dateOfBirth: "1992-12-03",
-      lastVisit: "2024-01-12",
-      status: "active",
-      totalSessions: 15,
-      nextAppointment: "2024-01-22",
-    },
-  ];
+  // Fetch real patient data from GraphQL API
+  const { data, loading, error } = useQuery(GET_PATIENTS);
+
+  // Map backend data to UI structure
+  const patients = data?.patients.map((p: any) => ({
+    id: p.id,
+    name: `${p.firstName} ${p.lastName}`,
+    email: p.email,
+    phone: p.phone,
+    dateOfBirth: p.dateOfBirth,
+    medicalRecordNumber: p.medicalRecordNumber,
+    lastVisit: 'N/A', // Will add when we track ROM sessions
+    status: p.isActive ? 'active' : 'inactive',
+    totalSessions: 0, // Will add when we count ROM sessions
+    nextAppointment: null, // Will add when we implement appointments
+    assignedClinician: p.assignedClinician?.name,
+  })) || [];
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -91,6 +64,47 @@ export default function PatientsPage() {
       day: 'numeric',
     });
   };
+
+  // Show loading state
+  if (loading) {
+    return (
+      <ProtectedRoute>
+        <MainLayout currentPath="/patients">
+          <div className="flex items-center justify-center h-[60vh]">
+            <div className="text-center">
+              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+              <p className="text-muted-foreground">Loading patients...</p>
+            </div>
+          </div>
+        </MainLayout>
+      </ProtectedRoute>
+    );
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <ProtectedRoute>
+        <MainLayout currentPath="/patients">
+          <div className="flex items-center justify-center h-[60vh]">
+            <Card className="max-w-md">
+              <CardHeader>
+                <CardTitle className="text-destructive">Error Loading Patients</CardTitle>
+                <CardDescription>
+                  {error.message || 'Failed to load patient data'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={() => window.location.reload()}>
+                  Try Again
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </MainLayout>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>
@@ -150,17 +164,31 @@ export default function PatientsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Patient</TableHead>
+                  <TableHead>MRN</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead>Date of Birth</TableHead>
-                  <TableHead>Last Visit</TableHead>
-                  <TableHead>Sessions</TableHead>
+                  <TableHead>Assigned Clinician</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Next Appointment</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {patients.map((patient) => (
+                {loading && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-primary" />
+                      <p className="text-muted-foreground">Loading patients...</p>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!loading && patients.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      <p className="text-muted-foreground">No patients found. Add your first patient to get started!</p>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {!loading && patients.map((patient) => (
                   <TableRow key={patient.id}>
                     <TableCell>
                       <div className="flex items-center space-x-3">
@@ -172,14 +200,16 @@ export default function PatientsPage() {
                         </Avatar>
                         <div>
                           <div className="font-medium">{patient.name}</div>
-                          <div className="text-sm text-muted-foreground">ID: {patient.id}</div>
+                          <div className="text-sm text-muted-foreground">{patient.email}</div>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
+                      <div className="font-mono text-sm">{patient.medicalRecordNumber || 'N/A'}</div>
+                    </TableCell>
+                    <TableCell>
                       <div className="space-y-1">
-                        <div className="text-sm">{patient.email}</div>
-                        <div className="text-sm text-muted-foreground">{patient.phone}</div>
+                        <div className="text-sm">{patient.phone || 'N/A'}</div>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -189,26 +219,14 @@ export default function PatientsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {formatDate(patient.lastVisit)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center">
-                        <Activity className="mr-2 h-4 w-4 text-muted-foreground" />
-                        {patient.totalSessions}
+                      <div className="text-sm">
+                        {patient.assignedClinician || (
+                          <span className="text-muted-foreground">Unassigned</span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
                       {getStatusBadge(patient.status)}
-                    </TableCell>
-                    <TableCell>
-                      {patient.nextAppointment ? (
-                        <div className="flex items-center">
-                          <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                          {formatDate(patient.nextAppointment)}
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">None scheduled</span>
-                      )}
                     </TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon">
