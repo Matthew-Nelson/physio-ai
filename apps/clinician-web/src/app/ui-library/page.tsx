@@ -5,11 +5,19 @@ import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Input } from '@physio-ai/ui';
+import { Textarea } from '@physio-ai/ui';
 import { Label } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
 import { Alert, AlertDescription, AlertTitle } from '@physio-ai/ui';
 import { Separator } from '@physio-ai/ui';
+import { Checkbox } from '@physio-ai/ui';
+import { Switch } from '@physio-ai/ui';
+import { RadioGroup, RadioGroupItem } from '@physio-ai/ui';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@physio-ai/ui';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@physio-ai/ui';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@physio-ai/ui';
+import { Skeleton } from '@physio-ai/ui';
 import { AIButton, AIActionButton, AIIndicator } from '@physio-ai/ui';
 import {
   Table,
@@ -42,7 +50,9 @@ import {
   CheckCircle,
   Info,
   X,
-  Brain
+  Brain,
+  Palette,
+  Type
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -53,6 +63,10 @@ export default function UILibraryPage() {
     email: '',
     message: ''
   });
+  const [checked, setChecked] = useState(false);
+  const [switched, setSwitched] = useState(false);
+  const [radioValue, setRadioValue] = useState("option1");
+  const [selectValue, setSelectValue] = useState("");
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,13 +79,86 @@ export default function UILibraryPage() {
       <div className="space-y-8">
         {/* Page Header */}
         <div className="text-center py-8">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
+          <h1 className="text-4xl font-bold tracking-tight mb-4 flex items-center justify-center gap-3">
+            <Palette className="h-10 w-10" />
             UI Component Library
           </h1>
           <p className="text-xl text-muted-foreground mb-8">
             Comprehensive showcase of all available UI components and their variants
           </p>
         </div>
+
+        {/* Color System */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="h-5 w-5" />
+              Color System
+            </CardTitle>
+            <CardDescription>Theme colors used throughout the application</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <div className="h-20 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-semibold">
+                  Primary
+                </div>
+                <p className="text-sm text-muted-foreground">Main brand color</p>
+              </div>
+              <div className="space-y-2">
+                <div className="h-20 rounded-lg bg-secondary flex items-center justify-center text-secondary-foreground font-semibold">
+                  Secondary
+                </div>
+                <p className="text-sm text-muted-foreground">Supporting color</p>
+              </div>
+              <div className="space-y-2">
+                <div className="h-20 rounded-lg bg-muted flex items-center justify-center text-muted-foreground font-semibold">
+                  Muted
+                </div>
+                <p className="text-sm text-muted-foreground">Subtle backgrounds</p>
+              </div>
+              <div className="space-y-2">
+                <div className="h-20 rounded-lg bg-destructive flex items-center justify-center text-destructive-foreground font-semibold">
+                  Destructive
+                </div>
+                <p className="text-sm text-muted-foreground">Errors & warnings</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Typography */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Type className="h-5 w-5" />
+              Typography
+            </CardTitle>
+            <CardDescription>Text styles and hierarchy</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <h1 className="text-4xl font-bold">Heading 1</h1>
+              <p className="text-sm text-muted-foreground">text-4xl font-bold</p>
+            </div>
+            <div>
+              <h2 className="text-3xl font-bold">Heading 2</h2>
+              <p className="text-sm text-muted-foreground">text-3xl font-bold</p>
+            </div>
+            <div>
+              <h3 className="text-2xl font-semibold">Heading 3</h3>
+              <p className="text-sm text-muted-foreground">text-2xl font-semibold</p>
+            </div>
+            <div>
+              <p className="text-base">Body text - The quick brown fox jumps over the lazy dog</p>
+              <p className="text-sm text-muted-foreground">text-base</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Small text - Additional information</p>
+              <p className="text-xs text-muted-foreground">text-sm text-muted-foreground</p>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Buttons Section */}
         <Card>
@@ -207,6 +294,20 @@ export default function UILibraryPage() {
               </div>
             </div>
 
+            {/* Textarea */}
+            <div>
+              <h4 className="text-lg font-semibold mb-3">Textarea</h4>
+              <div className="space-y-2">
+                <Label htmlFor="textarea-example">Clinical Notes</Label>
+                <Textarea
+                  id="textarea-example"
+                  placeholder="Enter SOAP notes, assessments, treatment plans..."
+                  rows={4}
+                />
+                <p className="text-sm text-muted-foreground">Multi-line text input for clinical documentation</p>
+              </div>
+            </div>
+
             {/* Form Example */}
             <div>
               <h4 className="text-lg font-semibold mb-3">Complete Form Example</h4>
@@ -247,6 +348,179 @@ export default function UILibraryPage() {
                 </div>
               </form>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Selection Controls (NEW) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Selection Controls</CardTitle>
+            <CardDescription>Checkboxes, switches, radio buttons, and select dropdowns</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-8">
+            {/* Checkbox */}
+            <div className="space-y-4">
+              <h4 className="font-medium text-lg">Checkbox</h4>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="checkbox-example"
+                  checked={checked}
+                  onCheckedChange={(checked) => setChecked(checked as boolean)}
+                />
+                <Label
+                  htmlFor="checkbox-example"
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  I agree to the HIPAA consent form
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox id="checkbox-disabled" disabled />
+                <Label htmlFor="checkbox-disabled" className="text-sm font-normal opacity-50">
+                  Disabled checkbox
+                </Label>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Switch */}
+            <div className="space-y-4">
+              <h4 className="font-medium text-lg">Switch</h4>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="switch-example">Enable notifications</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Receive alerts for patient updates
+                  </p>
+                </div>
+                <Switch
+                  id="switch-example"
+                  checked={switched}
+                  onCheckedChange={setSwitched}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="switch-disabled">Disabled switch</Label>
+                <Switch id="switch-disabled" disabled />
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Radio Group */}
+            <div className="space-y-4">
+              <h4 className="font-medium text-lg">Radio Group</h4>
+              <RadioGroup value={radioValue} onValueChange={setRadioValue}>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="option1" id="option1" />
+                  <Label htmlFor="option1" className="font-normal cursor-pointer">
+                    Option 1
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="option2" id="option2" />
+                  <Label htmlFor="option2" className="font-normal cursor-pointer">
+                    Option 2
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="option3" id="option3" />
+                  <Label htmlFor="option3" className="font-normal cursor-pointer">
+                    Option 3
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            <Separator />
+
+            {/* Select */}
+            <div className="space-y-4">
+              <h4 className="font-medium text-lg">Select Dropdown</h4>
+              <Select value={selectValue} onValueChange={setSelectValue}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a clinician" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="clinician1">Dr. John Smith, PT, DPT</SelectItem>
+                  <SelectItem value="clinician2">Dr. Sarah Johnson, PT</SelectItem>
+                  <SelectItem value="clinician3">Dr. Michael Chen, DPT</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground">
+                Selected: {selectValue || 'None'}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tabs (NEW) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Tabs</CardTitle>
+            <CardDescription>Organize content into tabbed sections</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Tabs defaultValue="demographics" className="w-full">
+              <TabsList>
+                <TabsTrigger value="demographics">Demographics</TabsTrigger>
+                <TabsTrigger value="history">Medical History</TabsTrigger>
+                <TabsTrigger value="assessment">Assessment</TabsTrigger>
+              </TabsList>
+              <TabsContent value="demographics" className="space-y-4">
+                <h4 className="font-medium">Patient Demographics</h4>
+                <p className="text-sm text-muted-foreground">
+                  Name, date of birth, contact information, insurance details...
+                </p>
+              </TabsContent>
+              <TabsContent value="history" className="space-y-4">
+                <h4 className="font-medium">Medical History</h4>
+                <p className="text-sm text-muted-foreground">
+                  Past conditions, surgeries, medications, allergies...
+                </p>
+              </TabsContent>
+              <TabsContent value="assessment" className="space-y-4">
+                <h4 className="font-medium">Clinical Assessment</h4>
+                <p className="text-sm text-muted-foreground">
+                  SOAP notes, ROM measurements, functional assessments...
+                </p>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        {/* Tooltip (NEW) */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Info className="h-5 w-5" />
+              Tooltip
+            </CardTitle>
+            <CardDescription>Contextual help and information</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TooltipProvider>
+              <div className="flex gap-4">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline">Hover me</Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This is a helpful tooltip</p>
+                  </TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline">Medical term</Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>ROM: Range of Motion - the extent of movement at a joint</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </TooltipProvider>
           </CardContent>
         </Card>
 
@@ -359,29 +633,60 @@ export default function UILibraryPage() {
               </AlertDescription>
             </Alert>
 
-            <Alert className="border-green-200 bg-green-50 text-green-800">
+            <Alert variant="success">
               <CheckCircle className="h-4 w-4" />
               <AlertTitle>Success Alert</AlertTitle>
               <AlertDescription>
-                This is a success alert with custom styling.
+                This is a success alert message with an icon and title.
               </AlertDescription>
             </Alert>
 
-            <Alert className="border-yellow-200 bg-yellow-50 text-yellow-800">
+            <Alert variant="warning">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Warning Alert</AlertTitle>
               <AlertDescription>
-                This is a warning alert with custom styling.
+                This is a warning alert message with an icon and title.
               </AlertDescription>
             </Alert>
 
-            <Alert className="border-red-200 bg-red-50 text-red-800">
-              <X className="h-4 w-4" />
-              <AlertTitle>Error Alert</AlertTitle>
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Destructive Alert</AlertTitle>
               <AlertDescription>
-                This is an error alert with custom styling.
+                This is a destructive alert message with an icon and title.
               </AlertDescription>
             </Alert>
+
+            <Alert variant="info">
+              <Info className="h-4 w-4" />
+              <AlertTitle>Info Alert</AlertTitle>
+              <AlertDescription>
+                This is an info alert message with an icon and title.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
+
+        {/* Skeleton Loaders (NEW) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Skeleton Loaders</CardTitle>
+            <CardDescription>Loading placeholders for content</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center space-x-4">
+              <Skeleton className="h-12 w-12 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-[250px]" />
+                <Skeleton className="h-4 w-[200px]" />
+              </div>
+            </div>
+            <Skeleton className="h-20 w-full" />
+            <div className="grid gap-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-[90%]" />
+              <Skeleton className="h-4 w-[80%]" />
+            </div>
           </CardContent>
         </Card>
 

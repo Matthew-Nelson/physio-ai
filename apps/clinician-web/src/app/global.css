@@ -31,15 +31,11 @@
     box-sizing: border-box;
   }
 
-  /* Remove default button styles */
-  button {
-    background: none;
-    border: none;
-    padding: 0;
-    margin: 0;
-    font: inherit;
-    cursor: pointer;
-  }
+  /*
+   * NOTE: Button reset removed - our component library handles button styling.
+   * The previous reset was too aggressive and broke Tailwind utilities.
+   * If you need to reset a specific button, use the 'ghost' or 'link' variant.
+   */
 
   /* Ensure images are responsive */
   img, svg {
@@ -138,8 +134,8 @@
   .ai-neural {
     position: relative;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border: none;
     overflow: hidden;
+    /* Note: Border controlled by component, not hardcoded */
   }
 
   .ai-neural::before {

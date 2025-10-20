@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@apollo/client';
 import { MainLayout } from '../../../components/layout/MainLayout';
@@ -28,11 +29,13 @@ import {
   Target
 } from 'lucide-react';
 import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
+import { EditPatientModal } from '../../../components/patients/EditPatientModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id as string;
+  const [editModalOpen, setEditModalOpen] = useState(false);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -168,7 +171,7 @@ export default function PatientDetailPage() {
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <Button variant="outline">
+              <Button variant="outline" onClick={() => setEditModalOpen(true)}>
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Patient
               </Button>
@@ -178,6 +181,13 @@ export default function PatientDetailPage() {
               </Button>
             </div>
           </div>
+
+          {/* Edit Patient Modal */}
+          <EditPatientModal
+            open={editModalOpen}
+            onOpenChange={setEditModalOpen}
+            patient={patient}
+          />
 
           {/* Quick Actions */}
           <div className="grid gap-3 md:grid-cols-3">

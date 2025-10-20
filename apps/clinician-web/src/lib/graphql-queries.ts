@@ -149,6 +149,12 @@ export const GET_PATIENTS = gql`
         id
         name
       }
+      activeCases {
+        id
+        diagnosis
+        caseNumber
+        status
+      }
     }
   }
 `;

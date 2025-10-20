@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useMemo } from 'react';
 import { MainLayout } from '../../components/layout/MainLayout';
 import { ProtectedRoute } from '../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
@@ -7,6 +8,13 @@ import { Button } from '@physio-ai/ui';
 import { Input } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@physio-ai/ui';
 import {
   Table,
   TableBody,
@@ -22,32 +30,83 @@ import {
   MoreHorizontal,
   Calendar,
   Activity,
-  Loader2
+  Loader2,
+  Briefcase,
+  X
 } from 'lucide-react';
 import { useQuery } from '@apollo/client';
 import { useRouter } from 'next/navigation';
 import { GET_PATIENTS } from '../../lib/graphql-queries';
+import { CreatePatientModal } from '../../components/patients/CreatePatientModal';
 
 export default function PatientsPage() {
   const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [clinicianFilter, setClinicianFilter] = useState<string>('all');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   // Fetch real patient data from GraphQL API
   const { data, loading, error } = useQuery(GET_PATIENTS);
 
   // Map backend data to UI structure
-  const patients = data?.patients.map((p: any) => ({
-    id: p.id,
-    name: `${p.firstName} ${p.lastName}`,
-    email: p.email,
-    phone: p.phone,
-    dateOfBirth: p.dateOfBirth,
-    medicalRecordNumber: p.medicalRecordNumber,
-    lastVisit: 'N/A', // Will add when we track ROM sessions
-    status: p.isActive ? 'active' : 'inactive',
-    totalSessions: 0, // Will add when we count ROM sessions
-    nextAppointment: null, // Will add when we implement appointments
-    assignedClinician: p.assignedClinician?.name,
-  })) || [];
+  const allPatients = useMemo(() => {
+    return data?.patients.map((p: any) => ({
+      id: p.id,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      name: `${p.firstName} ${p.lastName}`,
+      email: p.email,
+      phone: p.phone,
+      dateOfBirth: p.dateOfBirth,
+      medicalRecordNumber: p.medicalRecordNumber,
+      status: p.isActive ? 'active' : 'inactive',
+      assignedClinician: p.assignedClinician?.name,
+      assignedClinicianId: p.assignedClinicianId,
+      activeCases: p.activeCases || [],
+      activeCasesCount: p.activeCases?.length || 0,
+      primaryDiagnosis: p.activeCases?.[0]?.diagnosis || null,
+    })) || [];
+  }, [data]);
+
+  // Get unique clinicians for filter
+  const uniqueClinicians = useMemo(() => {
+    const clinicians = allPatients
+      .map(p => ({ id: p.assignedClinicianId, name: p.assignedClinician }))
+      .filter(c => c.id && c.name);
+
+    // Remove duplicates
+    const unique = Array.from(new Map(clinicians.map(c => [c.id, c])).values());
+    return unique;
+  }, [allPatients]);
+
+  // Filter and search patients
+  const filteredPatients = useMemo(() => {
+    return allPatients.filter(patient => {
+      // Search filter (name, email, MRN)
+      const searchLower = searchTerm.toLowerCase();
+      const matchesSearch = !searchTerm ||
+        patient.name.toLowerCase().includes(searchLower) ||
+        patient.email?.toLowerCase().includes(searchLower) ||
+        patient.medicalRecordNumber?.toLowerCase().includes(searchLower) ||
+        patient.primaryDiagnosis?.toLowerCase().includes(searchLower);
+
+      // Status filter
+      const matchesStatus = statusFilter === 'all' || patient.status === statusFilter;
+
+      // Clinician filter
+      const matchesClinician = clinicianFilter === 'all' ||
+        patient.assignedClinicianId === clinicianFilter;
+
+      return matchesSearch && matchesStatus && matchesClinician;
+    });
+  }, [allPatients, searchTerm, statusFilter, clinicianFilter]);
+
+  const activeFiltersCount = [
+    statusFilter !== 'all',
+    clinicianFilter !== 'all',
+    searchTerm.length > 0
+  ].filter(Boolean).length;
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -121,35 +180,82 @@ export default function PatientsPage() {
               Manage your patient records and treatment history
             </p>
           </div>
-          <Button>
+          <Button onClick={() => setCreateModalOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add New Patient
           </Button>
         </div>
 
+        {/* Create Patient Modal */}
+        <CreatePatientModal open={createModalOpen} onOpenChange={setCreateModalOpen} />
+
         {/* Search and Filters */}
         <Card>
           <CardHeader>
-            <CardTitle>Search & Filter</CardTitle>
-            <CardDescription>
-              Find patients by name, email, or other criteria
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Search & Filter</CardTitle>
+                <CardDescription>
+                  Find patients by name, email, MRN, or diagnosis
+                </CardDescription>
+              </div>
+              {activeFiltersCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setStatusFilter('all');
+                    setClinicianFilter('all');
+                  }}
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Clear ({activeFiltersCount})
+                </Button>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center space-x-4">
-              <div className="flex-1">
+            <div className="grid gap-4 md:grid-cols-3">
+              {/* Search Input */}
+              <div className="md:col-span-1">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search patients..."
                     className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
                   />
                 </div>
               </div>
-              <Button variant="outline">
-                <Filter className="mr-2 h-4 w-4" />
-                Filter
-              </Button>
+
+              {/* Status Filter */}
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Clinician Filter */}
+              <Select value={clinicianFilter} onValueChange={setClinicianFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by clinician" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Clinicians</SelectItem>
+                  {uniqueClinicians.map(clinician => (
+                    <SelectItem key={clinician.id} value={clinician.id}>
+                      {clinician.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>
@@ -159,7 +265,8 @@ export default function PatientsPage() {
           <CardHeader>
             <CardTitle>Patient List</CardTitle>
             <CardDescription>
-              {patients.length} patients found
+              Showing {filteredPatients.length} of {allPatients.length} patients
+              {activeFiltersCount > 0 && ` (${activeFiltersCount} filter${activeFiltersCount > 1 ? 's' : ''} active)`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -168,7 +275,7 @@ export default function PatientsPage() {
                 <TableRow>
                   <TableHead>Patient</TableHead>
                   <TableHead>MRN</TableHead>
-                  <TableHead>Contact</TableHead>
+                  <TableHead>Active Cases</TableHead>
                   <TableHead>Date of Birth</TableHead>
                   <TableHead>Assigned Clinician</TableHead>
                   <TableHead>Status</TableHead>
@@ -184,14 +291,18 @@ export default function PatientsPage() {
                     </TableCell>
                   </TableRow>
                 )}
-                {!loading && patients.length === 0 && (
+                {!loading && filteredPatients.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
-                      <p className="text-muted-foreground">No patients found. Add your first patient to get started!</p>
+                      <p className="text-muted-foreground">
+                        {allPatients.length === 0
+                          ? 'No patients found. Add your first patient to get started!'
+                          : 'No patients match your search criteria. Try adjusting your filters.'}
+                      </p>
                     </TableCell>
                   </TableRow>
                 )}
-                {!loading && patients.map((patient) => (
+                {!loading && filteredPatients.map((patient) => (
                   <TableRow
                     key={patient.id}
                     className="cursor-pointer hover:bg-muted/50"
@@ -216,7 +327,23 @@ export default function PatientsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="text-sm">{patient.phone || 'N/A'}</div>
+                        {patient.activeCasesCount > 0 ? (
+                          <>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="font-mono text-xs">
+                                {patient.activeCasesCount} {patient.activeCasesCount === 1 ? 'case' : 'cases'}
+                              </Badge>
+                            </div>
+                            {patient.primaryDiagnosis && (
+                              <div className="text-xs text-muted-foreground flex items-center">
+                                <Briefcase className="mr-1 h-3 w-3" />
+                                {patient.primaryDiagnosis}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">No active cases</span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -255,21 +382,21 @@ export default function PatientsPage() {
               <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{patients.length}</div>
+              <div className="text-2xl font-bold">{allPatients.length}</div>
               <p className="text-xs text-muted-foreground">
-                {patients.filter(p => p.status === 'active').length} active
+                {allPatients.filter(p => p.status === 'active').length} active
               </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Active Cases</CardTitle>
+              <Briefcase className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {patients.reduce((sum, p) => sum + p.totalSessions, 0)}
+                {allPatients.reduce((sum, p) => sum + p.activeCasesCount, 0)}
               </div>
               <p className="text-xs text-muted-foreground">
                 Across all patients
@@ -279,15 +406,15 @@ export default function PatientsPage() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Upcoming Appointments</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Patients in Treatment</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {patients.filter(p => p.nextAppointment).length}
+                {allPatients.filter(p => p.activeCasesCount > 0).length}
               </div>
               <p className="text-xs text-muted-foreground">
-                This week
+                With active cases
               </p>
             </CardContent>
           </Card>
