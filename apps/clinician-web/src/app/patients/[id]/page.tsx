@@ -22,7 +22,10 @@ import {
   Loader2,
   AlertCircle,
   Edit,
-  Plus
+  Plus,
+  Briefcase,
+  TrendingUp,
+  Target
 } from 'lucide-react';
 import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
 
@@ -113,15 +116,15 @@ export default function PatientDetailPage() {
   const prescriptions = data.exercisePrescriptions || [];
 
   // Parse medical history JSON
-  const medicalHistory = typeof patient.medicalHistory === 'string' 
-    ? JSON.parse(patient.medicalHistory) 
+  const medicalHistory = typeof patient.medicalHistory === 'string'
+    ? JSON.parse(patient.medicalHistory)
     : patient.medicalHistory || {};
 
   // Sort appointments by date
   const upcomingAppointments = appointments
     .filter((apt: any) => ['SCHEDULED', 'CONFIRMED'].includes(apt.status))
     .sort((a: any, b: any) => new Date(a.scheduledStart).getTime() - new Date(b.scheduledStart).getTime());
-  
+
   const pastAppointments = appointments
     .filter((apt: any) => apt.status === 'COMPLETED')
     .sort((a: any, b: any) => new Date(b.scheduledStart).getTime() - new Date(a.scheduledStart).getTime());
@@ -257,6 +260,177 @@ export default function PatientDetailPage() {
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Active Cases (Episodes of Care) */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <Briefcase className="mr-2 h-5 w-5" />
+                  Active Cases
+                </CardTitle>
+                <Button size="sm">
+                  <Plus className="mr-2 h-4 w-4" />
+                  New Case
+                </Button>
+              </div>
+              <CardDescription>
+                Current episodes of care and treatment plans
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {patient.activeCases && patient.activeCases.length > 0 ? (
+                <div className="space-y-4">
+                  {patient.activeCases.map((caseItem: any) => {
+                    const weeksElapsed = caseItem.startDate
+                      ? Math.floor((new Date().getTime() - new Date(caseItem.startDate).getTime()) / (1000 * 60 * 60 * 24 * 7))
+                      : 0;
+                    const progressPercent = caseItem.expectedDurationWeeks
+                      ? Math.min(100, Math.round((weeksElapsed / caseItem.expectedDurationWeeks) * 100))
+                      : 0;
+                    const visitsPercent = caseItem.authorizedVisits
+                      ? Math.round((caseItem.visitsUsed / caseItem.authorizedVisits) * 100)
+                      : 0;
+
+                    return (
+                      <div key={caseItem.id} className="p-4 border rounded-lg space-y-3">
+                        {/* Header */}
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="font-semibold text-lg">{caseItem.diagnosis}</h3>
+                              {caseItem.caseNumber && (
+                                <Badge variant="outline" className="font-mono text-xs">
+                                  {caseItem.caseNumber}
+                                </Badge>
+                              )}
+                            </div>
+                            {caseItem.icd10Code && (
+                              <p className="text-sm text-muted-foreground">
+                                ICD-10: {caseItem.icd10Code}
+                              </p>
+                            )}
+                            {caseItem.chiefComplaint && (
+                              <p className="text-sm text-muted-foreground mt-1">
+                                <span className="font-medium">Chief Complaint:</span> {caseItem.chiefComplaint}
+                              </p>
+                            )}
+                          </div>
+                          <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
+                            {caseItem.status}
+                          </Badge>
+                        </div>
+
+                        {/* Progress Bars */}
+                        <div className="space-y-2">
+                          {/* Treatment Duration Progress */}
+                          {caseItem.expectedDurationWeeks && (
+                            <div>
+                              <div className="flex items-center justify-between text-sm mb-1">
+                                <span className="text-muted-foreground flex items-center">
+                                  <Calendar className="mr-1 h-3 w-3" />
+                                  Treatment Progress
+                                </span>
+                                <span className="font-medium">
+                                  Week {weeksElapsed} of {caseItem.expectedDurationWeeks}
+                                </span>
+                              </div>
+                              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-blue-500 transition-all"
+                                  style={{ width: `${progressPercent}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Authorized Visits Progress */}
+                          {caseItem.authorizedVisits && (
+                            <div>
+                              <div className="flex items-center justify-between text-sm mb-1">
+                                <span className="text-muted-foreground flex items-center">
+                                  <TrendingUp className="mr-1 h-3 w-3" />
+                                  Visits Used
+                                </span>
+                                <span className="font-medium">
+                                  {caseItem.visitsUsed} of {caseItem.authorizedVisits} visits
+                                </span>
+                              </div>
+                              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full transition-all ${
+                                    visitsPercent > 90
+                                      ? 'bg-red-500'
+                                      : visitsPercent > 75
+                                      ? 'bg-yellow-500'
+                                      : 'bg-green-500'
+                                  }`}
+                                  style={{ width: `${visitsPercent}%` }}
+                                />
+                              </div>
+                              {visitsPercent > 75 && (
+                                <p className="text-xs text-yellow-600 dark:text-yellow-500 mt-1 flex items-center">
+                                  <AlertCircle className="mr-1 h-3 w-3" />
+                                  {visitsPercent > 90 ? 'Critical: ' : 'Warning: '}
+                                  Approaching visit limit
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Goals */}
+                        {(caseItem.patientGoals || caseItem.functionalGoals) && (
+                          <div className="space-y-2 pt-2 border-t">
+                            {caseItem.patientGoals && (
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
+                                  <Target className="mr-1 h-3 w-3" />
+                                  Patient Goals
+                                </p>
+                                <p className="text-sm">{caseItem.patientGoals}</p>
+                              </div>
+                            )}
+                            {caseItem.functionalGoals && (
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
+                                  <Activity className="mr-1 h-3 w-3" />
+                                  Functional Goals
+                                </p>
+                                <p className="text-sm">{caseItem.functionalGoals}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Footer */}
+                        <div className="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground">
+                          <div className="flex items-center gap-4">
+                            <span>Started: {formatDate(caseItem.startDate)}</span>
+                            {caseItem.injuryDate && (
+                              <span>Injury: {formatDate(caseItem.injuryDate)}</span>
+                            )}
+                          </div>
+                          {caseItem.assignedClinician && (
+                            <span>Clinician: {caseItem.assignedClinician.name}</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Briefcase className="mx-auto h-12 w-12 opacity-20 mb-3" />
+                  <p className="text-sm">No active cases</p>
+                  <Button className="mt-4" size="sm">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create First Case
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 

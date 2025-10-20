@@ -52,6 +52,38 @@ function mapPatient(row: any) {
   };
 }
 
+function mapCase(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    caseNumber: row.case_number,
+    patientId: row.patient_id,
+    organizationId: row.organization_id,
+    assignedClinicianId: row.assigned_clinician_id,
+    diagnosis: row.diagnosis,
+    icd10Code: row.icd_10_code,
+    chiefComplaint: row.chief_complaint,
+    injuryDate: row.injury_date?.toISOString?.() || row.injury_date,
+    status: row.status,
+    startDate: row.start_date?.toISOString?.() || row.start_date,
+    endDate: row.end_date?.toISOString?.() || row.end_date,
+    expectedDurationWeeks: row.expected_duration_weeks,
+    patientGoals: row.patient_goals,
+    functionalGoals: row.functional_goals,
+    dischargeSummary: row.discharge_summary,
+    outcomeStatus: row.outcome_status,
+    insuranceAuthorization: row.insurance_authorization,
+    authorizedVisits: row.authorized_visits,
+    visitsUsed: row.visits_used,
+    insuranceCaseId: row.insurance_case_id,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    createdBy: row.created_by,
+    closedBy: row.closed_by,
+    closedAt: row.closed_at?.toISOString?.() || row.closed_at,
+  };
+}
+
 function mapROMSession(row: any) {
   if (!row) return null;
   return {
@@ -59,6 +91,7 @@ function mapROMSession(row: any) {
     organizationId: row.organization_id,
     patientId: row.patient_id,
     clinicianId: row.clinician_id,
+    caseId: row.case_id,
     sessionDate: row.session_date?.toISOString?.() || row.session_date,
     jointType: row.joint_type,
     flexionDegrees: row.flexion_degrees,
@@ -111,6 +144,7 @@ function mapExercisePrescription(row: any) {
     patientId: row.patient_id,
     exerciseId: row.exercise_id,
     clinicianId: row.clinician_id,
+    caseId: row.case_id,
     sets: row.sets,
     reps: row.reps,
     durationSeconds: row.duration_seconds,
@@ -157,6 +191,7 @@ function mapAppointment(row: any) {
     patientId: row.patient_id,
     clinicianId: row.clinician_id,
     organizationId: row.organization_id,
+    caseId: row.case_id,
     scheduledStart: row.scheduled_start?.toISOString?.() || row.scheduled_start,
     scheduledEnd: row.scheduled_end?.toISOString?.() || row.scheduled_end,
     actualStart: row.actual_start?.toISOString?.() || row.actual_start,
@@ -259,6 +294,38 @@ export const resolvers = {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
       return mapUser(result.rows[0]);
     },
+    cases: async (parent: any) => {
+      const result = await query('SELECT * FROM cases WHERE patient_id = $1 ORDER BY start_date DESC', [parent.id]);
+      return result.rows.map(mapCase);
+    },
+    activeCases: async (parent: any) => {
+      const result = await query('SELECT * FROM cases WHERE patient_id = $1 AND status = $2 ORDER BY start_date DESC', [parent.id, 'ACTIVE']);
+      return result.rows.map(mapCase);
+    },
+  },
+
+  Case: {
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
+    },
+    assignedClinician: async (parent: any) => {
+      if (!parent.assignedClinicianId) return null;
+      const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
+      return mapUser(result.rows[0]);
+    },
+    appointments: async (parent: any) => {
+      const result = await query('SELECT * FROM appointments WHERE case_id = $1 ORDER BY scheduled_start DESC', [parent.id]);
+      return result.rows.map(mapAppointment);
+    },
+    romSessions: async (parent: any) => {
+      const result = await query('SELECT * FROM rom_sessions WHERE case_id = $1 ORDER BY session_date DESC', [parent.id]);
+      return result.rows.map(mapROMSession);
+    },
+    exercisePrescriptions: async (parent: any) => {
+      const result = await query('SELECT * FROM exercise_prescriptions WHERE case_id = $1 ORDER BY created_at DESC', [parent.id]);
+      return result.rows.map(mapExercisePrescription);
+    },
   },
 
   ROMSession: {
@@ -269,6 +336,11 @@ export const resolvers = {
     clinician: async (parent: any) => {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
       return mapUser(result.rows[0]);
+    },
+    case: async (parent: any) => {
+      if (!parent.caseId) return null;
+      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
+      return mapCase(result.rows[0]);
     },
   },
 
@@ -284,6 +356,11 @@ export const resolvers = {
     clinician: async (parent: any) => {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
       return mapUser(result.rows[0]);
+    },
+    case: async (parent: any) => {
+      if (!parent.caseId) return null;
+      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
+      return mapCase(result.rows[0]);
     },
     logs: async (parent: any) => {
       const result = await query(
@@ -309,6 +386,11 @@ export const resolvers = {
     clinician: async (parent: any) => {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
       return mapUser(result.rows[0]);
+    },
+    case: async (parent: any) => {
+      if (!parent.caseId) return null;
+      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
+      return mapCase(result.rows[0]);
     },
     romSession: async (parent: any) => {
       if (!parent.romSessionId) return null;
@@ -387,6 +469,83 @@ export const resolvers = {
         [context.user.id]
       );
       return mapPatient(result.rows[0]);
+    },
+
+    // ========== Cases (Episodes of Care) ==========
+    case: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        'SELECT * FROM cases WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapCase(result.rows[0]);
+    },
+
+    cases: async (_: any, { patientId, status }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let queryText = 'SELECT * FROM cases WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (patientId) {
+        params.push(patientId);
+        queryText += ` AND patient_id = $${params.length}`;
+      }
+
+      if (status) {
+        params.push(status);
+        queryText += ` AND status = $${params.length}`;
+      }
+
+      queryText += ' ORDER BY start_date DESC';
+
+      const result = await query(queryText, params);
+      return result.rows.map(mapCase);
+    },
+
+    activeCases: async (_: any, { patientId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let queryText = 'SELECT * FROM cases WHERE organization_id = $1 AND status = $2';
+      const params: any[] = [context.user.organization_id, 'ACTIVE'];
+
+      if (patientId) {
+        params.push(patientId);
+        queryText += ` AND patient_id = $${params.length}`;
+      }
+
+      queryText += ' ORDER BY start_date DESC';
+
+      const result = await query(queryText, params);
+      return result.rows.map(mapCase);
+    },
+
+    myCases: async (_: any, __: any, context: AuthContext) => {
+      if (!context.user || context.user.role !== 'PATIENT') {
+        throw new Error('Only patients can access this');
+      }
+
+      const patientResult = await query(
+        'SELECT id FROM patients WHERE user_id = $1',
+        [context.user.id]
+      );
+
+      if (!patientResult.rows[0]) {
+        return [];
+      }
+
+      const result = await query(
+        'SELECT * FROM cases WHERE patient_id = $1 ORDER BY start_date DESC',
+        [patientResult.rows[0].id]
+      );
+      return result.rows.map(mapCase);
     },
 
     // ========== ROM Sessions ==========
@@ -922,6 +1081,141 @@ export const resolvers = {
       );
 
       return mapPatient(result.rows[0]);
+    },
+
+    // ========== Cases (Episodes of Care) ==========
+    createCase: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can create cases');
+      }
+
+      const result = await query(
+        `INSERT INTO cases (
+          patient_id, organization_id, assigned_clinician_id,
+          diagnosis, icd_10_code, chief_complaint, injury_date,
+          status, start_date, expected_duration_weeks,
+          patient_goals, functional_goals,
+          insurance_authorization, authorized_visits, insurance_case_id,
+          created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        RETURNING *`,
+        [
+          input.patientId,
+          context.user.organization_id,
+          input.assignedClinicianId || context.user.id,
+          input.diagnosis,
+          input.icd10Code,
+          input.chiefComplaint,
+          input.injuryDate,
+          'ACTIVE',
+          input.startDate || new Date(),
+          input.expectedDurationWeeks,
+          input.patientGoals,
+          input.functionalGoals,
+          input.insuranceAuthorization,
+          input.authorizedVisits,
+          input.insuranceCaseId,
+          context.user.id,
+        ]
+      );
+
+      return mapCase(result.rows[0]);
+    },
+
+    updateCase: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can update cases');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.diagnosis) {
+        updates.push(`diagnosis = $${paramCounter++}`);
+        values.push(input.diagnosis);
+      }
+      if (input.icd10Code) {
+        updates.push(`icd_10_code = $${paramCounter++}`);
+        values.push(input.icd10Code);
+      }
+      if (input.chiefComplaint) {
+        updates.push(`chief_complaint = $${paramCounter++}`);
+        values.push(input.chiefComplaint);
+      }
+      if (input.injuryDate) {
+        updates.push(`injury_date = $${paramCounter++}`);
+        values.push(input.injuryDate);
+      }
+      if (input.expectedDurationWeeks) {
+        updates.push(`expected_duration_weeks = $${paramCounter++}`);
+        values.push(input.expectedDurationWeeks);
+      }
+      if (input.patientGoals) {
+        updates.push(`patient_goals = $${paramCounter++}`);
+        values.push(input.patientGoals);
+      }
+      if (input.functionalGoals) {
+        updates.push(`functional_goals = $${paramCounter++}`);
+        values.push(input.functionalGoals);
+      }
+      if (input.assignedClinicianId) {
+        updates.push(`assigned_clinician_id = $${paramCounter++}`);
+        values.push(input.assignedClinicianId);
+      }
+      if (input.status) {
+        updates.push(`status = $${paramCounter++}`);
+        values.push(input.status);
+      }
+      if (input.insuranceAuthorization) {
+        updates.push(`insurance_authorization = $${paramCounter++}`);
+        values.push(input.insuranceAuthorization);
+      }
+      if (input.authorizedVisits !== undefined) {
+        updates.push(`authorized_visits = $${paramCounter++}`);
+        values.push(input.authorizedVisits);
+      }
+      if (input.visitsUsed !== undefined) {
+        updates.push(`visits_used = $${paramCounter++}`);
+        values.push(input.visitsUsed);
+      }
+
+      updates.push('updated_at = CURRENT_TIMESTAMP');
+
+      values.push(id);
+      values.push(context.user.organization_id);
+
+      const result = await query(
+        `UPDATE cases
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapCase(result.rows[0]);
+    },
+
+    closeCase: async (_: any, { id, dischargeSummary, outcomeStatus }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can close cases');
+      }
+
+      const result = await query(
+        `UPDATE cases
+         SET status = 'CLOSED',
+             discharge_summary = $1,
+             outcome_status = $2,
+             end_date = CURRENT_DATE,
+             closed_by = $3,
+             closed_at = CURRENT_TIMESTAMP,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $4 AND organization_id = $5
+         RETURNING *`,
+        [dischargeSummary, outcomeStatus, context.user.id, id, context.user.organization_id]
+      );
+
+      return mapCase(result.rows[0]);
     },
 
     // ========== ROM Sessions ==========

@@ -169,77 +169,144 @@ async function generateMockData() {
     console.log(`   🔗 Linked Jane Doe to user account (portal access enabled)`);
     console.log('');
 
-    // 4. Create Demo ROM Sessions
-    console.log('4/5 Creating demo ROM sessions...');
-    const romSessionsResult = await client.query(`
-      INSERT INTO rom_sessions (
-        organization_id, patient_id, clinician_id,
-        session_date, joint_type,
-        flexion_degrees, extension_degrees, abduction_degrees,
-        keypoints, ml_analysis,
-        subjective, objective, assessment, plan,
+    // 4. Create Cases (Episodes of Care)
+    console.log('4/9 Creating cases (episodes of care)...');
+    const casesResult = await client.query(`
+      INSERT INTO cases (
+        patient_id, organization_id, assigned_clinician_id,
+        case_number, diagnosis, icd_10_code, chief_complaint, injury_date,
+        status, start_date, expected_duration_weeks,
+        patient_goals, functional_goals,
+        insurance_authorization, authorized_visits, visits_used,
         created_by
       ) VALUES
-        -- Jane's first session (7 days ago)
-        ($1, $2, $3, NOW() - INTERVAL '7 days', 'knee',
-         120.5, 5.0, NULL,
-         $4, $5,
+        -- Jane's ACL repair case (ACTIVE)
+        ($1, $2, $3, 'ACL-2024-001',
+         'Post-operative ACL reconstruction (right knee)', 'S83.511A',
+         'Knee instability and pain following soccer injury',
+         '2024-09-15',
+         'ACTIVE', NOW() - INTERVAL '8 weeks', 12,
+         'Return to soccer, full knee ROM, no pain with daily activities',
+         'Achieve 0-135° knee ROM, quad strength 5/5, pass hop test',
+         'AUTH-2024-ACL-001', 24, 8,
+         $3),
+
+        -- Robert's frozen shoulder case (ACTIVE)
+        ($4, $2, $3, 'FS-2024-002',
+         'Adhesive capsulitis (frozen shoulder) - left shoulder', 'M75.00',
+         'Progressive shoulder stiffness and pain, difficulty with overhead activities',
+         '2023-12-01',
+         'ACTIVE', NOW() - INTERVAL '10 weeks', 16,
+         'Full overhead reach, pain-free daily activities, return to work',
+         'Achieve 160° flexion, 40° extension, functional overhead motion',
+         'AUTH-2024-FS-002', 30, 10,
+         $3),
+
+        -- Maria's hip replacement case (ACTIVE, close to discharge)
+        ($5, $2, $3, 'THR-2024-003',
+         'Status post total hip replacement (right hip)', 'Z96.641',
+         'Hip replacement for severe osteoarthritis',
+         '2024-08-01',
+         'ACTIVE', NOW() - INTERVAL '12 weeks', 16,
+         'Independent ambulation, return to gardening, no assistive device',
+         'Achieve normal gait, 100° hip flexion, stairs independence',
+         'AUTH-2024-THR-003', 20, 12,
+         $3)
+      RETURNING id, patient_id, case_number, diagnosis
+    `, [
+      patientIds[0], orgId, clinician.id,  // Jane - ACL
+      patientIds[1],                       // Robert - Frozen shoulder
+      patientIds[2]                        // Maria - Hip replacement
+    ]);
+
+    const caseIds = casesResult.rows.map(r => r.id);
+    casesResult.rows.forEach((c, idx) => {
+      console.log(`   ${idx + 1}. ${c.case_number}: ${c.diagnosis}`);
+    });
+    console.log('');
+
+    // 5. Create Demo ROM Sessions (linked to cases)
+    console.log('5/9 Creating demo ROM sessions...');
+
+    // Jane's ROM sessions (ACL case)
+    await client.query(`
+      INSERT INTO rom_sessions (
+        organization_id, patient_id, clinician_id, case_id,
+        session_date, joint_type,
+        flexion_degrees, extension_degrees,
+        keypoints, ml_analysis,
+        subjective, objective, assessment, plan, created_by
+      ) VALUES
+        ($1, $2, $3, $4, NOW() - INTERVAL '7 days', 'knee', 120.5, 5.0,
+         $5, $6,
          'Patient reports decreased pain this week. Pain 4/10 with activity, 1/10 at rest.',
          'ROM: Flexion 120°, Extension -5°. Gait improving, decreased limp. Quad strength 4/5. Swelling minimal.',
          'Progressing well post-op. Ahead of typical 6-week timeline.',
          'Continue current exercise regimen. Add mini squats. Progress to resistance band exercises. Follow-up in 3 days.',
          $3),
-
-        -- Jane's second session (3 days ago)
-        ($1, $2, $3, NOW() - INTERVAL '3 days', 'knee',
-         125.0, 3.0, NULL,
-         $6, $7,
+        ($1, $2, $3, $4, NOW() - INTERVAL '3 days', 'knee', 125.0, 3.0,
+         $7, $8,
          'Minimal pain during exercises. Pain 2/10 with activity. Patient reports increased confidence.',
          'ROM: Flexion 125°, Extension -3° (improved). Quad strength 4+/5. Gait normalized. No swelling.',
          'Ahead of typical recovery timeline. Ready for advanced strengthening.',
          'Advance to resistance exercises: leg press, hamstring curls. Begin step-ups. RTS protocol initiated.',
-         $3),
+         $3)
+    `, [
+      orgId, patientIds[0], clinician.id, caseIds[0],  // Jane's ACL case
+      JSON.stringify({ landmarks: ['knee', 'ankle', 'hip'], confidence: 0.95 }),
+      JSON.stringify({ overallScore: 85, formFeedback: ['Good knee alignment', 'Maintain straight back'] }),
+      JSON.stringify({ landmarks: ['knee', 'ankle', 'hip'], confidence: 0.97 }),
+      JSON.stringify({ overallScore: 92, formFeedback: ['Excellent form', 'Full ROM achieved'] })
+    ]);
 
-        -- Robert's shoulder session (5 days ago)
-        ($1, $8, $3, NOW() - INTERVAL '5 days', 'shoulder',
-         150.0, 40.0, 140.0,
-         $9, $10,
+    // Robert's ROM session (Frozen shoulder case)
+    await client.query(`
+      INSERT INTO rom_sessions (
+        organization_id, patient_id, clinician_id, case_id,
+        session_date, joint_type,
+        flexion_degrees, extension_degrees, abduction_degrees,
+        keypoints, ml_analysis,
+        subjective, objective, assessment, plan, created_by
+      ) VALUES
+        ($1, $2, $3, $4, NOW() - INTERVAL '5 days', 'shoulder', 150.0, 40.0, 140.0,
+         $5, $6,
          'Shoulder stiffness in morning, improves throughout day. Pain 5/10 with overhead reaching.',
          'ROM: Flexion 150°, Extension 40°, Abduction 140°. Limited overhead reach. Capsular pattern present.',
          'Frozen shoulder phase 2 (freezing stage). Symptoms improving with mobilization.',
          'Continue Grade III-IV mobilizations. Add pendulum exercises. Heat before therapy. Follow-up in 1 week.',
-         $3),
+         $3)
+    `, [
+      orgId, patientIds[1], clinician.id, caseIds[1],  // Robert's frozen shoulder case
+      JSON.stringify({ landmarks: ['shoulder', 'elbow', 'wrist'], confidence: 0.93 }),
+      JSON.stringify({ overallScore: 72, formFeedback: ['Limited overhead motion', 'Good scapular stability'] })
+    ]);
 
-        -- Maria's hip session (2 days ago)
-        ($1, $11, $3, NOW() - INTERVAL '2 days', 'hip',
-         105.0, 10.0, 35.0,
-         $12, $13,
+    // Maria's ROM session (Hip replacement case)
+    await client.query(`
+      INSERT INTO rom_sessions (
+        organization_id, patient_id, clinician_id, case_id,
+        session_date, joint_type,
+        flexion_degrees, extension_degrees, abduction_degrees,
+        keypoints, ml_analysis,
+        subjective, objective, assessment, plan, created_by
+      ) VALUES
+        ($1, $2, $3, $4, NOW() - INTERVAL '2 days', 'hip', 105.0, 10.0, 35.0,
+         $5, $6,
          'Patient reports good progress. Able to ambulate without assistive device. Pain 3/10.',
          'ROM: Flexion 105°, Extension 10°, Abduction 35°. Gait normalized. Trendelenburg sign negative.',
          'Excellent progress post-op hip replacement. Meeting all milestones.',
          'Progress to advanced strengthening: hip bridges, clamshells. Begin stairs training. Discharge planning in 2 weeks.',
          $3)
-      RETURNING id, patient_id, joint_type, session_date
     `, [
-      orgId,
-      patientIds[0], // Jane
-      clinician.id,
-      JSON.stringify({ landmarks: ['knee', 'ankle', 'hip'], confidence: 0.95 }),
-      JSON.stringify({ overallScore: 85, formFeedback: ['Good knee alignment', 'Maintain straight back'] }),
-      JSON.stringify({ landmarks: ['knee', 'ankle', 'hip'], confidence: 0.97 }),
-      JSON.stringify({ overallScore: 92, formFeedback: ['Excellent form', 'Full ROM achieved'] }),
-      patientIds[1], // Robert
-      JSON.stringify({ landmarks: ['shoulder', 'elbow', 'wrist'], confidence: 0.93 }),
-      JSON.stringify({ overallScore: 72, formFeedback: ['Limited overhead motion', 'Good scapular stability'] }),
-      patientIds[2], // Maria
+      orgId, patientIds[2], clinician.id, caseIds[2],  // Maria's hip replacement case
       JSON.stringify({ landmarks: ['hip', 'knee', 'ankle'], confidence: 0.96 }),
       JSON.stringify({ overallScore: 88, formFeedback: ['Symmetric hip motion', 'Good balance'] })
     ]);
 
-    console.log(`   ✅ Created ${romSessionsResult.rows.length} ROM sessions`);
-    romSessionsResult.rows.forEach((session, idx) => {
-      console.log(`      ${idx + 1}. ${session.joint_type} - ${session.session_date.toLocaleDateString()}`);
-    });
+    console.log(`   ✅ Created 4 ROM sessions (linked to cases)`);
+    console.log('      - Jane (ACL case): 2 knee ROM sessions');
+    console.log('      - Robert (Frozen shoulder case): 1 shoulder ROM session');
+    console.log('      - Maria (Hip replacement case): 1 hip ROM session');
     console.log('');
 
     // 5. Create Demo Exercises (insert one at a time to avoid parameter complexity)
@@ -336,33 +403,33 @@ async function generateMockData() {
     console.log('');
 
     // 6. Create Exercise Prescriptions
-    console.log('6/9 Creating exercise prescriptions...');
+    console.log('6/9 Creating exercise prescriptions (linked to cases)...');
     const prescriptionsResult = await client.query(`
       INSERT INTO exercise_prescriptions (
-        patient_id, exercise_id, clinician_id, organization_id,
+        patient_id, exercise_id, clinician_id, organization_id, case_id,
         sets, reps, frequency, start_date, end_date,
         special_instructions, precautions, is_active, created_by
       ) VALUES
-        -- Jane's knee exercise
-        ($1, $2, $3, $4, 3, 10, '2x daily', NOW() - INTERVAL '7 days', NOW() + INTERVAL '30 days',
+        -- Jane's knee exercise (ACL case)
+        ($1, $2, $3, $4, $5, 3, 10, '2x daily', NOW() - INTERVAL '7 days', NOW() + INTERVAL '30 days',
          'Start gently. Ice after if any swelling. Should feel stretch, not sharp pain.',
          'Do not push past 120° until week 8 post-op. Stop if sharp pain occurs.',
          true, $3),
-        -- Robert's shoulder exercise
-        ($5, $6, $3, $4, 3, 60, '3x daily', NOW() - INTERVAL '10 days', NOW() + INTERVAL '45 days',
+        -- Robert's shoulder exercise (Frozen shoulder case)
+        ($6, $7, $3, $4, $8, 3, 60, '3x daily', NOW() - INTERVAL '10 days', NOW() + INTERVAL '45 days',
          'Perform after warm shower for better results. Gravity assists - do not force motion.',
          'Avoid overhead reaching. Stay within pain-free range.',
          true, $3),
-        -- Maria's hip exercise
-        ($7, $8, $3, $4, 2, 12, 'daily', NOW() - INTERVAL '3 days', NOW() + INTERVAL '60 days',
+        -- Maria's hip exercise (Hip replacement case)
+        ($9, $10, $3, $4, $11, 2, 12, 'daily', NOW() - INTERVAL '3 days', NOW() + INTERVAL '60 days',
          'Quality over quantity. Focus on glute activation, not height of lift.',
          'Follow hip precautions: no hip flexion >90°, no adduction past midline, no internal rotation.',
          true, $3)
       RETURNING id, patient_id, exercise_id
     `, [
-      patientIds[0], exerciseIds[0], clinician.id, orgId,  // $1, $2, $3, $4
-      patientIds[1], exerciseIds[1],  // $5, $6 (reuses $3 and $4)
-      patientIds[2], exerciseIds[2]   // $7, $8 (reuses $3 and $4)
+      patientIds[0], exerciseIds[0], clinician.id, orgId, caseIds[0],  // Jane - ACL
+      patientIds[1], exerciseIds[1], caseIds[1],  // Robert - Frozen shoulder
+      patientIds[2], exerciseIds[2], caseIds[2]   // Maria - Hip replacement
     ]);
 
     const prescriptionIds = prescriptionsResult.rows.map(r => r.id);
@@ -404,31 +471,31 @@ async function generateMockData() {
     console.log('');
 
     // 8. Create Appointments
-    console.log('8/9 Creating appointments...');
+    console.log('8/9 Creating appointments (linked to cases)...');
     await client.query(`
       INSERT INTO appointments (
-        patient_id, clinician_id, organization_id,
+        patient_id, clinician_id, organization_id, case_id,
         scheduled_start, scheduled_end, appointment_type, status, notes, created_by
       ) VALUES
-        -- Jane's upcoming follow-up
-        ($1, $2, $3, NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days' + INTERVAL '45 minutes',
+        -- Jane's upcoming follow-up (ACL case)
+        ($1, $2, $3, $4, NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days' + INTERVAL '45 minutes',
          'Follow-up', 'SCHEDULED', 'Week 8 post-op check. Assess ROM, strength. Progress exercises.', $2),
 
-        -- Robert's treatment session (today)
-        ($4, $2, $3, NOW() + INTERVAL '3 hours', NOW() + INTERVAL '3 hours' + INTERVAL '60 minutes',
+        -- Robert's treatment session (Frozen shoulder case)
+        ($5, $2, $3, $6, NOW() + INTERVAL '3 hours', NOW() + INTERVAL '3 hours' + INTERVAL '60 minutes',
          'Treatment', 'CONFIRMED', 'Joint mobilization, PROM exercises, modalities as needed.', $2),
 
-        -- Maria's discharge planning (next week)
-        ($5, $2, $3, NOW() + INTERVAL '5 days', NOW() + INTERVAL '5 days' + INTERVAL '30 minutes',
+        -- Maria's discharge planning (Hip replacement case)
+        ($7, $2, $3, $8, NOW() + INTERVAL '5 days', NOW() + INTERVAL '5 days' + INTERVAL '30 minutes',
          'Discharge Planning', 'SCHEDULED', 'Final assessment. Home exercise program. Return to activity clearance.', $2),
 
-        -- Jane's completed session (linked to ROM)
-        ($1, $2, $3, NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days' + INTERVAL '45 minutes',
+        -- Jane's completed session (ACL case, linked to ROM)
+        ($1, $2, $3, $4, NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days' + INTERVAL '45 minutes',
          'Evaluation', 'COMPLETED', 'ROM assessment completed. Progress excellent.', $2)
     `, [
-      patientIds[0], clinician.id, orgId,  // $1, $2, $3 (shared across all rows)
-      patientIds[1],                       // $4 (reuses $2 and $3)
-      patientIds[2]                        // $5 (reuses $2 and $3)
+      patientIds[0], clinician.id, orgId, caseIds[0],  // Jane - ACL case
+      patientIds[1], caseIds[1],                       // Robert - Frozen shoulder case
+      patientIds[2], caseIds[2]                        // Maria - Hip replacement case
     ]);
 
     console.log('   ✅ Created 4 appointments');
@@ -482,11 +549,12 @@ async function generateMockData() {
     console.log('   - 1 organization (Pilot Physical Therapy)');
     console.log('   - 3 users (1 admin, 1 clinician, 1 patient portal user)');
     console.log('   - 3 patients (Jane, Robert, Maria)');
-    console.log('   - 4 ROM sessions with SOAP notes');
+    console.log('   - 3 cases (ACL repair, frozen shoulder, hip replacement)');
+    console.log('   - 4 ROM sessions (all linked to cases with SOAP notes)');
     console.log('   - 3 exercises (2 public, 1 org-specific)');
-    console.log('   - 3 exercise prescriptions (active treatment plans)');
+    console.log('   - 3 exercise prescriptions (linked to cases)');
     console.log('   - 9 exercise logs (patient compliance tracking)');
-    console.log('   - 4 appointments (2 upcoming, 1 today, 1 completed)');
+    console.log('   - 4 appointments (linked to cases, mix of upcoming/completed)');
     console.log('   - HIPAA audit log initialized');
     console.log('');
     console.log('🔐 HIPAA Features:');

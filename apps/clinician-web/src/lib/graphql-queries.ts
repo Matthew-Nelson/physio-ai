@@ -212,8 +212,30 @@ export const GET_PATIENT_DETAIL = gql`
         name
         type
       }
+      activeCases {
+        id
+        caseNumber
+        diagnosis
+        icd10Code
+        chiefComplaint
+        injuryDate
+        status
+        startDate
+        endDate
+        expectedDurationWeeks
+        patientGoals
+        functionalGoals
+        insuranceAuthorization
+        authorizedVisits
+        visitsUsed
+        assignedClinician {
+          id
+          name
+        }
+        createdAt
+      }
     }
-    
+
     # Appointments (general visits - separate from ROM)
     appointments(patientId: $id) {
       id
@@ -229,7 +251,7 @@ export const GET_PATIENT_DETAIL = gql`
         name
       }
     }
-    
+
     # ROM Assessments (specific measurements)
     romSessions(patientId: $id) {
       id
@@ -250,7 +272,7 @@ export const GET_PATIENT_DETAIL = gql`
         name
       }
     }
-    
+
     # Exercise Prescriptions (treatment plans)
     exercisePrescriptions(patientId: $id, isActive: true) {
       id

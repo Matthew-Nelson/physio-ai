@@ -64,6 +64,62 @@ export const typeDefs = `#graphql
   }
 
   # ============================================
+  # Case Types (Episodes of Care)
+  # ============================================
+
+  type Case {
+    id: ID!
+    caseNumber: String
+    patientId: ID!
+    patient: Patient
+    diagnosis: String!
+    icd10Code: String
+    chiefComplaint: String
+    injuryDate: String
+
+    # Status & Timeline
+    status: CaseStatus!
+    startDate: String!
+    endDate: String
+    expectedDurationWeeks: Int
+
+    # Goals & Outcomes
+    patientGoals: String
+    functionalGoals: String
+    dischargeSummary: String
+    outcomeStatus: String
+
+    # Assignment
+    assignedClinicianId: ID
+    assignedClinician: User
+    organizationId: ID!
+
+    # Insurance
+    insuranceAuthorization: String
+    authorizedVisits: Int
+    visitsUsed: Int
+    insuranceCaseId: String
+
+    # Related data
+    appointments: [Appointment!]
+    romSessions: [ROMSession!]
+    exercisePrescriptions: [ExercisePrescription!]
+
+    # Audit
+    createdAt: String!
+    updatedAt: String!
+    createdBy: ID!
+    closedBy: ID
+    closedAt: String
+  }
+
+  enum CaseStatus {
+    ACTIVE
+    CLOSED
+    ON_HOLD
+  }
+
+  # ============================================
   # Patient Types
   # ============================================
 
@@ -94,6 +150,8 @@ export const typeDefs = `#graphql
     isActive: Boolean!
 
     # Related data
+    cases: [Case!]
+    activeCases: [Case!]  # Only ACTIVE cases
     romSessions: [ROMSession!]
     exercisePrescriptions: [ExercisePrescription!]
     appointments: [Appointment!]
@@ -116,6 +174,8 @@ export const typeDefs = `#graphql
     patient: Patient
     clinicianId: ID!
     clinician: User
+    caseId: ID
+    case: Case
 
     # Session data
     sessionDate: String!
@@ -192,6 +252,8 @@ export const typeDefs = `#graphql
     exercise: Exercise
     clinicianId: ID!
     clinician: User
+    caseId: ID
+    case: Case
 
     # Prescription details
     sets: Int!
@@ -260,6 +322,8 @@ export const typeDefs = `#graphql
     clinicianId: ID!
     clinician: User
     organizationId: ID!
+    caseId: ID
+    case: Case
 
     # When
     scheduledStart: String!
@@ -338,6 +402,12 @@ export const typeDefs = `#graphql
     patients(organizationId: ID): [Patient!]!
     myPatientProfile: Patient  # For patient portal
 
+    # Cases (Episodes of Care)
+    case(id: ID!): Case
+    cases(patientId: ID, status: CaseStatus): [Case!]!
+    activeCases(patientId: ID): [Case!]!  # Shortcut for active cases
+    myCases: [Case!]!  # For patient portal
+
     # ROM Sessions
     romSession(id: ID!): ROMSession
     romSessions(patientId: ID, clinicianId: ID): [ROMSession!]!
@@ -394,6 +464,11 @@ export const typeDefs = `#graphql
     createPatient(input: CreatePatientInput!): Patient!
     updatePatient(id: ID!, input: UpdatePatientInput!): Patient!
     invitePatientToPortal(patientId: ID!, email: String!): Boolean!  # Phase 1.5
+
+    # ========== Case Management (Episodes of Care) ==========
+    createCase(input: CreateCaseInput!): Case!
+    updateCase(id: ID!, input: UpdateCaseInput!): Case!
+    closeCase(id: ID!, dischargeSummary: String!, outcomeStatus: String): Case!
 
     # ========== ROM Sessions ==========
     createROMSession(input: CreateROMSessionInput!): ROMSession!
@@ -476,8 +551,40 @@ export const typeDefs = `#graphql
     isActive: Boolean
   }
 
+  input CreateCaseInput {
+    patientId: ID!
+    diagnosis: String!
+    icd10Code: String
+    chiefComplaint: String
+    injuryDate: String
+    startDate: String!
+    expectedDurationWeeks: Int
+    patientGoals: String
+    functionalGoals: String
+    assignedClinicianId: ID
+    insuranceAuthorization: String
+    authorizedVisits: Int
+    insuranceCaseId: String
+  }
+
+  input UpdateCaseInput {
+    diagnosis: String
+    icd10Code: String
+    chiefComplaint: String
+    injuryDate: String
+    expectedDurationWeeks: Int
+    patientGoals: String
+    functionalGoals: String
+    assignedClinicianId: ID
+    status: CaseStatus
+    insuranceAuthorization: String
+    authorizedVisits: Int
+    visitsUsed: Int
+  }
+
   input CreateROMSessionInput {
     patientId: ID!
+    caseId: ID  # Link to episode of care
     jointType: String!
     sessionDate: String
     flexionDegrees: Float
@@ -535,6 +642,7 @@ export const typeDefs = `#graphql
 
   input CreateExercisePrescriptionInput {
     patientId: ID!
+    caseId: ID  # Link to episode of care
     exerciseId: ID!
     sets: Int!
     reps: Int
@@ -568,6 +676,7 @@ export const typeDefs = `#graphql
 
   input CreateAppointmentInput {
     patientId: ID!
+    caseId: ID  # Link to episode of care
     scheduledStart: String!
     scheduledEnd: String!
     appointmentType: String!

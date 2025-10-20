@@ -30,7 +30,7 @@ import { GET_PATIENTS } from '../../lib/graphql-queries';
 
 export default function PatientsPage() {
   const router = useRouter();
-  
+
   // Fetch real patient data from GraphQL API
   const { data, loading, error } = useQuery(GET_PATIENTS);
 
@@ -192,8 +192,8 @@ export default function PatientsPage() {
                   </TableRow>
                 )}
                 {!loading && patients.map((patient) => (
-                  <TableRow 
-                    key={patient.id} 
+                  <TableRow
+                    key={patient.id}
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => router.push(`/patients/${patient.id}`)}
                   >
