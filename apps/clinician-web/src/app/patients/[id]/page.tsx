@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@phys
 import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Separator } from '@physio-ai/ui';
+import { AIButton } from '@physio-ai/ui';
 import {
   ArrowLeft,
   User,
@@ -30,12 +31,14 @@ import {
 } from 'lucide-react';
 import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
 import { EditPatientModal } from '../../../components/patients/EditPatientModal';
+import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
   const router = useRouter();
   const patientId = params.id as string;
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [romCaptureOpen, setRomCaptureOpen] = useState(false);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -175,6 +178,10 @@ export default function PatientDetailPage() {
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Patient
               </Button>
+              <AIButton variant="ai-neural" onClick={() => setRomCaptureOpen(true)}>
+                <Activity className="mr-2 h-4 w-4" />
+                Capture ROM
+              </AIButton>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
                 New Appointment
@@ -187,6 +194,15 @@ export default function PatientDetailPage() {
             open={editModalOpen}
             onOpenChange={setEditModalOpen}
             patient={patient}
+          />
+
+          {/* ROM Capture Modal */}
+          <ROMCaptureModal
+            open={romCaptureOpen}
+            onClose={() => setRomCaptureOpen(false)}
+            patientId={patient.id}
+            patientName={`${patient.firstName} ${patient.lastName}`}
+            movementType="shoulder-flexion"
           />
 
           {/* Quick Actions */}
