@@ -5,9 +5,11 @@
  * Returns pose detection state and control functions.
  *
  * MediaPipe is loaded dynamically from CDN to avoid webpack bundling issues.
+ * Angle calculations are now data-driven from movement-config.ts
  */
 
 import { useRef, useCallback, useState } from 'react';
+import { MOVEMENT_REGISTRY, calculateAngle as calculateConfiguredAngle } from '../rom/movement-config';
 
 // TypeScript types for MediaPipe (defined manually since we load from CDN)
 interface NormalizedLandmark {
@@ -397,72 +399,20 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
   /**
    * Compute joint angles from landmarks
    *
-   * CLINICAL STANDARD for Shoulder Flexion (AAOS/Goniometry):
-   * - Axis: Acromion (shoulder joint)
-   * - Stationary arm: Parallel to lateral midline of trunk (vertical)
-   * - Moving arm: Lateral midline of humerus (upper arm)
-   * - 0° = Arm at side, 180° = Arm overhead
+   * Now DATA-DRIVEN: Calculates ALL angles defined in MOVEMENT_REGISTRY
+   * This makes the system fully modular - add movements without changing this code!
    */
   const computeAngles = useCallback((landmarks: Landmark[]): Record<string, number> => {
     try {
       const angles: Record<string, number> = {};
 
-      // LEFT SHOULDER FLEXION (Clinical Standard)
-      // Reference: Torso line (shoulder to hip = vertical reference)
-      // Moving: Upper arm (shoulder to elbow)
-      const leftHip = landmarks[23];
-      const leftShoulder = landmarks[11];
-      const leftElbow = landmarks[13];
-
-      if (leftHip && leftShoulder && leftElbow &&
-          leftHip.c > 0.5 && leftShoulder.c > 0.5 && leftElbow.c > 0.5) {
-
-        // Vector 1: From shoulder DOWN to hip (torso/vertical reference)
-        const torsoVector = {
-          x: leftHip.x - leftShoulder.x,
-          y: leftHip.y - leftShoulder.y,
-          z: leftHip.z - leftShoulder.z,
-        };
-
-        // Vector 2: From shoulder to elbow (upper arm)
-        const armVector = {
-          x: leftElbow.x - leftShoulder.x,
-          y: leftElbow.y - leftShoulder.y,
-          z: leftElbow.z - leftShoulder.z,
-        };
-
-        // Calculate angle between torso and arm
-        // This gives us the clinical shoulder flexion angle
-        const angle = calculateAngleBetweenVectors(torsoVector, armVector);
-        angles.leftShoulderFlexion = angle;
-      }
-
-      // RIGHT SHOULDER FLEXION (Clinical Standard)
-      const rightHip = landmarks[24];
-      const rightShoulder = landmarks[12];
-      const rightElbow = landmarks[14];
-
-      if (rightHip && rightShoulder && rightElbow &&
-          rightHip.c > 0.5 && rightShoulder.c > 0.5 && rightElbow.c > 0.5) {
-
-        // Vector 1: From shoulder DOWN to hip (torso/vertical reference)
-        const torsoVector = {
-          x: rightHip.x - rightShoulder.x,
-          y: rightHip.y - rightShoulder.y,
-          z: rightHip.z - rightShoulder.z,
-        };
-
-        // Vector 2: From shoulder to elbow (upper arm)
-        const armVector = {
-          x: rightElbow.x - rightShoulder.x,
-          y: rightElbow.y - rightShoulder.y,
-          z: rightElbow.z - rightShoulder.z,
-        };
-
-        // Calculate angle between torso and arm
-        const angle = calculateAngleBetweenVectors(torsoVector, armVector);
-        angles.rightShoulderFlexion = angle;
-      }
+      // Iterate through ALL configured movements and calculate their angles
+      Object.values(MOVEMENT_REGISTRY).forEach(movementConfig => {
+        const angle = calculateConfiguredAngle(landmarks, movementConfig);
+        if (angle !== null) {
+          angles[movementConfig.angleKey] = angle;
+        }
+      });
 
       return angles;
     } catch (error) {
@@ -471,32 +421,8 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
     }
   }, []);
 
-  /**
-   * Calculate angle between two 3D vectors
-   * Uses dot product formula: angle = arccos(v1 · v2 / (|v1| * |v2|))
-   */
-  function calculateAngleBetweenVectors(
-    v1: { x: number; y: number; z: number },
-    v2: { x: number; y: number; z: number }
-  ): number {
-    // Calculate dot product
-    const dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
-
-    // Calculate magnitudes
-    const mag1 = Math.sqrt(v1.x ** 2 + v1.y ** 2 + v1.z ** 2);
-    const mag2 = Math.sqrt(v2.x ** 2 + v2.y ** 2 + v2.z ** 2);
-
-    // Avoid division by zero
-    if (mag1 === 0 || mag2 === 0) {
-      return 0;
-    }
-
-    // Calculate angle in radians, then convert to degrees
-    const angleRad = Math.acos(Math.max(-1, Math.min(1, dot / (mag1 * mag2))));
-    const angleDeg = (angleRad * 180) / Math.PI;
-
-    return angleDeg;
-  }
+  // Note: Angle calculation is now handled by movement-config.ts
+  // No helper functions needed here - fully data-driven!
 
   /**
    * Clean up resources

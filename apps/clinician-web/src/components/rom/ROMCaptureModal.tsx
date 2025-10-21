@@ -13,67 +13,18 @@ import { Badge } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
 import { Camera, StopCircle, Activity, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { usePoseDetector, PoseFrame, LANDMARK_INDICES } from '../../lib/mediapipe/use-pose-detector';
-// Removed unused import
+import { getMovementConfig, MovementType, getClinicalInterpretation } from '../../lib/rom/movement-config';
 
 interface ROMCaptureModalProps {
   open: boolean;
   onClose: () => void;
   patientId: string;
   patientName: string;
-  movementType?: 'shoulder-flexion' | 'knee-flexion' | 'hip-flexion';
+  movementType?: MovementType;  // Now using type from movement-config
 }
 
-// Starting pose thresholds for different movements
-// CLINICAL STANDARD: 0° = arm at side, 180° = arm overhead
-const STARTING_POSE_THRESHOLDS = {
-  'shoulder-flexion': {
-    minAngle: 0,    // Clinical: 0° = arm at side (anatomical position)
-    maxAngle: 20,   // Allow slight deviation from perfect vertical
-    side: 'left' as const,
-    angleName: 'leftShoulderFlexion',
-    description: 'Stand facing camera with your LEFT arm relaxed at your side',
-    instructions: '📹 Face the camera directly\n👈 Keep your LEFT arm hanging naturally at your side\n🧍 Stand 3-4 feet from camera\n⚠️  Ensure shoulder, elbow, and hip are visible',
-  },
-  'knee-flexion': {
-    minAngle: 160,
-    maxAngle: 180,
-    side: 'left' as const,
-    angleName: 'leftKneeFlexion',
-    description: 'Stand with your left leg straight',
-    instructions: '📹 Face the camera directly\n🦵 Keep your LEFT leg straight\n🧍 Stand 3-4 feet from camera',
-  },
-  'hip-flexion': {
-    minAngle: 160,
-    maxAngle: 180,
-    side: 'left' as const,
-    angleName: 'leftHipFlexion',
-    description: 'Stand with your left leg straight',
-    instructions: '📹 Turn sideways to the camera\n🦵 Stand on your RIGHT leg\n🧍 Stand 3-4 feet from camera',
-  },
-};
-
-// Movement completion thresholds
-// CLINICAL STANDARD: 0° = arm at side, 90° = forward horizontal, 180° = overhead
-const MOVEMENT_COMPLETION_THRESHOLDS = {
-  'shoulder-flexion': {
-    minAngle: 120,  // Minimum acceptable ROM for completion (120° is good functional ROM)
-    stabilityFrames: 5,
-    maxAngle: 180,  // Maximum possible (full overhead)
-    description: 'Raise your LEFT arm forward and up as high as comfortable',
-  },
-  'knee-flexion': {
-    minAngle: 60,
-    stabilityFrames: 5,
-    maxAngle: 135,
-    description: 'Bend your knee',
-  },
-  'hip-flexion': {
-    minAngle: 80,
-    stabilityFrames: 5,
-    maxAngle: 120,
-    description: 'Lift your leg forward',
-  },
-};
+// NOTE: All movement configurations now come from movement-config.ts
+// No more hardcoded thresholds here!
 
 export function ROMCaptureModal({
   open,
@@ -85,6 +36,11 @@ export function ROMCaptureModal({
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [videoResolution, setVideoResolution] = useState({ width: 1280, height: 720 });
+
+  // Get movement configuration (data-driven!)
+  const movementConfig = getMovementConfig(movementType);
+  const startingPose = movementConfig.startingPose;
+  const completionThreshold = movementConfig.completion;
 
   // Use the pose detector hook
   const {
@@ -121,10 +77,6 @@ export function ROMCaptureModal({
   // Quality metrics
   const [avgConfidence, setAvgConfidence] = useState(0);
 
-  // Get thresholds for current movement type
-  const startingPose = STARTING_POSE_THRESHOLDS[movementType];
-  const completionThreshold = MOVEMENT_COMPLETION_THRESHOLDS[movementType];
-
   /**
    * Set up pose results callback
    */
@@ -133,8 +85,8 @@ export function ROMCaptureModal({
       setCurrentFrame(frame);
       setAvgConfidence(frame.quality.avgConfidence);
 
-      // Get the angle for the target joint
-      const currentAngle = frame.angles[startingPose.angleName];
+      // Get the angle for the target joint (from movement config)
+      const currentAngle = frame.angles[movementConfig.angleKey];
 
       if (!currentAngle || frame.quality.avgConfidence < 0.7) {
         // Not enough confidence or angle not detected
@@ -224,7 +176,7 @@ export function ROMCaptureModal({
         drawSkeleton(frame, state);
       }
     });
-  }, [onResults, startingPose, completionThreshold, isReady, isRecording, isComplete, readyFrameCount, stabilityFrameCount, maxAngleReached, capturedFrames.length]);
+  }, [onResults, movementConfig, startingPose, completionThreshold, isReady, isRecording, isComplete, readyFrameCount, stabilityFrameCount, maxAngleReached, capturedFrames.length]);
 
   /**
    * Request camera permission and start video
@@ -448,10 +400,10 @@ export function ROMCaptureModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Activity className="h-5 w-5" />
-            {movementType.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')} - {patientName}
+            {movementConfig.clinicalName} - {patientName}
           </DialogTitle>
           <DialogDescription>
-            Automatic movement detection. Position yourself 6-8 feet from the camera with adequate lighting.
+            {movementConfig.description}. {movementConfig.instructions.cameraPlacement}.
             The system will automatically detect when you're in the starting pose and track your movement.
           </DialogDescription>
         </DialogHeader>
@@ -461,26 +413,35 @@ export function ROMCaptureModal({
           <Alert variant="info">
             <Activity className="h-4 w-4" />
             <AlertDescription>
-              <div className="font-semibold mb-1">{startingPose.description}</div>
-              <div className="text-sm whitespace-pre-line">{startingPose.instructions}</div>
+              <div className="font-semibold mb-2">{movementConfig.name}</div>
+              <div className="text-sm space-y-1">
+                <p><strong>Setup:</strong></p>
+                <ul className="list-disc list-inside ml-2">
+                  {movementConfig.instructions.setup.map((instruction, i) => (
+                    <li key={i}>{instruction}</li>
+                  ))}
+                </ul>
+                <p className="mt-2"><strong>Starting Position:</strong> {movementConfig.instructions.startingPosition}</p>
+                <p><strong>Movement:</strong> {movementConfig.instructions.movement}</p>
+              </div>
             </AlertDescription>
           </Alert>
 
           {/* Debug Panel - Real-time angle detection */}
           {currentFrame && (
             <div className="bg-muted p-4 rounded-lg space-y-2 font-mono text-sm">
-              <div className="font-bold text-base mb-2">📊 Real-time Detection</div>
+              <div className="font-bold text-base mb-2">📊 Real-time Detection - {movementConfig.joint}</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-muted-foreground">Left Shoulder:</span>
+                  <span className="text-muted-foreground">{movementConfig.name}:</span>
                   <span className="ml-2 font-bold">
-                    {currentFrame.angles.leftShoulderFlexion?.toFixed(1) || 'N/A'}°
+                    {currentFrame.angles[movementConfig.angleKey]?.toFixed(1) || 'N/A'}°
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Right Shoulder:</span>
+                  <span className="text-muted-foreground">Normal Range:</span>
                   <span className="ml-2 font-bold">
-                    {currentFrame.angles.rightShoulderFlexion?.toFixed(1) || 'N/A'}°
+                    {movementConfig.clinicalRanges.normal.min}-{movementConfig.clinicalRanges.normal.max}°
                   </span>
                 </div>
                 <div>
@@ -507,11 +468,19 @@ export function ROMCaptureModal({
                     {isComplete ? '✅ Complete' : isRecording ? '🔴 Recording' : isReady ? '🟢 Ready' : '⚪ Waiting for starting pose'}
                   </span>
                 </div>
-                {isRecording && (
-                  <div className="col-span-2">
-                    <span className="text-muted-foreground">Max Angle:</span>
-                    <span className="ml-2 font-bold">{maxAngleReached.toFixed(1)}°</span>
-                  </div>
+                {isRecording && maxAngleReached > 0 && (
+                  <>
+                    <div className="col-span-2">
+                      <span className="text-muted-foreground">Peak Angle:</span>
+                      <span className="ml-2 font-bold">{maxAngleReached.toFixed(1)}°</span>
+                    </div>
+                    <div className="col-span-2">
+                      <span className="text-muted-foreground">Clinical Interpretation:</span>
+                      <span className="ml-2 font-bold">
+                        {getClinicalInterpretation(maxAngleReached, movementType).category}
+                      </span>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
