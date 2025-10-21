@@ -193,6 +193,11 @@ export const typeDefs = `#graphql
     keypoints: JSON
     mlAnalysis: JSON
 
+    # Keyframe data (NEW - encrypted pose data)
+    hasKeyframes: Boolean!
+    keyframeCount: Int!
+    keyframes: ROMKeyframes  # Link to encrypted keyframe data
+
     # SOAP notes (embedded)
     subjective: String
     objective: String
@@ -202,6 +207,39 @@ export const typeDefs = `#graphql
     # Audit
     createdAt: String!
     createdBy: ID!
+  }
+
+  # ============================================
+  # ROM Keyframes Types (HIPAA-Compliant Storage)
+  # ============================================
+
+  type ROMKeyframes {
+    id: ID!
+    organizationId: ID!
+    romSessionId: ID!
+    
+    # Encrypted data (client-side AES-256-GCM)
+    encryptedPayload: JSON!
+    
+    # Metadata (unencrypted for querying)
+    frameCount: Int!
+    durationMs: Int!
+    movementType: String!
+    
+    # Summary statistics (unencrypted for display)
+    peakAngle: Float
+    avgConfidence: Float
+    qualityScore: String
+    
+    # Encryption metadata
+    encryptionVersion: String!
+    encryptionKeyId: ID
+    
+    # Audit
+    createdAt: String!
+    createdBy: ID!
+    updatedAt: String!
+    updatedBy: ID
   }
 
   # ============================================
@@ -473,6 +511,9 @@ export const typeDefs = `#graphql
     # ========== ROM Sessions ==========
     createROMSession(input: CreateROMSessionInput!): ROMSession!
     updateROMSession(id: ID!, input: UpdateROMSessionInput!): ROMSession!
+    
+    # ========== ROM Keyframes (Encrypted Pose Data) ==========
+    createROMKeyframes(input: CreateROMKeyframesInput!): ROMKeyframes!
 
     # ========== Exercise Management ==========
     createExercise(input: CreateExerciseInput!): Exercise!
@@ -610,6 +651,26 @@ export const typeDefs = `#graphql
     objective: String
     assessment: String
     plan: String
+  }
+
+  input CreateROMKeyframesInput {
+    romSessionId: ID!
+    
+    # Encrypted payload (client-side encrypted)
+    encryptedPayload: JSON!
+    
+    # Metadata
+    frameCount: Int!
+    durationMs: Int!
+    movementType: String!
+    
+    # Summary stats
+    peakAngle: Float!
+    avgConfidence: Float!
+    qualityScore: String!
+    
+    # Encryption info
+    encryptionVersion: String!
   }
 
   input CreateExerciseInput {

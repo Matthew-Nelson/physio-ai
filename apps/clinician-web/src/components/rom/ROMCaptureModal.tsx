@@ -14,6 +14,9 @@ import { Alert, AlertDescription } from '@physio-ai/ui';
 import { Camera, StopCircle, Activity, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { usePoseDetector, PoseFrame, LANDMARK_INDICES } from '../../lib/mediapipe/use-pose-detector';
 import { getMovementConfig, MovementType, getClinicalInterpretation } from '../../lib/rom/movement-config';
+import { encryptKeyframes, calculateFrameSummary } from '../../lib/encryption/keyframe-encryption';
+import { useMutation } from '@apollo/client';
+import { CREATE_ROM_SESSION_MUTATION, CREATE_ROM_KEYFRAMES_MUTATION } from '../../lib/graphql-queries';
 
 interface ROMCaptureModalProps {
   open: boolean;
@@ -24,7 +27,7 @@ interface ROMCaptureModalProps {
 }
 
 // NOTE: All movement configurations now come from movement-config.ts
-// No more hardcoded thresholds here!
+// GraphQL queries/mutations imported from centralized graphql-queries.ts
 
 export function ROMCaptureModal({
   open,
@@ -41,6 +44,11 @@ export function ROMCaptureModal({
   const movementConfig = getMovementConfig(movementType);
   const startingPose = movementConfig.startingPose;
   const completionThreshold = movementConfig.completion;
+
+  // GraphQL mutations
+  const [createROMSession] = useMutation(CREATE_ROM_SESSION_MUTATION);
+  const [createROMKeyframes] = useMutation(CREATE_ROM_KEYFRAMES_MUTATION);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Use the pose detector hook
   const {
@@ -336,20 +344,100 @@ export function ROMCaptureModal({
       return;
     }
 
-    console.log('💾 Saving ROM session', {
-      patientId,
-      frameCount: capturedFrames.length,
-      duration: (capturedFrames[capturedFrames.length - 1].t - capturedFrames[0].t) / 1000,
-    });
+    setIsSaving(true);
+    setError(null);
 
-    // Log sample frame data for inspection
-    console.log('📊 Sample frame data:', capturedFrames[0]);
+    try {
+      console.log('💾 Starting save process...', {
+        patientId,
+        frameCount: capturedFrames.length,
+        movementType,
+      });
 
-    // TODO: Encrypt and upload to server
-    // For now, just log the data
+      // Step 1: Calculate summary statistics
+      const summary = calculateFrameSummary(capturedFrames, movementType);
+      console.log('📊 Summary stats:', summary);
 
-    onClose();
-  }, [capturedFrames, patientId, onClose]);
+      // Step 2: Get organization ID (from localStorage auth token payload)
+      // TODO: Get from auth context properly
+      const token = localStorage.getItem('auth_token');
+      let organizationId = 'unknown';
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          organizationId = payload.organization_id || 'unknown';
+        } catch {
+          console.warn('Could not parse token for org ID');
+        }
+      }
+
+      // Step 3: Encrypt keyframe data (client-side HIPAA compliance)
+      console.log('🔐 Encrypting keyframe data...');
+      const encryptedPayload = await encryptKeyframes(
+        capturedFrames,
+        organizationId,
+        patientId
+      );
+      console.log('✅ Encryption complete');
+
+      // Step 4: Create ROM Session first
+      console.log('📝 Creating ROM session...');
+      const sessionResult = await createROMSession({
+        variables: {
+          input: {
+            patientId,
+            jointType: movementConfig.joint,
+            sessionDate: new Date().toISOString(),
+            flexionDegrees: summary.peakAngle,
+            subjective: `${movementConfig.name} assessment captured via AI pose detection`,
+            objective: `Peak ROM: ${summary.peakAngle.toFixed(1)}°. Quality: ${summary.qualityScore}. Confidence: ${(summary.avgConfidence * 100).toFixed(0)}%`,
+            assessment: getClinicalInterpretation(summary.peakAngle, movementType).description,
+            plan: 'Continue therapy as prescribed',
+          },
+        },
+      });
+
+      const romSessionId = sessionResult.data.createROMSession.id;
+      console.log('✅ ROM session created:', romSessionId);
+
+      // Step 5: Save encrypted keyframes
+      console.log('💾 Saving encrypted keyframes...');
+      await createROMKeyframes({
+        variables: {
+          input: {
+            romSessionId,
+            encryptedPayload: encryptedPayload,
+            frameCount: summary.frameCount,
+            durationMs: summary.durationMs,
+            movementType,
+            peakAngle: summary.peakAngle,
+            avgConfidence: summary.avgConfidence,
+            qualityScore: summary.qualityScore,
+            encryptionVersion: 'AES-256-GCM-v1',
+          },
+        },
+      });
+
+      console.log('✅ ROM session saved successfully!');
+      console.log('📊 Summary:', {
+        sessionId: romSessionId,
+        movement: movementConfig.name,
+        peakAngle: `${summary.peakAngle.toFixed(1)}°`,
+        frames: summary.frameCount,
+        duration: `${(summary.durationMs / 1000).toFixed(1)}s`,
+        quality: summary.qualityScore,
+      });
+
+      // Close modal on success
+      onClose();
+    } catch (err: unknown) {
+      console.error('❌ Save failed:', err);
+      const error = err as Error;
+      setError(`Failed to save ROM session: ${error.message || 'Unknown error'}. Please try again.`);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [capturedFrames, patientId, movementType, movementConfig, onClose, createROMSession, createROMKeyframes]);
 
   /**
    * Initialize pose detector when modal opens
@@ -662,11 +750,20 @@ export function ROMCaptureModal({
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={!isComplete || capturedFrames.length === 0}
+                disabled={!isComplete || capturedFrames.length === 0 || isSaving}
                 className="gap-2"
               >
-                <CheckCircle2 className="h-4 w-4" />
-                Save Session
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    Save Session
+                  </>
+                )}
               </Button>
             </div>
           </div>

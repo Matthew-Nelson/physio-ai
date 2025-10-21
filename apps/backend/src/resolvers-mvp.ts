@@ -102,12 +102,36 @@ function mapROMSession(row: any) {
     externalRotationDegrees: row.external_rotation_degrees,
     keypoints: row.keypoints,
     mlAnalysis: row.ml_analysis,
+    hasKeyframes: row.has_keyframes || false,
+    keyframeCount: row.keyframe_count || 0,
     subjective: row.subjective,
     objective: row.objective,
     assessment: row.assessment,
     plan: row.plan,
     createdAt: row.created_at?.toISOString?.() || row.created_at,
     createdBy: row.created_by,
+  };
+}
+
+function mapROMKeyframes(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    romSessionId: row.rom_session_id,
+    encryptedPayload: row.encrypted_payload,
+    frameCount: row.frame_count,
+    durationMs: row.duration_ms,
+    movementType: row.movement_type,
+    peakAngle: row.peak_angle,
+    avgConfidence: row.avg_confidence,
+    qualityScore: row.quality_score,
+    encryptionVersion: row.encryption_version,
+    encryptionKeyId: row.encryption_key_id,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    createdBy: row.created_by,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    updatedBy: row.updated_by,
   };
 }
 
@@ -336,6 +360,16 @@ export const resolvers = {
     clinician: async (parent: any) => {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
       return mapUser(result.rows[0]);
+    },
+    keyframes: async (parent: any) => {
+      // Only return keyframes if they exist
+      if (!parent.hasKeyframes) return null;
+      
+      const result = await query(
+        'SELECT * FROM rom_keyframes WHERE rom_session_id = $1 ORDER BY created_at DESC LIMIT 1',
+        [parent.id]
+      );
+      return mapROMKeyframes(result.rows[0]);
     },
     case: async (parent: any) => {
       if (!parent.caseId) return null;
@@ -1255,6 +1289,58 @@ export const resolvers = {
       );
 
       return mapROMSession(result.rows[0]);
+    },
+
+    // ========== ROM Keyframes (Encrypted Pose Data) ==========
+    createROMKeyframes: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians can create ROM keyframes');
+      }
+
+      // Verify ROM session exists and belongs to this organization
+      const sessionCheck = await query(
+        `SELECT id, organization_id, patient_id FROM rom_sessions 
+         WHERE id = $1 AND organization_id = $2`,
+        [input.romSessionId, context.user.organization_id]
+      );
+
+      if (sessionCheck.rows.length === 0) {
+        throw new Error('ROM session not found or access denied');
+      }
+
+      // Insert encrypted keyframe data
+      const result = await query(
+        `INSERT INTO rom_keyframes (
+          organization_id, rom_session_id, encrypted_payload,
+          frame_count, duration_ms, movement_type,
+          peak_angle, avg_confidence, quality_score,
+          encryption_version, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        RETURNING *`,
+        [
+          context.user.organization_id,
+          input.romSessionId,
+          input.encryptedPayload,
+          input.frameCount,
+          input.durationMs,
+          input.movementType,
+          input.peakAngle,
+          input.avgConfidence,
+          input.qualityScore,
+          input.encryptionVersion,
+          context.user.id,
+        ]
+      );
+
+      // Update ROM session to reflect keyframes
+      await query(
+        `UPDATE rom_sessions 
+         SET has_keyframes = TRUE, keyframe_count = $1
+         WHERE id = $2`,
+        [input.frameCount, input.romSessionId]
+      );
+
+      return mapROMKeyframes(result.rows[0]);
     },
 
     // TODO: Add remaining mutations (updateROMSession, createExercise, etc.)

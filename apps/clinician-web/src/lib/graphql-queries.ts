@@ -421,15 +421,36 @@ export const CREATE_ROM_SESSION_MUTATION = gql`
   mutation CreateROMSession($input: CreateROMSessionInput!) {
     createROMSession(input: $input) {
       id
-      sessionDate
+      patientId
       jointType
+      sessionDate
       flexionDegrees
       extensionDegrees
       abductionDegrees
+      hasKeyframes
+      keyframeCount
       subjective
       objective
       assessment
       plan
+      createdAt
+    }
+  }
+`;
+
+export const CREATE_ROM_KEYFRAMES_MUTATION = gql`
+  mutation CreateROMKeyframes($input: CreateROMKeyframesInput!) {
+    createROMKeyframes(input: $input) {
+      id
+      romSessionId
+      frameCount
+      durationMs
+      movementType
+      peakAngle
+      avgConfidence
+      qualityScore
+      encryptionVersion
+      createdAt
     }
   }
 `;
