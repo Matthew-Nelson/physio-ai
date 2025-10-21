@@ -165,12 +165,22 @@ export async function encryptKeyframes(
       arrayBufferToBase64(salt),
     ]);
 
-    return {
+    const payload = {
       encryptedData: encryptedBase64,
       iv: ivBase64,
       salt: saltBase64,
       version: 'AES-256-GCM-v1',
     };
+
+    console.log('🔐 Encryption complete', {
+      encryptedDataLength: encryptedBase64.length,
+      ivLength: ivBase64.length,
+      saltLength: saltBase64.length,
+      originalFrames: frames.length,
+      organizationId,
+    });
+
+    return payload;
   } catch (error) {
     console.error('Encryption failed:', error);
     throw new Error('Failed to encrypt keyframe data. Please try again.');
@@ -189,23 +199,42 @@ export async function decryptKeyframes(
   organizationId: string
 ): Promise<{ frames: PoseFrame[]; metadata: { organizationId: string; patientId: string; capturedAt: string; clientVersion: string } }> {
   try {
+    console.log('🔓 Starting decryption...', {
+      hasEncryptedData: !!payload.encryptedData,
+      hasIV: !!payload.iv,
+      hasSalt: !!payload.salt,
+      version: payload.version,
+      encryptedDataLength: payload.encryptedData?.length,
+      ivLength: payload.iv?.length,
+      saltLength: payload.salt?.length,
+      organizationId,
+      passphrase: `physio-ai-${organizationId}`,
+    });
+
     // Derive same key used for encryption
     const passphrase = `physio-ai-${organizationId}`;
-    const salt = base64ToArrayBuffer(payload.salt);
-    const key = await deriveKeyFromPassphrase(passphrase, salt as BufferSource);
+    const saltBytes = base64ToArrayBuffer(payload.salt);
+    const key = await deriveKeyFromPassphrase(passphrase, saltBytes);
+
+    console.log('✅ Key derived from passphrase');
 
     // Decode IV and encrypted data from base64
-    const iv = base64ToArrayBuffer(payload.iv);
-    const encryptedData = base64ToArrayBuffer(payload.encryptedData);
+    const ivBytes = base64ToArrayBuffer(payload.iv);
+    const encryptedBytes = base64ToArrayBuffer(payload.encryptedData);
+
+    console.log('✅ Base64 decoded', {
+      ivLength: ivBytes.length,
+      dataLength: encryptedBytes.length,
+    });
 
     // Decrypt using AES-256-GCM
     const decrypted = await window.crypto.subtle.decrypt(
       {
         name: 'AES-GCM',
-        iv: iv as BufferSource,
+        iv: ivBytes,
       },
       key,
-      encryptedData as BufferSource
+      encryptedBytes
     );
 
     // Convert back to JSON

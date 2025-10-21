@@ -23,6 +23,7 @@ interface ROMCaptureModalProps {
   onClose: () => void;
   patientId: string;
   patientName: string;
+  organizationId: string;  // For encryption key derivation
   movementType?: MovementType;  // Now using type from movement-config
 }
 
@@ -34,6 +35,7 @@ export function ROMCaptureModal({
   onClose,
   patientId,
   patientName,
+  organizationId,
   movementType = 'shoulder-flexion',
 }: ROMCaptureModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -358,29 +360,21 @@ export function ROMCaptureModal({
       const summary = calculateFrameSummary(capturedFrames, movementType);
       console.log('📊 Summary stats:', summary);
 
-      // Step 2: Get organization ID (from localStorage auth token payload)
-      // TODO: Get from auth context properly
-      const token = localStorage.getItem('auth_token');
-      let organizationId = 'unknown';
-      if (token) {
-        try {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          organizationId = payload.organization_id || 'unknown';
-        } catch {
-          console.warn('Could not parse token for org ID');
-        }
-      }
-
-      // Step 3: Encrypt keyframe data (client-side HIPAA compliance)
-      console.log('🔐 Encrypting keyframe data...');
+      // Step 2: Encrypt keyframe data (client-side HIPAA compliance)
+      console.log('🔐 Encrypting keyframe data with org ID:', organizationId);
       const encryptedPayload = await encryptKeyframes(
         capturedFrames,
         organizationId,
         patientId
       );
-      console.log('✅ Encryption complete');
+      console.log('✅ Encryption complete. Payload structure:', {
+        hasEncryptedData: !!encryptedPayload.encryptedData,
+        hasIV: !!encryptedPayload.iv,
+        hasSalt: !!encryptedPayload.salt,
+        version: encryptedPayload.version,
+      });
 
-      // Step 4: Create ROM Session first
+      // Step 3: Create ROM Session first
       console.log('📝 Creating ROM session...');
       const sessionResult = await createROMSession({
         variables: {
@@ -400,7 +394,7 @@ export function ROMCaptureModal({
       const romSessionId = sessionResult.data.createROMSession.id;
       console.log('✅ ROM session created:', romSessionId);
 
-      // Step 5: Save encrypted keyframes
+      // Step 4: Save encrypted keyframes
       console.log('💾 Saving encrypted keyframes...');
       await createROMKeyframes({
         variables: {

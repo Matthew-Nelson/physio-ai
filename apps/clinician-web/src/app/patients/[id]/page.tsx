@@ -32,6 +32,7 @@ import {
 import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
 import { EditPatientModal } from '../../../components/patients/EditPatientModal';
 import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
+import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -39,6 +40,8 @@ export default function PatientDetailPage() {
   const patientId = params.id as string;
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [romCaptureOpen, setRomCaptureOpen] = useState(false);
+  const [replayModalOpen, setReplayModalOpen] = useState(false);
+  const [selectedKeyframeData, setSelectedKeyframeData] = useState<any>(null);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -202,8 +205,23 @@ export default function PatientDetailPage() {
             onClose={() => setRomCaptureOpen(false)}
             patientId={patient.id}
             patientName={`${patient.firstName} ${patient.lastName}`}
+            organizationId={patient.organization?.id || patient.organizationId}
             movementType="shoulder-flexion"
           />
+
+          {/* ROM Replay Modal */}
+          {selectedKeyframeData && (
+            <ROMReplayModal
+              open={replayModalOpen}
+              onClose={() => {
+                setReplayModalOpen(false);
+                setSelectedKeyframeData(null);
+              }}
+              keyframeData={selectedKeyframeData}
+              organizationId={patient.organization?.id || patient.organizationId}
+              patientName={`${patient.firstName} ${patient.lastName}`}
+            />
+          )}
 
           {/* Quick Actions */}
           <div className="grid gap-3 md:grid-cols-3">
@@ -608,13 +626,58 @@ export default function PatientDetailPage() {
                     {romSessions.slice(0, 5).map((session: any) => (
                       <div key={session.id} className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
                         <div className="flex items-center justify-between mb-2">
-                          <div>
-                            <p className="text-sm font-medium capitalize">{session.jointType} ROM</p>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium capitalize">{session.jointType} ROM</p>
+                              {session.hasKeyframes && (
+                                <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+                                  🎥 AI Capture
+                                </Badge>
+                              )}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                               {formatDate(session.sessionDate)} • {session.clinician.name}
                             </p>
                           </div>
                         </div>
+
+                        {/* Keyframe Metadata (if available) */}
+                        {session.keyframes && (
+                          <div className="mb-2 p-2 bg-purple-50 rounded border border-purple-100">
+                            <div className="grid grid-cols-3 gap-2 text-xs">
+                              <div>
+                                <span className="text-muted-foreground">Movement:</span>
+                                <span className="ml-1 font-medium capitalize">{session.keyframes.movementType?.replace('-', ' ')}</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Peak:</span>
+                                <span className="ml-1 font-medium">{session.keyframes.peakAngle?.toFixed(1)}°</span>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground">Quality:</span>
+                                <span className="ml-1 font-medium">{session.keyframes.qualityScore}</span>
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between mt-2">
+                              <span className="text-xs text-muted-foreground">
+                                {session.keyframes.frameCount} frames • {(session.keyframes.durationMs / 1000).toFixed(1)}s • {(session.keyframes.avgConfidence * 100).toFixed(0)}% confidence
+                              </span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 text-xs"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedKeyframeData(session.keyframes);
+                                  setReplayModalOpen(true);
+                                }}
+                              >
+                                View Replay →
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="grid grid-cols-3 gap-2 text-xs">
                           {session.flexionDegrees && (
                             <div>

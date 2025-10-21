@@ -269,6 +269,20 @@ export const GET_PATIENT_DETAIL = gql`
       adductionDegrees
       internalRotationDegrees
       externalRotationDegrees
+      hasKeyframes
+      keyframeCount
+      keyframes {
+        id
+        frameCount
+        durationMs
+        movementType
+        peakAngle
+        avgConfidence
+        qualityScore
+        encryptedPayload
+        encryptionVersion
+        createdAt
+      }
       subjective
       objective
       assessment
