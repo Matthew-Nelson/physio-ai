@@ -47,9 +47,13 @@ export function ROMCaptureModal({
   const startingPose = movementConfig.startingPose;
   const completionThreshold = movementConfig.completion;
 
-  // GraphQL mutations
-  const [createROMSession] = useMutation(CREATE_ROM_SESSION_MUTATION);
-  const [createROMKeyframes] = useMutation(CREATE_ROM_KEYFRAMES_MUTATION);
+  // GraphQL mutations (with auto-refetch to update patient detail page)
+  const [createROMSession] = useMutation(CREATE_ROM_SESSION_MUTATION, {
+    refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
+  });
+  const [createROMKeyframes] = useMutation(CREATE_ROM_KEYFRAMES_MUTATION, {
+    refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
+  });
   const [isSaving, setIsSaving] = useState(false);
 
   // Use the pose detector hook
