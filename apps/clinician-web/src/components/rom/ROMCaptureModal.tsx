@@ -41,6 +41,7 @@ export function ROMCaptureModal({
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [videoResolution, setVideoResolution] = useState({ width: 1280, height: 720 });
+  // Note: videoResolution used in debug panel
 
   // Get movement configuration (data-driven!)
   const movementConfig = getMovementConfig(movementType);
@@ -214,20 +215,48 @@ export function ROMCaptureModal({
       });
 
       videoRef.current.srcObject = stream;
+
+      // Wait for video metadata to load (PROVEN approach from barebones test)
+      await new Promise<void>((resolve) => {
+        if (videoRef.current) {
+          videoRef.current.onloadedmetadata = () => {
+            console.log('✅ Video metadata loaded');
+            resolve();
+          };
+        }
+      });
+
       await videoRef.current.play();
 
-      // Get actual video resolution after stream starts
-      const videoTrack = stream.getVideoTracks()[0];
-      const settings = videoTrack.getSettings();
-      const actualWidth = settings.width || 1280;
-      const actualHeight = settings.height || 720;
+      // Small delay for stability
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Get video natural dimensions (what MediaPipe processes)
+      // Use videoTrack settings for actual stream resolution, not videoWidth which might be wrong
+      const videoTrack = videoRef.current.srcObject?.getVideoTracks()[0];
+      const trackSettings = videoTrack?.getSettings();
+      const actualWidth = trackSettings?.width || videoRef.current.videoWidth;
+      const actualHeight = trackSettings?.height || videoRef.current.videoHeight;
+
+      console.log('📹 Video natural dimensions:', {
+        width: actualWidth,
+        height: actualHeight,
+        note: 'Canvas will match these exactly (screen-size independent)'
+      });
 
       setVideoResolution({ width: actualWidth, height: actualHeight });
 
-      // Update canvas to match video resolution
+      // Set canvas to EXACT match (PROVEN to work in barebones test)
       if (canvasRef.current) {
         canvasRef.current.width = actualWidth;
         canvasRef.current.height = actualHeight;
+
+        const match = canvasRef.current.width === actualWidth && canvasRef.current.height === actualHeight;
+        console.log('🎨 Canvas dimensions set:', {
+          canvas: { width: canvasRef.current.width, height: canvasRef.current.height },
+          video: { width: actualWidth, height: actualHeight },
+          match: match ? '✅ PERFECT' : '❌ MISMATCH'
+        });
       }
 
       console.log('📹 Camera started', {
@@ -278,6 +307,9 @@ export function ROMCaptureModal({
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+    // Coordinate mapping: Direct multiplication (proven approach)
+    // Canvas = video natural dimensions, so: x = lm.x * canvas.width works perfectly
+
     // State-based colors
     const stateColors = {
       'waiting': { landmark: '#94a3b8', connection: '#64748b' },
@@ -289,15 +321,28 @@ export function ROMCaptureModal({
 
     const colors = stateColors[state as keyof typeof stateColors] || stateColors.waiting;
 
-    // Draw landmarks
-    frame.landmarks.forEach((lm) => {
+    // SIMPLEST APPROACH: Direct mapping like MediaPipe official examples
+    // Canvas dimensions match video natural dimensions, so just multiply
+    frame.landmarks.forEach((lm, index) => {
       const x = lm.x * canvas.width;
       const y = lm.y * canvas.height;
 
+      // Draw landmark dot
       ctx.beginPath();
       ctx.arc(x, y, 5, 0, 2 * Math.PI);
       ctx.fillStyle = colors.landmark;
       ctx.fill();
+
+      // DEBUG: Draw landmark index numbers for key landmarks
+      if (index === LANDMARK_INDICES.NOSE ||
+          index === LANDMARK_INDICES.LEFT_EYE ||
+          index === LANDMARK_INDICES.RIGHT_EYE ||
+          index === LANDMARK_INDICES.LEFT_SHOULDER ||
+          index === LANDMARK_INDICES.RIGHT_SHOULDER) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '12px Arial';
+        ctx.fillText(index.toString(), x + 8, y - 8);
+      }
     });
 
     // Draw connections (skeleton)
@@ -514,7 +559,7 @@ export function ROMCaptureModal({
           </Alert>
 
           {/* Debug Panel - Real-time angle detection */}
-          {currentFrame && (
+          {/* {currentFrame && (
             <div className="bg-muted p-4 rounded-lg space-y-2 font-mono text-sm">
               <div className="font-bold text-base mb-2">📊 Real-time Detection - {movementConfig.joint}</div>
               <div className="grid grid-cols-2 gap-2">
@@ -570,7 +615,7 @@ export function ROMCaptureModal({
                 )}
               </div>
             </div>
-          )}
+          )} */}
 
           {/* Error Alert */}
           {(error || poseError) && (
@@ -582,20 +627,30 @@ export function ROMCaptureModal({
 
           {/* Camera View */}
           <div className="relative bg-black rounded-lg overflow-hidden aspect-video">
-            {/* Video Element (hidden, used by MediaPipe) */}
+            {/* Video Element */}
             <video
               ref={videoRef}
-              className="absolute inset-0 w-full h-full object-contain"
+              className="w-full h-full"
               playsInline
               muted
+              style={{
+                display: 'block',
+                objectFit: 'contain',
+              }}
             />
 
-            {/* Canvas Overlay (skeleton drawing) - dimensions match video dynamically */}
+            {/* Canvas Overlay - positioned absolutely over video */}
             <canvas
               ref={canvasRef}
-              width={videoResolution.width}
-              height={videoResolution.height}
-              className="absolute inset-0 w-full h-full object-contain"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                pointerEvents: 'none',
+              }}
             />
 
             {/* Status Overlay */}
@@ -670,8 +725,32 @@ export function ROMCaptureModal({
             )}
           </div>
 
+          {/* Debug Panel - Detailed */}
+          {currentFrame && process.env.NODE_ENV === 'development' && (
+            <div className="bg-muted p-3 rounded-lg font-mono text-xs space-y-1">
+              <div className="flex items-center gap-4">
+                <span className="text-muted-foreground">Video:</span>
+                <span className="font-bold">
+                  {videoResolution.width}x{videoResolution.height}
+                </span>
+                <span className="text-muted-foreground ml-4">Canvas:</span>
+                <span className="font-bold">
+                  {canvasRef.current?.width}x{canvasRef.current?.height}
+                </span>
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="text-muted-foreground">Match:</span>
+                <span className={canvasRef.current &&
+                   videoResolution.width === canvasRef.current.width ? 'font-bold text-green-600' : 'font-bold text-red-600'}>
+                  {canvasRef.current &&
+                   videoResolution.width === canvasRef.current.width ? '✅ YES' : '❌ NO'}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Angle Display */}
-          {isCapturing && currentFrame && Object.keys(currentFrame.angles).length > 0 && (
+          {/* {isCapturing && currentFrame && Object.keys(currentFrame.angles).length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {Object.entries(currentFrame.angles).map(([joint, angle]) => (
                 <div key={joint} className="bg-muted rounded-lg p-4">
@@ -682,7 +761,7 @@ export function ROMCaptureModal({
                 </div>
               ))}
             </div>
-          )}
+          )} */}
 
           {/* Instructions */}
           {!isCapturing && !isComplete && (

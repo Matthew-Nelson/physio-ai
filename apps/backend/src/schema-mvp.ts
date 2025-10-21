@@ -217,24 +217,24 @@ export const typeDefs = `#graphql
     id: ID!
     organizationId: ID!
     romSessionId: ID!
-    
+
     # Encrypted data (client-side AES-256-GCM)
     encryptedPayload: JSON!
-    
+
     # Metadata (unencrypted for querying)
     frameCount: Int!
     durationMs: Int!
     movementType: String!
-    
+
     # Summary statistics (unencrypted for display)
     peakAngle: Float
     avgConfidence: Float
     qualityScore: String
-    
+
     # Encryption metadata
     encryptionVersion: String!
     encryptionKeyId: ID
-    
+
     # Audit
     createdAt: String!
     createdBy: ID!
@@ -511,7 +511,7 @@ export const typeDefs = `#graphql
     # ========== ROM Sessions ==========
     createROMSession(input: CreateROMSessionInput!): ROMSession!
     updateROMSession(id: ID!, input: UpdateROMSessionInput!): ROMSession!
-    
+
     # ========== ROM Keyframes (Encrypted Pose Data) ==========
     createROMKeyframes(input: CreateROMKeyframesInput!): ROMKeyframes!
 
@@ -655,20 +655,20 @@ export const typeDefs = `#graphql
 
   input CreateROMKeyframesInput {
     romSessionId: ID!
-    
+
     # Encrypted payload (client-side encrypted)
     encryptedPayload: JSON!
-    
+
     # Metadata
     frameCount: Int!
     durationMs: Int!
     movementType: String!
-    
+
     # Summary stats
     peakAngle: Float!
     avgConfidence: Float!
     qualityScore: String!
-    
+
     # Encryption info
     encryptionVersion: String!
   }

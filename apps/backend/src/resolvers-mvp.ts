@@ -364,7 +364,7 @@ export const resolvers = {
     keyframes: async (parent: any) => {
       // Only return keyframes if they exist
       if (!parent.hasKeyframes) return null;
-      
+
       const result = await query(
         'SELECT * FROM rom_keyframes WHERE rom_session_id = $1 ORDER BY created_at DESC LIMIT 1',
         [parent.id]
@@ -1299,7 +1299,7 @@ export const resolvers = {
 
       // Verify ROM session exists and belongs to this organization
       const sessionCheck = await query(
-        `SELECT id, organization_id, patient_id FROM rom_sessions 
+        `SELECT id, organization_id, patient_id FROM rom_sessions
          WHERE id = $1 AND organization_id = $2`,
         [input.romSessionId, context.user.organization_id]
       );
@@ -1334,7 +1334,7 @@ export const resolvers = {
 
       // Update ROM session to reflect keyframes
       await query(
-        `UPDATE rom_sessions 
+        `UPDATE rom_sessions
          SET has_keyframes = TRUE, keyframe_count = $1
          WHERE id = $2`,
         [input.frameCount, input.romSessionId]
