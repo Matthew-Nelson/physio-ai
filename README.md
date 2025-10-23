@@ -2,6 +2,19 @@
 
 A HIPAA-compliant healthcare platform for physical therapy and rehabilitation, built as a TypeScript monorepo using npm workspaces.
 
+## 🚀 NEW: Comprehensive Project Documentation
+
+**📖 [PROJECT STATUS & ROADMAP](PROJECT_STATUS_AND_ROADMAP.md)** ⭐ **START HERE!**
+
+This document provides:
+- Complete overview of what's been built
+- Current feature status and progress
+- Future roadmap and priorities
+- Repository quirks and development tips
+- Architecture deep dive
+
+**Everything you need to understand this project in one place.**
+
 ## 📦 Monorepo Structure
 
 This is a **monorepo** using **npm workspaces** containing:
@@ -148,9 +161,19 @@ NEXT_PUBLIC_API_URL=http://localhost:4000/graphql
 
 ## 📖 Documentation
 
-- [NX Migration Complete](./documentation/NX_MIGRATION_COMPLETE.md) - Details about npm workspaces migration
-- [HIPAA Compliance](./documentation/SIMPLIFIED_MVP_RBAC_HIPAA.md) - Security & compliance guidelines
-- [Technical Strategy](./documentation/platform-phase/TECHNICAL_STRATEGY_AND_HIPAA_ASSESSMENT.md)
+### **Essential Reading**
+- **[Project Status & Roadmap](PROJECT_STATUS_AND_ROADMAP.md)** ⭐ - Complete project overview
+- [HIPAA Compliance](./documentation/current/compliance/) - Security & compliance
+- [Deployment Guides](./documentation/current/deployment/) - CI/CD and production
+
+### **Feature Documentation**
+- [ROM Analysis](./documentation/current/features/rom-analysis/) - Range of motion implementation
+- [Feature Roadmap](./documentation/roadmap/features-core/00-feature-priority-ranking.md) - Prioritized features
+
+### **Archive**
+- [Mobile App Phase](./documentation/archive/mobile-app-phase/) - Legacy docs (archived)
+- [Completed Migrations](./documentation/archive/) - Historical documentation
+- [Documentation Cleanup Plan](./documentation/archive/DOCUMENTATION_CLEANUP_PLAN.md) - How we organized the docs
 
 ## 🤝 Contributing
 
