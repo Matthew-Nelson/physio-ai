@@ -11,7 +11,7 @@ physio-ai/
 ├── apps/
 │   ├── backend/          # Node.js GraphQL API (Express + Apollo)
 │   ├── clinician-web/    # Next.js web application
-│   └── mobile-app/       # React Native mobile app (Expo)
+│   └── ml-service/       # Python ML service for pose detection
 ├── libs/
 │   ├── types/            # Shared TypeScript types
 │   ├── utils/            # Utility functions
@@ -46,9 +46,6 @@ npm run dev:backend
 
 # Frontend Web App (Next.js)
 npm run dev:web
-
-# Mobile App (Expo)
-npm run dev:mobile
 ```
 
 ### Building
@@ -92,7 +89,7 @@ Each app and library is a separate npm workspace:
 
 - **@physio-ai/backend** - GraphQL API server
 - **@physio-ai/clinician-web** - Next.js web application
-- **@physio-ai/mobile-app** - React Native mobile app
+- **@physio-ai/ml-service** - Python ML service
 
 ### Libraries
 
@@ -127,16 +124,6 @@ npm run build:web
 
 # Output directory
 apps/clinician-web/.next
-```
-
-### Mobile (EAS)
-
-Mobile app builds use Expo Application Services (EAS).
-
-```bash
-cd apps/mobile-app
-eas build --platform ios
-eas build --platform android
 ```
 
 ## 🔐 Environment Variables
