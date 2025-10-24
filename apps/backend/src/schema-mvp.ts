@@ -251,77 +251,164 @@ export const typeDefs = `#graphql
     name: String!
     description: String
 
-    # Media
-    videoUrl: String
-    thumbnailUrl: String
-    demoImageUrls: [String!]
-
-    # Instructions
-    instructions: String!
-
     # Categorization
+    category: ExerciseCategory!
+    joint: String
+    movement: String
+    movementType: MovementType
     bodyPart: String!
-    exerciseType: String
-    difficultyLevel: String
+    difficultyLevel: DifficultyLevel!
     equipmentNeeded: [String!]
 
-    # Defaults
-    defaultSets: Int
-    defaultReps: Int
-    defaultDurationSeconds: Int
-    defaultFrequency: String
+    # Instructions (text-based for MVP)
+    instructions: [String!]!
+    precautions: [String!]
+    contraindications: [String!]
 
-    # Search
-    tags: [String!]
+    # Duration
+    durationMinutes: Int
 
-    # Ownership
-    organizationId: ID
-    isPublic: Boolean!
+    # Ownership (shared vs organization-specific)
+    organizationId: ID  # NULL = shared library
+    isShared: Boolean!
+    createdBy: ID!
 
     createdAt: String!
     updatedAt: String!
+  }
+
+  enum ExerciseCategory {
+    strength
+    flexibility
+    balance
+    cardio
+    other
+  }
+
+  enum MovementType {
+    single_joint
+    compound
+    functional
+  }
+
+  enum DifficultyLevel {
+    beginner
+    intermediate
+    advanced
   }
 
   type ExercisePrescription {
     id: ID!
     patientId: ID!
     patient: Patient
-    exerciseId: ID!
-    exercise: Exercise
     clinicianId: ID!
     clinician: User
     caseId: ID
     case: Case
+    organizationId: ID!
 
-    # Prescription details
-    sets: Int!
-    reps: Int
-    durationSeconds: Int
-    frequency: String!
-
-    # Schedule
+    # Prescription info
+    prescriptionName: String!
     startDate: String!
     endDate: String
+    status: PrescriptionStatus!
+    frequencyPerWeek: Int!
+    notes: String
 
-    # Instructions
-    specialInstructions: String
-    precautions: String
-
-    # Status
-    isActive: Boolean!
-    discontinuedReason: String
-    discontinuedAt: String
-    discontinuedBy: ID
-
-    # Compliance (from exercise_logs)
-    logs: [ExerciseLog!]
+    # Prescribed exercises (items in this prescription)
+    prescribedExercises: [PrescribedExercise!]!
 
     # Audit
     createdAt: String!
     updatedAt: String!
-    organizationId: ID!
   }
 
+  enum PrescriptionStatus {
+    active
+    completed
+    cancelled
+  }
+
+  type PrescribedExercise {
+    id: ID!
+    prescriptionId: ID!
+    prescription: ExercisePrescription
+    exerciseId: ID  # NULL for free-form exercises
+    exercise: Exercise
+
+    # Free-form exercise details (when exerciseId is NULL)
+    customExerciseName: String
+    customExerciseDescription: String
+    customExerciseInstructions: [String!]
+
+    # Prescription parameters
+    sets: Int
+    reps: Int
+    durationSeconds: Int
+    restSeconds: Int
+    intensity: ExerciseIntensity
+
+    # Clinician notes for this specific patient
+    clinicianNotes: String
+    progressionNotes: String
+    orderIndex: Int!
+
+    # Sessions (patient logs)
+    sessions: [ExerciseSession!]!
+
+    createdAt: String!
+  }
+
+  enum ExerciseIntensity {
+    low
+    moderate
+    high
+  }
+
+  type ExerciseSession {
+    id: ID!
+    prescribedExerciseId: ID!
+    prescribedExercise: PrescribedExercise
+    patientId: ID!
+    patient: Patient
+    organizationId: ID!
+
+    # Session data
+    sessionDate: String!
+    completed: Boolean!
+
+    # Optional detailed tracking
+    setsCompleted: Int
+    repsCompleted: Int
+    durationCompletedSeconds: Int
+    painLevel: Int  # 1-10 scale
+    perceivedExertion: Int  # Borg RPE: 6-20 scale
+    notes: String
+
+    completedAt: String!
+  }
+
+  type ExerciseProgress {
+    id: ID!
+    prescribedExerciseId: ID!
+    prescribedExercise: PrescribedExercise
+    patientId: ID!
+    patient: Patient
+    organizationId: ID!
+
+    # Week tracking
+    weekNumber: Int!
+    weekStartDate: String!
+    adherencePercentage: Float!
+    averagePainLevel: Float
+    averagePerceivedExertion: Float
+    improvementsNoted: [String!]
+    concernsRaised: [String!]
+
+    createdAt: String!
+  }
+
+  # Legacy ExerciseLog type (kept for backward compatibility)
   type ExerciseLog {
     id: ID!
     prescriptionId: ID!
@@ -452,15 +539,38 @@ export const typeDefs = `#graphql
 
     # Exercises
     exercise(id: ID!): Exercise
-    exercises(bodyPart: String, tags: [String!]): [Exercise!]!
-    publicExercises(bodyPart: String): [Exercise!]!
+    exercises(
+      organizationId: ID
+      category: ExerciseCategory
+      joint: String
+      bodyPart: String
+      difficultyLevel: DifficultyLevel
+      includeShared: Boolean
+    ): [Exercise!]!
+    sharedExercises(
+      category: ExerciseCategory
+      joint: String
+      bodyPart: String
+      difficultyLevel: DifficultyLevel
+    ): [Exercise!]!
 
     # Exercise Prescriptions
     exercisePrescription(id: ID!): ExercisePrescription
-    exercisePrescriptions(patientId: ID, isActive: Boolean): [ExercisePrescription!]!
+    exercisePrescriptions(patientId: ID, status: PrescriptionStatus): [ExercisePrescription!]!
     myExercisePrescriptions: [ExercisePrescription!]!  # For patient portal
 
-    # Exercise Logs
+    # Prescribed Exercises
+    prescribedExercise(id: ID!): PrescribedExercise
+    prescribedExercises(prescriptionId: ID!): [PrescribedExercise!]!
+
+    # Exercise Sessions (Patient Logs)
+    exerciseSession(id: ID!): ExerciseSession
+    exerciseSessions(prescribedExerciseId: ID, patientId: ID): [ExerciseSession!]!
+
+    # Exercise Progress
+    exerciseProgress(prescribedExerciseId: ID!, patientId: ID!): [ExerciseProgress!]!
+
+    # Exercise Logs (legacy - for backward compatibility)
     exerciseLogs(prescriptionId: ID, patientId: ID): [ExerciseLog!]!
 
     # Appointments
@@ -518,13 +628,24 @@ export const typeDefs = `#graphql
     # ========== Exercise Management ==========
     createExercise(input: CreateExerciseInput!): Exercise!
     updateExercise(id: ID!, input: UpdateExerciseInput!): Exercise!
+    deleteExercise(id: ID!): Boolean!
 
     # ========== Exercise Prescriptions ==========
     createExercisePrescription(input: CreateExercisePrescriptionInput!): ExercisePrescription!
     updateExercisePrescription(id: ID!, input: UpdateExercisePrescriptionInput!): ExercisePrescription!
-    discontinueExercisePrescription(id: ID!, reason: String!): ExercisePrescription!
+    cancelExercisePrescription(id: ID!): ExercisePrescription!
+    completeExercisePrescription(id: ID!): ExercisePrescription!
 
-    # ========== Exercise Logs (Patient Portal) ==========
+    # ========== Prescribed Exercises ==========
+    addPrescribedExercise(input: AddPrescribedExerciseInput!): PrescribedExercise!
+    updatePrescribedExercise(id: ID!, input: UpdatePrescribedExerciseInput!): PrescribedExercise!
+    removePrescribedExercise(id: ID!): Boolean!
+
+    # ========== Exercise Sessions (Patient Logs) ==========
+    logExerciseSession(input: LogExerciseSessionInput!): ExerciseSession!
+    updateExerciseSession(id: ID!, input: UpdateExerciseSessionInput!): ExerciseSession!
+
+    # ========== Exercise Logs (Legacy - for backward compatibility) ==========
     logExerciseCompletion(input: LogExerciseInput!): ExerciseLog!
 
     # ========== Appointments ==========
@@ -676,54 +797,106 @@ export const typeDefs = `#graphql
   input CreateExerciseInput {
     name: String!
     description: String
-    videoUrl: String
-    thumbnailUrl: String
-    instructions: String!
+    category: ExerciseCategory!
+    joint: String
+    movement: String
+    movementType: MovementType
     bodyPart: String!
-    exerciseType: String
-    difficultyLevel: String
+    difficultyLevel: DifficultyLevel!
     equipmentNeeded: [String!]
-    defaultSets: Int
-    defaultReps: Int
-    defaultDurationSeconds: Int
-    defaultFrequency: String
-    tags: [String!]
-    isPublic: Boolean
+    instructions: [String!]!
+    precautions: [String!]
+    contraindications: [String!]
+    durationMinutes: Int
+    isShared: Boolean
   }
 
   input UpdateExerciseInput {
     name: String
     description: String
-    videoUrl: String
-    instructions: String
-    defaultSets: Int
-    defaultReps: Int
-    defaultFrequency: String
+    category: ExerciseCategory
+    joint: String
+    movement: String
+    movementType: MovementType
+    bodyPart: String
+    difficultyLevel: DifficultyLevel
+    equipmentNeeded: [String!]
+    instructions: [String!]
+    precautions: [String!]
+    contraindications: [String!]
+    durationMinutes: Int
   }
 
   input CreateExercisePrescriptionInput {
     patientId: ID!
-    caseId: ID  # Link to episode of care
-    exerciseId: ID!
-    sets: Int!
-    reps: Int
-    durationSeconds: Int
-    frequency: String!
-    startDate: String
+    caseId: ID
+    prescriptionName: String!
+    startDate: String!
     endDate: String
-    specialInstructions: String
-    precautions: String
+    frequencyPerWeek: Int!
+    notes: String
   }
 
   input UpdateExercisePrescriptionInput {
-    sets: Int
-    reps: Int
-    frequency: String
+    prescriptionName: String
     endDate: String
-    specialInstructions: String
-    precautions: String
+    frequencyPerWeek: Int
+    notes: String
+    status: PrescriptionStatus
   }
 
+  input AddPrescribedExerciseInput {
+    prescriptionId: ID!
+    exerciseId: ID
+    # Free-form exercise (when exerciseId is NULL)
+    customExerciseName: String
+    customExerciseDescription: String
+    customExerciseInstructions: [String!]
+    # Prescription parameters
+    sets: Int
+    reps: Int
+    durationSeconds: Int
+    restSeconds: Int
+    intensity: ExerciseIntensity
+    clinicianNotes: String
+    progressionNotes: String
+    orderIndex: Int!
+  }
+
+  input UpdatePrescribedExerciseInput {
+    sets: Int
+    reps: Int
+    durationSeconds: Int
+    restSeconds: Int
+    intensity: ExerciseIntensity
+    clinicianNotes: String
+    progressionNotes: String
+    orderIndex: Int
+  }
+
+  input LogExerciseSessionInput {
+    prescribedExerciseId: ID!
+    sessionDate: String!
+    completed: Boolean!
+    setsCompleted: Int
+    repsCompleted: Int
+    durationCompletedSeconds: Int
+    painLevel: Int  # 1-10
+    perceivedExertion: Int  # Borg RPE: 6-20
+    notes: String
+  }
+
+  input UpdateExerciseSessionInput {
+    completed: Boolean
+    setsCompleted: Int
+    repsCompleted: Int
+    durationCompletedSeconds: Int
+    painLevel: Int
+    perceivedExertion: Int
+    notes: String
+  }
+
+  # Legacy input (for backward compatibility)
   input LogExerciseInput {
     prescriptionId: ID!
     setsCompleted: Int

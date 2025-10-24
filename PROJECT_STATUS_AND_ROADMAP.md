@@ -141,10 +141,14 @@
 
 - [ ] Multi-joint support (knee, hip, ankle)
 - [ ] Progress charts and trend analysis
-- [ ] Normal range overlays
 - [ ] Comparison views (left vs right limb)
 - [ ] Export reports (PDF for insurance)
-- [ ] Integration with exercise prescription
+- [ ] Buggy scrubber
+- [ ] Replay background needs UI revisit
+- [ ] Queueing System
+- [ ] Full screen capability
+- [ ] UI reflow for setup
+- [ ] Start/Stop timing is kinda terrible
 
 ---
 
