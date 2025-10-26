@@ -294,38 +294,49 @@ export const GET_PATIENT_DETAIL = gql`
     }
 
     # Exercise Prescriptions (treatment plans)
-    exercisePrescriptions(patientId: $id, isActive: true) {
+    exercisePrescriptions(patientId: $id, status: active) {
       id
-      sets
-      reps
-      durationSeconds
-      frequency
+      prescriptionName
       startDate
       endDate
-      specialInstructions
-      precautions
-      isActive
-      discontinuedReason
+      status
+      frequencyPerWeek
+      notes
       createdAt
-      exercise {
-        id
-        name
-        bodyPart
-        instructions
-        videoUrl
-        thumbnailUrl
-      }
       clinician {
+        id
         name
       }
-      logs {
+      case {
         id
-        completedAt
-        setsCompleted
-        repsCompleted
-        painLevel
-        difficultyLevel
-        notes
+        caseNumber
+        diagnosis
+      }
+      prescribedExercises {
+        id
+        sets
+        reps
+        durationSeconds
+        restSeconds
+        intensity
+        clinicianNotes
+        orderIndex
+        exercise {
+          id
+          name
+          bodyPart
+          difficultyLevel
+        }
+        customExerciseName
+        sessions {
+          id
+          sessionDate
+          completed
+          setsCompleted
+          repsCompleted
+          painLevel
+          perceivedExertion
+        }
       }
     }
   }

@@ -33,6 +33,7 @@ import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
 import { EditPatientModal } from '../../../components/patients/EditPatientModal';
 import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
+import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -42,6 +43,7 @@ export default function PatientDetailPage() {
   const [romCaptureOpen, setRomCaptureOpen] = useState(false);
   const [replayModalOpen, setReplayModalOpen] = useState(false);
   const [selectedKeyframeData, setSelectedKeyframeData] = useState<any>(null);
+  const [prescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -645,10 +647,12 @@ export default function PatientDetailPage() {
                         {session.keyframes && (
                           <div className="mb-2 p-2 bg-purple-50 rounded border border-purple-100">
                             <div className="grid grid-cols-3 gap-2 text-xs">
-                              <div>
-                                <span className="text-muted-foreground">Movement:</span>
-                                <span className="ml-1 font-medium capitalize">{session.keyframes.movementType?.replace('-', ' ')}</span>
-                              </div>
+                              {session.keyframes.movementType && (
+                                <div>
+                                  <span className="text-muted-foreground">Movement:</span>
+                                  <span className="ml-1 font-medium capitalize">{session.keyframes.movementType?.replace('-', ' ')}</span>
+                                </div>
+                              )}
                               <div>
                                 <span className="text-muted-foreground">Peak:</span>
                                 <span className="ml-1 font-medium">{session.keyframes.peakAngle?.toFixed(1)}°</span>
@@ -727,7 +731,7 @@ export default function PatientDetailPage() {
                   <Pill className="mr-2 h-5 w-5" />
                   Active Exercise Prescriptions
                 </CardTitle>
-                <Button size="sm" variant="outline">
+                <Button size="sm" variant="outline" onClick={() => setPrescriptionModalOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Prescribe Exercise
                 </Button>
@@ -743,45 +747,36 @@ export default function PatientDetailPage() {
                     <div key={rx.id} className="border rounded-lg p-4">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
-                          <h4 className="font-medium">{rx.exercise.name}</h4>
-                          <p className="text-sm text-muted-foreground capitalize">{rx.exercise.bodyPart}</p>
+                          <h4 className="font-medium">{rx.prescriptionName}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {rx.prescribedExercises?.length || 0} exercise{rx.prescribedExercises?.length !== 1 ? 's' : ''} •
+                            {rx.frequencyPerWeek}x per week
+                          </p>
                         </div>
-                        <Badge variant={rx.isActive ? 'default' : 'secondary'}>
-                          {rx.isActive ? 'Active' : 'Discontinued'}
+                        <Badge variant={rx.status === 'active' ? 'default' : 'secondary'}>
+                          {rx.status}
                         </Badge>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4 mb-3">
-                        <div>
-                          <p className="text-xs text-muted-foreground">Sets × Reps</p>
-                          <p className="text-sm font-medium">{rx.sets} × {rx.reps || rx.durationSeconds + 's'}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Frequency</p>
-                          <p className="text-sm font-medium">{rx.frequency}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">Compliance</p>
-                          <p className="text-sm font-medium">{calculateCompliance(rx.logs)}%</p>
-                        </div>
-                      </div>
-
-                      {rx.specialInstructions && (
-                        <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-950 rounded">
-                          <p className="text-xs font-medium text-blue-900 dark:text-blue-100 mb-1">Instructions</p>
-                          <p className="text-xs text-blue-800 dark:text-blue-200">{rx.specialInstructions}</p>
-                        </div>
-                      )}
-
-                      {rx.precautions && (
-                        <div className="mt-2 p-2 bg-yellow-50 dark:bg-yellow-950 rounded">
-                          <p className="text-xs font-medium text-yellow-900 dark:text-yellow-100 mb-1">⚠️ Precautions</p>
-                          <p className="text-xs text-yellow-800 dark:text-yellow-200">{rx.precautions}</p>
+                      {rx.prescribedExercises && rx.prescribedExercises.length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          {rx.prescribedExercises.map((exercise: any, idx: number) => (
+                            <div key={exercise.id || idx} className="p-2 bg-gray-50 rounded text-sm">
+                              <div className="flex items-center justify-between">
+                                <span className="font-medium">
+                                  {exercise.exercise?.name || exercise.customExerciseName}
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                  {exercise.sets}x{exercise.reps} @ {exercise.intensity}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       )}
 
                       <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Prescribed by {rx.clinician.name}</span>
+                        <span>Prescribed by {rx.clinician?.name}</span>
                         <span>{formatDate(rx.startDate)} - {rx.endDate ? formatDate(rx.endDate) : 'Ongoing'}</span>
                       </div>
                     </div>
@@ -857,6 +852,32 @@ export default function PatientDetailPage() {
           )}
         </div>
       </MainLayout>
+
+      {/* Modals */}
+      {patientId && (
+        <>
+          <EditPatientModal
+            open={editModalOpen}
+            onOpenChange={setEditModalOpen}
+            patient={data?.patient}
+          />
+          <ROMCaptureModal
+            open={romCaptureOpen}
+            onOpenChange={setRomCaptureOpen}
+            patientId={patientId}
+          />
+          <ROMReplayModal
+            open={replayModalOpen}
+            onOpenChange={setReplayModalOpen}
+            keyframeData={selectedKeyframeData}
+          />
+          <CreateExercisePrescriptionModal
+            open={prescriptionModalOpen}
+            onOpenChange={setPrescriptionModalOpen}
+            patientId={patientId}
+          />
+        </>
+      )}
     </ProtectedRoute>
   );
 }
