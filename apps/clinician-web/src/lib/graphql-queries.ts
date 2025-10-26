@@ -474,44 +474,98 @@ export const CREATE_ROM_KEYFRAMES_MUTATION = gql`
 // ============================================
 
 export const GET_EXERCISES = gql`
-  query GetExercises($bodyPart: String, $tags: [String!]) {
-    exercises(bodyPart: $bodyPart, tags: $tags) {
+  query GetExercises(
+    $category: ExerciseCategory
+    $joint: String
+    $bodyPart: String
+    $difficultyLevel: DifficultyLevel
+    $includeShared: Boolean
+  ) {
+    exercises(
+      category: $category
+      joint: $joint
+      bodyPart: $bodyPart
+      difficultyLevel: $difficultyLevel
+      includeShared: $includeShared
+    ) {
       id
       name
       description
-      instructions
+      category
+      joint
+      movement
+      movementType
       bodyPart
-      exerciseType
       difficultyLevel
       equipmentNeeded
-      defaultSets
-      defaultReps
-      defaultDurationSeconds
-      defaultFrequency
-      tags
-      videoUrl
-      thumbnailUrl
-      isPublic
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      organizationId
+      createdBy
+      createdAt
+      updatedAt
     }
   }
 `;
 
-export const GET_PUBLIC_EXERCISES = gql`
-  query GetPublicExercises($bodyPart: String) {
-    publicExercises(bodyPart: $bodyPart) {
+export const GET_SHARED_EXERCISES = gql`
+  query GetSharedExercises(
+    $category: ExerciseCategory
+    $joint: String
+    $bodyPart: String
+    $difficultyLevel: DifficultyLevel
+  ) {
+    sharedExercises(
+      category: $category
+      joint: $joint
+      bodyPart: $bodyPart
+      difficultyLevel: $difficultyLevel
+    ) {
       id
       name
       description
-      instructions
+      category
+      joint
+      movement
+      movementType
       bodyPart
-      exerciseType
       difficultyLevel
       equipmentNeeded
-      defaultSets
-      defaultReps
-      defaultFrequency
-      videoUrl
-      thumbnailUrl
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      createdAt
+    }
+  }
+`;
+
+export const GET_EXERCISE = gql`
+  query GetExercise($id: ID!) {
+    exercise(id: $id) {
+      id
+      name
+      description
+      category
+      joint
+      movement
+      movementType
+      bodyPart
+      difficultyLevel
+      equipmentNeeded
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      organizationId
+      createdBy
+      createdAt
+      updatedAt
     }
   }
 `;
@@ -521,12 +575,49 @@ export const CREATE_EXERCISE_MUTATION = gql`
     createExercise(input: $input) {
       id
       name
+      description
+      category
+      joint
+      movement
+      movementType
       bodyPart
+      difficultyLevel
+      equipmentNeeded
       instructions
-      defaultSets
-      defaultReps
-      isPublic
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      createdAt
     }
+  }
+`;
+
+export const UPDATE_EXERCISE_MUTATION = gql`
+  mutation UpdateExercise($id: ID!, $input: UpdateExerciseInput!) {
+    updateExercise(id: $id, input: $input) {
+      id
+      name
+      description
+      category
+      joint
+      movement
+      movementType
+      bodyPart
+      difficultyLevel
+      equipmentNeeded
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      updatedAt
+    }
+  }
+`;
+
+export const DELETE_EXERCISE_MUTATION = gql`
+  mutation DeleteExercise($id: ID!) {
+    deleteExercise(id: $id)
   }
 `;
 
@@ -535,41 +626,115 @@ export const CREATE_EXERCISE_MUTATION = gql`
 // ============================================
 
 export const GET_EXERCISE_PRESCRIPTIONS = gql`
-  query GetExercisePrescriptions($patientId: ID, $isActive: Boolean) {
-    exercisePrescriptions(patientId: $patientId, isActive: $isActive) {
+  query GetExercisePrescriptions($patientId: ID, $status: PrescriptionStatus) {
+    exercisePrescriptions(patientId: $patientId, status: $status) {
       id
-      sets
-      reps
-      durationSeconds
-      frequency
+      prescriptionName
       startDate
       endDate
-      specialInstructions
-      precautions
-      isActive
+      status
+      frequencyPerWeek
+      notes
       createdAt
+      updatedAt
       patient {
         id
         firstName
         lastName
       }
-      exercise {
+      clinician {
         id
         name
-        bodyPart
-        instructions
-        videoUrl
+      }
+      case {
+        id
+        caseNumber
+        diagnosis
+      }
+      prescribedExercises {
+        id
+        sets
+        reps
+        durationSeconds
+        restSeconds
+        intensity
+        orderIndex
+        exercise {
+          id
+          name
+          bodyPart
+          instructions
+        }
+        customExerciseName
+        customExerciseDescription
+      }
+    }
+  }
+`;
+
+export const GET_EXERCISE_PRESCRIPTION = gql`
+  query GetExercisePrescription($id: ID!) {
+    exercisePrescription(id: $id) {
+      id
+      prescriptionName
+      startDate
+      endDate
+      status
+      frequencyPerWeek
+      notes
+      createdAt
+      updatedAt
+      patient {
+        id
+        firstName
+        lastName
       }
       clinician {
         id
         name
       }
-      logs {
+      case {
         id
-        completedAt
-        setsCompleted
-        painLevel
-        difficultyLevel
+        caseNumber
+        diagnosis
+      }
+      prescribedExercises {
+        id
+        sets
+        reps
+        durationSeconds
+        restSeconds
+        intensity
+        clinicianNotes
+        progressionNotes
+        orderIndex
+        createdAt
+        updatedAt
+        exercise {
+          id
+          name
+          description
+          category
+          bodyPart
+          instructions
+          precautions
+          equipmentNeeded
+          difficultyLevel
+        }
+        customExerciseName
+        customExerciseDescription
+        customExerciseInstructions
+        sessions {
+          id
+          sessionDate
+          completed
+          setsCompleted
+          repsCompleted
+          durationCompletedSeconds
+          painLevel
+          perceivedExertion
+          notes
+        }
       }
     }
   }
@@ -579,12 +744,64 @@ export const CREATE_EXERCISE_PRESCRIPTION_MUTATION = gql`
   mutation CreateExercisePrescription($input: CreateExercisePrescriptionInput!) {
     createExercisePrescription(input: $input) {
       id
+      prescriptionName
+      startDate
+      endDate
+      status
+      frequencyPerWeek
+      notes
+      createdAt
+    }
+  }
+`;
+
+export const UPDATE_EXERCISE_PRESCRIPTION_MUTATION = gql`
+  mutation UpdateExercisePrescription($id: ID!, $input: UpdateExercisePrescriptionInput!) {
+    updateExercisePrescription(id: $id, input: $input) {
+      id
+      prescriptionName
+      endDate
+      frequencyPerWeek
+      notes
+      status
+      updatedAt
+    }
+  }
+`;
+
+export const ADD_PRESCRIBED_EXERCISE_MUTATION = gql`
+  mutation AddPrescribedExercise($input: AddPrescribedExerciseInput!) {
+    addPrescribedExercise(input: $input) {
+      id
       sets
       reps
-      frequency
-      startDate
-      specialInstructions
-      isActive
+      durationSeconds
+      restSeconds
+      intensity
+      clinicianNotes
+      orderIndex
+      exercise {
+        id
+        name
+      }
+      customExerciseName
+    }
+  }
+`;
+
+export const LOG_EXERCISE_SESSION_MUTATION = gql`
+  mutation LogExerciseSession($input: LogExerciseSessionInput!) {
+    logExerciseSession(input: $input) {
+      id
+      sessionDate
+      completed
+      setsCompleted
+      repsCompleted
+      durationCompletedSeconds
+      painLevel
+      perceivedExertion
+      notes
+      createdAt
     }
   }
 `;

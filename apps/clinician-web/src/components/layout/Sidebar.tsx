@@ -13,7 +13,8 @@ import {
   Calendar,
   HelpCircle,
   Palette,
-  Layers
+  Layers,
+  Dumbbell
 } from 'lucide-react';
 import { cn } from '@physio-ai/ui';
 
@@ -44,6 +45,13 @@ const navigationItems = [
     icon: Activity,
     path: '/sessions',
     badge: '12',
+  },
+  {
+    id: 'exercises',
+    label: 'Exercise Library',
+    icon: Dumbbell,
+    path: '/exercises',
+    badge: null,
   },
   {
     id: 'rom-analysis',

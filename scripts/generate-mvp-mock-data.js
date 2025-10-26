@@ -309,169 +309,310 @@ async function generateMockData() {
     console.log('      - Maria (Hip replacement case): 1 hip ROM session');
     console.log('');
 
-    // 5. Create Demo Exercises (insert one at a time to avoid parameter complexity)
-    console.log('5/9 Creating demo exercises...');
+    // 5. Verify Shared Exercises and Create Organization-Specific Exercises
+    console.log('5/9 Verifying shared exercises and creating org-specific exercises...');
 
-    // Exercise 1: Knee Flexion (public)
+    // Get shared exercises from migration (Air Squat, Forward Lunge)
+    const sharedExercisesResult = await client.query(`
+      SELECT id, name, body_part, difficulty_level
+      FROM exercises
+      WHERE is_shared = true
+      ORDER BY name
+    `);
+
+    const airSquatId = sharedExercisesResult.rows.find(e => e.name === 'Air Squat')?.id;
+    const lungeId = sharedExercisesResult.rows.find(e => e.name === 'Forward Lunge')?.id;
+
+    console.log('   📚 Shared library exercises:');
+    sharedExercisesResult.rows.forEach((ex, idx) => {
+      console.log(`      ${idx + 1}. ${ex.name} (${ex.body_part}) - ${ex.difficulty_level}`);
+    });
+
+    console.log('   Creating organization-specific exercises...');
+
+    // Exercise 1: Seated Knee Flexion (org-specific for ACL recovery)
     const ex1Result = await client.query(`
       INSERT INTO exercises (
-        name, description, instructions, body_part, exercise_type,
-        difficulty_level, equipment_needed, default_sets, default_reps,
-        default_frequency, tags, is_public, organization_id,
-        video_url, thumbnail_url, created_by
+        name, description, category, joint, movement, movement_type, body_part,
+        difficulty_level, equipment_needed, instructions, precautions,
+        contraindications, duration_minutes, is_shared, organization_id, created_by
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
       RETURNING id, name, body_part
     `, [
-      'Knee Flexion (Seated)',
+      'Seated Knee Flexion',
       'Seated knee flexion exercise to improve range of motion post-ACL repair',
-      'Sit in a chair with feet flat on floor. Slowly slide heel back, bending knee as far as comfortable. Hold for 5 seconds. Return to start.',
+      'flexibility',
       'knee',
-      'ROM',
+      'flexion',
+      'single_joint',
+      'knee',
       'beginner',
-      ['chair'],  // PostgreSQL text[] array
-      3,
+      ['chair'],
+      ['Sit in a chair with feet flat on floor', 'Slowly slide heel back, bending knee as far as comfortable', 'Hold for 5 seconds', 'Return to starting position', 'Repeat for prescribed repetitions'],
+      ['Stop if sharp pain occurs', 'Should feel gentle stretch, not pain', 'Do not force range of motion'],
+      ['Acute knee injury with swelling', 'Recent knee surgery (until cleared by surgeon)', 'Severe knee pain at rest'],
       10,
-      '2x daily',
-      ['knee', 'post-op', 'ACL', 'ROM'],  // PostgreSQL text[] array
-      true,
+      false,  // Organization-specific
       orgId,
-      'https://example.com/videos/knee-flexion.mp4',
-      'https://example.com/thumbs/knee-flexion.jpg',
       clinician.id
     ]);
 
-    // Exercise 2: Shoulder Pendulum (public)
+    // Exercise 2: Shoulder Pendulum (org-specific)
     const ex2Result = await client.query(`
       INSERT INTO exercises (
-        name, description, instructions, body_part, exercise_type,
-        difficulty_level, equipment_needed, default_sets, default_reps,
-        default_frequency, tags, is_public, organization_id,
-        video_url, thumbnail_url, created_by
+        name, description, category, joint, movement, movement_type, body_part,
+        difficulty_level, equipment_needed, instructions, precautions,
+        contraindications, duration_minutes, is_shared, organization_id, created_by
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
       RETURNING id, name, body_part
     `, [
       'Shoulder Pendulum',
       'Gentle pendulum exercise for frozen shoulder and adhesive capsulitis',
-      'Lean forward supporting yourself with good arm. Let affected arm hang. Gently swing in small circles, then back-forth, then side-to-side. 1 minute each direction.',
+      'flexibility',
       'shoulder',
-      'mobility',
+      'flexion',
+      'single_joint',
+      'shoulder',
       'beginner',
-      ['table or chair for support'],  // PostgreSQL text[] array
-      3,
-      60,
-      '3x daily',
-      ['shoulder', 'frozen shoulder', 'pendulum', 'mobility'],  // PostgreSQL text[] array
-      true,
+      ['table or chair for support'],
+      ['Stand and lean forward, supporting yourself with good arm on table', 'Let affected arm hang straight down', 'Gently swing arm in small circles (10 clockwise, 10 counterclockwise)', 'Then swing forward and back (20 times)', 'Finally swing side to side (20 times)', 'Use body weight to create movement, not shoulder muscles'],
+      ['Do not force motion - gravity should do the work', 'Stay in pain-free range', 'Stop if sharp pain occurs'],
+      ['Acute shoulder fracture', 'Recent shoulder surgery (until cleared)', 'Shoulder dislocation'],
+      10,
+      false,  // Organization-specific
       orgId,
-      'https://example.com/videos/shoulder-pendulum.mp4',
-      'https://example.com/thumbs/shoulder-pendulum.jpg',
       clinician.id
     ]);
 
-    // Exercise 3: Hip Bridges (org-specific)
-    const ex3Result = await client.query(`
-      INSERT INTO exercises (
-        name, description, instructions, body_part, exercise_type,
-        difficulty_level, equipment_needed, default_sets, default_reps,
-        default_frequency, tags, is_public, organization_id,
-        video_url, thumbnail_url, created_by
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-      RETURNING id, name, body_part
-    `, [
-      'Hip Bridges (Post-Replacement)',
-      'Hip strengthening exercise modified for total hip replacement recovery',
-      'Lie on back, knees bent, feet flat. Squeeze glutes and lift hips until body forms straight line. Hold 3 seconds. Lower slowly. Keep replacement precautions in mind.',
-      'hip',
-      'strengthening',
-      'intermediate',
-      ['exercise mat'],  // PostgreSQL text[] array
-      2,
-      12,
-      'daily',
-      ['hip', 'post-op', 'THR', 'strengthening', 'glutes'],  // PostgreSQL text[] array
-      false,
-      orgId,
-      null,
-      null,
-      clinician.id
-    ]);
+    const kneeFlexionId = ex1Result.rows[0].id;
+    const shoulderPendulumId = ex2Result.rows[0].id;
 
-    const exerciseIds = [ex1Result.rows[0].id, ex2Result.rows[0].id, ex3Result.rows[0].id];
-    console.log(`   1. ${ex1Result.rows[0].name} (${ex1Result.rows[0].body_part})`);
-    console.log(`   2. ${ex2Result.rows[0].name} (${ex2Result.rows[0].body_part})`);
-    console.log(`   3. ${ex3Result.rows[0].name} (${ex3Result.rows[0].body_part})`);
+    console.log(`   ✅ Created 2 organization-specific exercises:`);
+    console.log(`      ${sharedExercisesResult.rows.length + 1}. ${ex1Result.rows[0].name} (${ex1Result.rows[0].body_part})`);
+    console.log(`      ${sharedExercisesResult.rows.length + 2}. ${ex2Result.rows[0].name} (${ex2Result.rows[0].body_part})`);
+    console.log(`   📚 Total available: ${sharedExercisesResult.rows.length + 2} exercises`);
     console.log('');
 
-    // 6. Create Exercise Prescriptions
-    console.log('6/9 Creating exercise prescriptions (linked to cases)...');
-    const prescriptionsResult = await client.query(`
+    // 6. Create Exercise Prescriptions (Programs)
+    console.log('6/9 Creating exercise prescriptions (programs)...');
+
+    // Prescription 1: Jane's Post-ACL Program
+    const janePrescriptionResult = await client.query(`
       INSERT INTO exercise_prescriptions (
-        patient_id, exercise_id, clinician_id, organization_id, case_id,
-        sets, reps, frequency, start_date, end_date,
-        special_instructions, precautions, is_active, created_by
-      ) VALUES
-        -- Jane's knee exercise (ACL case)
-        ($1, $2, $3, $4, $5, 3, 10, '2x daily', NOW() - INTERVAL '7 days', NOW() + INTERVAL '30 days',
-         'Start gently. Ice after if any swelling. Should feel stretch, not sharp pain.',
-         'Do not push past 120° until week 8 post-op. Stop if sharp pain occurs.',
-         true, $3),
-        -- Robert's shoulder exercise (Frozen shoulder case)
-        ($6, $7, $3, $4, $8, 3, 60, '3x daily', NOW() - INTERVAL '10 days', NOW() + INTERVAL '45 days',
-         'Perform after warm shower for better results. Gravity assists - do not force motion.',
-         'Avoid overhead reaching. Stay within pain-free range.',
-         true, $3),
-        -- Maria's hip exercise (Hip replacement case)
-        ($9, $10, $3, $4, $11, 2, 12, 'daily', NOW() - INTERVAL '3 days', NOW() + INTERVAL '60 days',
-         'Quality over quantity. Focus on glute activation, not height of lift.',
-         'Follow hip precautions: no hip flexion >90°, no adduction past midline, no internal rotation.',
-         true, $3)
-      RETURNING id, patient_id, exercise_id
+        organization_id, patient_id, clinician_id, case_id,
+        prescription_name, start_date, end_date, status, frequency_per_week, notes
+      ) VALUES ($1, $2, $3, $4, $5, NOW() - INTERVAL '2 weeks', NOW() + INTERVAL '4 weeks', 'active', 5, $6)
+      RETURNING id, prescription_name
     `, [
-      patientIds[0], exerciseIds[0], clinician.id, orgId, caseIds[0],  // Jane - ACL
-      patientIds[1], exerciseIds[1], caseIds[1],  // Robert - Frozen shoulder
-      patientIds[2], exerciseIds[2], caseIds[2]   // Maria - Hip replacement
+      orgId,
+      patientIds[0],  // Jane Doe
+      clinician.id,
+      caseIds[0],  // ACL case
+      'Post-ACL Reconstruction - Phase 2',
+      'Focus on ROM and gentle strengthening. Should see steady improvement in flexion. Ice after exercises if any swelling.'
     ]);
 
-    const prescriptionIds = prescriptionsResult.rows.map(r => r.id);
-    console.log(`   ✅ Created ${prescriptionsResult.rows.length} exercise prescriptions`);
+    // Prescription 2: Robert's Frozen Shoulder Program
+    const robertPrescriptionResult = await client.query(`
+      INSERT INTO exercise_prescriptions (
+        organization_id, patient_id, clinician_id, case_id,
+        prescription_name, start_date, end_date, status, frequency_per_week, notes
+      ) VALUES ($1, $2, $3, $4, $5, NOW() - INTERVAL '3 weeks', NOW() + INTERVAL '8 weeks', 'active', 7, $6)
+      RETURNING id, prescription_name
+    `, [
+      orgId,
+      patientIds[1],  // Robert Johnson
+      clinician.id,
+      caseIds[1],  // Frozen shoulder case
+      'Adhesive Capsulitis - Mobility Program',
+      'High frequency program (daily preferred). Warmth before exercises helps. Patient will be sore - reassure this is normal.'
+    ]);
+
+    // Prescription 3: Maria's Hip Replacement Program
+    const mariaPrescriptionResult = await client.query(`
+      INSERT INTO exercise_prescriptions (
+        organization_id, patient_id, clinician_id, case_id,
+        prescription_name, start_date, end_date, status, frequency_per_week, notes
+      ) VALUES ($1, $2, $3, $4, $5, NOW() - INTERVAL '1 week', NOW() + INTERVAL '11 weeks', 'active', 6, $6)
+      RETURNING id, prescription_name
+    `, [
+      orgId,
+      patientIds[2],  // Maria Garcia
+      clinician.id,
+      caseIds[2],  // Hip replacement case
+      'Post-THR Strengthening - Week 12+',
+      'Now cleared for full weight-bearing exercises. Hip precautions still apply. Focus on glute strength and balance.'
+    ]);
+
+    const prescriptionIds = [
+      janePrescriptionResult.rows[0].id,
+      robertPrescriptionResult.rows[0].id,
+      mariaPrescriptionResult.rows[0].id
+    ];
+
+    console.log('   ✅ Created 3 exercise prescriptions:');
+    console.log(`      1. ${janePrescriptionResult.rows[0].prescription_name} (Jane)`);
+    console.log(`      2. ${robertPrescriptionResult.rows[0].prescription_name} (Robert)`);
+    console.log(`      3. ${mariaPrescriptionResult.rows[0].prescription_name} (Maria)`);
     console.log('');
 
-    // 7. Create Exercise Logs (compliance tracking)
-    console.log('7/9 Creating exercise logs...');
+    // 7. Add Prescribed Exercises to Programs
+    console.log('7/9 Adding exercises to programs...');
+
+    // Jane's Program: 3 exercises
     await client.query(`
-      INSERT INTO exercise_logs (
-        prescription_id, patient_id, organization_id,
-        completed_at, scheduled_date, sets_completed, reps_completed,
-        duration_seconds, pain_level, difficulty_level, notes, logged_by
+      INSERT INTO prescribed_exercises (
+        prescription_id, exercise_id, sets, reps, duration_seconds, rest_seconds,
+        intensity, clinician_notes, order_index, created_by
       ) VALUES
-        -- Jane's logs (patient self-reported via portal)
-        ($1, $2, $3, NOW() - INTERVAL '6 days', NOW() - INTERVAL '6 days', 3, 10, 180, 2, 3, 'Felt good, slight pulling sensation', $4),
-        ($1, $2, $3, NOW() - INTERVAL '5 days', NOW() - INTERVAL '5 days', 3, 10, 180, 2, 2, 'Easier today', $4),
-        ($1, $2, $3, NOW() - INTERVAL '4 days', NOW() - INTERVAL '4 days', 3, 10, 180, 1, 2, 'No pain!', $4),
-        ($1, $2, $3, NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days', 3, 12, 190, 1, 1, 'Increased reps, felt great', $4),
-
-        -- Robert's logs (logged by clinician during visits)
-        ($5, $6, $3, NOW() - INTERVAL '9 days', NOW() - INTERVAL '9 days', 2, 45, 240, 4, 4, 'Difficult at first', $7),
-        ($5, $6, $3, NOW() - INTERVAL '7 days', NOW() - INTERVAL '7 days', 3, 60, 300, 3, 3, 'Getting easier', $7),
-        ($5, $6, $3, NOW() - INTERVAL '5 days', NOW() - INTERVAL '5 days', 3, 60, 300, 3, 2, 'Much less stiffness', $7),
-
-        -- Maria's logs (logged by clinician during visits)
-        ($8, $9, $3, NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days', 2, 12, 150, 2, 3, 'Good glute activation', $7),
-        ($8, $9, $3, NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day', 2, 12, 150, 1, 2, 'Felt stronger today', $7)
+        ($1, $2, 3, 10, NULL, 60, 'low', 'Start gently, ice after if swelling', 1, $3),
+        ($1, $4, 2, 8, NULL, 60, 'low', 'Focus on control, not depth. Keep shallow for now!', 2, $3),
+        ($1, $5, 2, 10, NULL, 45, 'low', 'Should feel stretch in front of thigh', 3, $3)
     `, [
-      prescriptionIds[0], patientIds[0], orgId, patientUser.id,  // $1-$4: Jane (patient self-logs)
-      prescriptionIds[1], patientIds[1], clinician.id,            // $5-$7: Robert (clinician logs)
-      prescriptionIds[2], patientIds[2]                          // $8-$9: Maria (reuses $3 orgId, $7 clinician)
+      prescriptionIds[0],  // Jane's prescription
+      kneeFlexionId,       // Exercise 1
+      clinician.id,
+      airSquatId,          // Exercise 2 (from shared library)
+      lungeId              // Exercise 3 (from shared library)
     ]);
 
-    console.log('   ✅ Created 9 exercise logs (compliance tracking)');
-    console.log('      - Jane: 4 logs (excellent compliance)');
-    console.log('      - Robert: 3 logs (moderate compliance)');
-    console.log('      - Maria: 2 logs (recent, on track)');
+    // Robert's Program: 2 exercises plus 1 custom
+    await client.query(`
+      INSERT INTO prescribed_exercises (
+        prescription_id, exercise_id, sets, reps, duration_seconds, rest_seconds,
+        intensity, clinician_notes, order_index, created_by
+      ) VALUES
+        ($1, $2, 3, NULL, 180, 120, 'low', 'Do after hot shower or heating pad. Let gravity do the work!', 1, $3),
+        ($1, $2, NULL, NULL, 120, NULL, 'low', 'Stretch to comfortable tension, hold steady', 2, $3)
+    `, [
+      prescriptionIds[1],  // Robert's prescription
+      shoulderPendulumId,  // Exercise 1
+      clinician.id
+    ]);
+
+    // Add a custom exercise to Robert's program (no exercise_id)
+    await client.query(`
+      INSERT INTO prescribed_exercises (
+        prescription_id, exercise_id, custom_exercise_name, custom_exercise_description,
+        custom_exercise_instructions, sets, reps, duration_seconds, intensity,
+        clinician_notes, order_index, created_by
+      ) VALUES ($1, NULL, $2, $3, $4, 3, 10, NULL, 'low', $5, 3, $6)
+    `, [
+      prescriptionIds[1],  // Robert's prescription
+      'Shoulder Wall Slides',
+      'Wall-assisted shoulder flexion to improve overhead range of motion',
+      ['Stand facing wall with arms at sides', 'Place both palms flat on wall at shoulder height', 'Slowly slide hands up wall as high as comfortable', 'Hold for 3 seconds', 'Slide back down slowly'],
+      'Try to go a little higher each day. Mark your progress on the wall!',
+      clinician.id
+    ]);
+
+    // Maria's Program: 3 exercises
+    await client.query(`
+      INSERT INTO prescribed_exercises (
+        prescription_id, exercise_id, sets, reps, duration_seconds, rest_seconds,
+        intensity, clinician_notes, order_index, created_by
+      ) VALUES
+        ($1, $2, 3, 12, NULL, 60, 'moderate', 'Full depth squats OK now! Keep good form.', 1, $3),
+        ($1, $4, 2, 10, NULL, 45, 'moderate', 'Can increase depth now. Focus on balance.', 2, $3),
+        ($1, $2, 3, 15, NULL, 45, 'moderate', 'Add challenge: pause at bottom for 2 seconds', 3, $3)
+    `, [
+      prescriptionIds[2],  // Maria's prescription
+      airSquatId,          // Exercise 1
+      clinician.id,
+      lungeId              // Exercise 2
+    ]);
+
+    console.log('   ✅ Added exercises to programs:');
+    console.log('      - Jane: 3 exercises (knee flexion, squats, lunges)');
+    console.log('      - Robert: 3 exercises (2 pendulum variations + 1 custom wall slide)');
+    console.log('      - Maria: 3 exercises (squats and lunges with progression)');
     console.log('');
 
-    // 8. Create Appointments
-    console.log('8/9 Creating appointments (linked to cases)...');
+    // 8. Create Exercise Session Logs (Compliance Data)
+    console.log('8/9 Creating exercise session logs (compliance tracking)...');
+
+    // Get prescribed exercise IDs
+    const janeExercisesResult = await client.query(`
+      SELECT id FROM prescribed_exercises WHERE prescription_id = $1 ORDER BY order_index
+    `, [prescriptionIds[0]]);
+
+    const robertExercisesResult = await client.query(`
+      SELECT id FROM prescribed_exercises WHERE prescription_id = $1 ORDER BY order_index
+    `, [prescriptionIds[1]]);
+
+    const mariaExercisesResult = await client.query(`
+      SELECT id FROM prescribed_exercises WHERE prescription_id = $1 ORDER BY order_index
+    `, [prescriptionIds[2]]);
+
+    // Jane's logs (excellent compliance - logs regularly)
+    await client.query(`
+      INSERT INTO exercise_sessions (
+        organization_id, prescribed_exercise_id, patient_id, session_date,
+        completed, sets_completed, reps_completed, pain_level, perceived_exertion, notes,
+        created_by
+      ) VALUES
+        -- Exercise 1: Knee Flexion
+        ($1, $2, $3, NOW() - INTERVAL '14 days', true, 3, 10, 4, 12, 'Knee felt tight, iced after', $4),
+        ($1, $2, $3, NOW() - INTERVAL '12 days', true, 3, 10, 3, 11, 'Better today, less stiffness', $4),
+        ($1, $2, $3, NOW() - INTERVAL '10 days', true, 3, 10, 3, 10, 'Felt good!', $4),
+        ($1, $2, $3, NOW() - INTERVAL '8 days', true, 3, 12, 2, 10, 'Added 2 extra reps, felt strong', $4),
+        -- Exercise 2: Air Squats
+        ($1, $5, $3, NOW() - INTERVAL '7 days', true, 2, 8, 2, 11, 'Kept shallow as instructed', $4),
+        ($1, $5, $3, NOW() - INTERVAL '5 days', true, 2, 8, 1, 10, 'Getting easier!', $4)
+    `, [
+      orgId,
+      janeExercisesResult.rows[0].id,  // Knee flexion exercise
+      patientIds[0],  // Jane
+      clinician.id,
+      janeExercisesResult.rows[1].id   // Air squat exercise
+    ]);
+
+    // Robert's logs (moderate compliance - some missed sessions)
+    await client.query(`
+      INSERT INTO exercise_sessions (
+        organization_id, prescribed_exercise_id, patient_id, session_date,
+        completed, sets_completed, duration_completed_seconds, pain_level, perceived_exertion, notes,
+        created_by
+      ) VALUES
+        ($1, $2, $3, NOW() - INTERVAL '20 days', true, 3, 180, 5, 14, 'Very stiff, difficult', $4),
+        ($1, $2, $3, NOW() - INTERVAL '18 days', true, 2, 120, 5, 13, 'Could only do 2 sets, shoulder very sore', $4),
+        ($1, $2, $3, NOW() - INTERVAL '15 days', true, 3, 180, 4, 13, 'Slightly better ROM', $4),
+        ($1, $2, $3, NOW() - INTERVAL '10 days', true, 3, 200, 4, 12, 'Heating pad helped a lot', $4),
+        ($1, $2, $3, NOW() - INTERVAL '5 days', true, 3, 180, 3, 11, 'Much less pain now!', $4)
+    `, [
+      orgId,
+      robertExercisesResult.rows[0].id,  // Shoulder pendulum
+      patientIds[1],  // Robert
+      clinician.id
+    ]);
+
+    // Maria's logs (good compliance - recent start)
+    await client.query(`
+      INSERT INTO exercise_sessions (
+        organization_id, prescribed_exercise_id, patient_id, session_date,
+        completed, sets_completed, reps_completed, pain_level, perceived_exertion, notes,
+        created_by
+      ) VALUES
+        ($1, $2, $3, NOW() - INTERVAL '6 days', true, 3, 12, 2, 10, 'Full depth felt great', $4),
+        ($1, $2, $3, NOW() - INTERVAL '4 days', true, 3, 12, 1, 10, 'Strong day!', $4),
+        ($1, $5, $3, NOW() - INTERVAL '6 days', true, 2, 10, 2, 11, 'Balance getting better', $4),
+        ($1, $5, $3, NOW() - INTERVAL '3 days', true, 2, 10, 1, 10, 'Very stable today', $4)
+    `, [
+      orgId,
+      mariaExercisesResult.rows[0].id,  // Air squats
+      patientIds[2],  // Maria
+      clinician.id,
+      mariaExercisesResult.rows[1].id   // Lunges
+    ]);
+
+    console.log('   ✅ Created exercise session logs:');
+    console.log('      - Jane: 6 sessions (excellent compliance)');
+    console.log('      - Robert: 5 sessions (moderate compliance, improving)');
+    console.log('      - Maria: 4 sessions (good compliance, strong performance)');
+    console.log('');
+
+    // 9. Create Appointments
+    console.log('9/9 Creating appointments (linked to cases)...');
     await client.query(`
       INSERT INTO appointments (
         patient_id, clinician_id, organization_id, case_id,
@@ -504,8 +645,8 @@ async function generateMockData() {
     console.log('      - Mix of follow-ups and treatments');
     console.log('');
 
-    // 9. Create Audit Logs
-    console.log('9/9 Creating audit logs...');
+    // 10. Create Audit Logs
+    console.log('10/10 Creating audit logs...');
     const auditHash = crypto.createHash('sha256')
       .update(JSON.stringify({ action: 'mock_data_generated', timestamp: new Date(), orgId }))
       .digest('hex');
@@ -551,9 +692,10 @@ async function generateMockData() {
     console.log('   - 3 patients (Jane, Robert, Maria)');
     console.log('   - 3 cases (ACL repair, frozen shoulder, hip replacement)');
     console.log('   - 4 ROM sessions (all linked to cases with SOAP notes)');
-    console.log('   - 3 exercises (2 public, 1 org-specific)');
-    console.log('   - 3 exercise prescriptions (linked to cases)');
-    console.log('   - 9 exercise logs (patient compliance tracking)');
+    console.log('   - 4 exercises (2 shared + 2 org-specific)');
+    console.log('   - 3 exercise prescriptions (multi-exercise programs)');
+    console.log('   - 9 prescribed exercises (3 per program)');
+    console.log('   - 15 exercise sessions (patient compliance logs)');
     console.log('   - 4 appointments (linked to cases, mix of upcoming/completed)');
     console.log('   - HIPAA audit log initialized');
     console.log('');
