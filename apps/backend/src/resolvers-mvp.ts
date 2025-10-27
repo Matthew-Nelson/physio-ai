@@ -1788,6 +1788,20 @@ export const resolvers = {
       return mapExercisePrescription(result.rows[0]);
     },
 
+    deleteExercisePrescription: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can delete prescriptions');
+      }
+
+      await query(
+        `DELETE FROM exercise_prescriptions
+         WHERE id = $1 AND organization_id = $2`,
+        [id, context.user.organization_id]
+      );
+
+      return true;
+    },
+
     // ========== Prescribed Exercises ==========
     addPrescribedExercise: async (_: any, { input }: any, context: AuthContext) => {
       if (!context.user || context.user.role === 'PATIENT') {

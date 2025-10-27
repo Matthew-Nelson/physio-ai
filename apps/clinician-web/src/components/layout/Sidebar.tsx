@@ -14,7 +14,8 @@ import {
   HelpCircle,
   Palette,
   Layers,
-  Dumbbell
+  Dumbbell,
+  ClipboardList
 } from 'lucide-react';
 import { cn } from '@physio-ai/ui';
 
@@ -51,6 +52,13 @@ const navigationItems = [
     label: 'Exercise Library',
     icon: Dumbbell,
     path: '/exercises',
+    badge: null,
+  },
+  {
+    id: 'prescriptions',
+    label: 'Prescriptions',
+    icon: ClipboardList,
+    path: '/prescriptions',
     badge: null,
   },
   {

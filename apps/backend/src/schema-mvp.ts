@@ -635,6 +635,7 @@ export const typeDefs = `#graphql
     updateExercisePrescription(id: ID!, input: UpdateExercisePrescriptionInput!): ExercisePrescription!
     cancelExercisePrescription(id: ID!): ExercisePrescription!
     completeExercisePrescription(id: ID!): ExercisePrescription!
+    deleteExercisePrescription(id: ID!): Boolean!
 
     # ========== Prescribed Exercises ==========
     addPrescribedExercise(input: AddPrescribedExerciseInput!): PrescribedExercise!

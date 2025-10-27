@@ -780,6 +780,32 @@ export const UPDATE_EXERCISE_PRESCRIPTION_MUTATION = gql`
   }
 `;
 
+export const CANCEL_EXERCISE_PRESCRIPTION_MUTATION = gql`
+  mutation CancelExercisePrescription($id: ID!) {
+    cancelExercisePrescription(id: $id) {
+      id
+      status
+      updatedAt
+    }
+  }
+`;
+
+export const COMPLETE_EXERCISE_PRESCRIPTION_MUTATION = gql`
+  mutation CompleteExercisePrescription($id: ID!) {
+    completeExercisePrescription(id: $id) {
+      id
+      status
+      updatedAt
+    }
+  }
+`;
+
+export const DELETE_EXERCISE_PRESCRIPTION_MUTATION = gql`
+  mutation DeleteExercisePrescription($id: ID!) {
+    deleteExercisePrescription(id: $id)
+  }
+`;
+
 export const ADD_PRESCRIBED_EXERCISE_MUTATION = gql`
   mutation AddPrescribedExercise($input: AddPrescribedExerciseInput!) {
     addPrescribedExercise(input: $input) {
@@ -797,6 +823,35 @@ export const ADD_PRESCRIBED_EXERCISE_MUTATION = gql`
       }
       customExerciseName
     }
+  }
+`;
+
+export const UPDATE_PRESCRIBED_EXERCISE_MUTATION = gql`
+  mutation UpdatePrescribedExercise($id: ID!, $input: UpdatePrescribedExerciseInput!) {
+    updatePrescribedExercise(id: $id, input: $input) {
+      id
+      sets
+      reps
+      durationSeconds
+      restSeconds
+      intensity
+      clinicianNotes
+      progressionNotes
+      orderIndex
+      exercise {
+        id
+        name
+        bodyPart
+      }
+      customExerciseName
+      customExerciseDescription
+    }
+  }
+`;
+
+export const REMOVE_PRESCRIBED_EXERCISE_MUTATION = gql`
+  mutation RemovePrescribedExercise($id: ID!) {
+    removePrescribedExercise(id: $id)
   }
 `;
 
