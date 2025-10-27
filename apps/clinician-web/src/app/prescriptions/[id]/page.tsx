@@ -24,11 +24,6 @@ import {
   Input,
   Label,
   Textarea,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -170,9 +165,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
   const [cancelMutation] = useMutation(CANCEL_EXERCISE_PRESCRIPTION_MUTATION);
   const [completeMutation] = useMutation(COMPLETE_EXERCISE_PRESCRIPTION_MUTATION);
   const [deleteMutation] = useMutation(DELETE_EXERCISE_PRESCRIPTION_MUTATION);
-  const [updateExerciseMutation] = useMutation(UPDATE_PRESCRIBED_EXERCISE_MUTATION);
   const [removeExerciseMutation] = useMutation(REMOVE_PRESCRIBED_EXERCISE_MUTATION);
-  const [addExerciseMutation] = useMutation(ADD_PRESCRIBED_EXERCISE_MUTATION);
 
   const { data, loading, error, refetch } = useQuery(GET_EXERCISE_PRESCRIPTION, {
     variables: { id: resolvedParams.id },
