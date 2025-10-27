@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { use, useQuery, useMutation } from '@apollo/client';
+import { useQuery, useMutation } from '@apollo/client';
+import { use } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -11,10 +12,7 @@ import {
   CANCEL_EXERCISE_PRESCRIPTION_MUTATION,
   COMPLETE_EXERCISE_PRESCRIPTION_MUTATION,
   DELETE_EXERCISE_PRESCRIPTION_MUTATION,
-  ADD_PRESCRIBED_EXERCISE_MUTATION,
-  UPDATE_PRESCRIBED_EXERCISE_MUTATION,
   REMOVE_PRESCRIBED_EXERCISE_MUTATION,
-  GET_SHARED_EXERCISES,
 } from '@/lib/graphql-queries';
 import {
   Card,
@@ -468,6 +466,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
                       variant="outline"
                       size="sm"
                       onClick={handleAddExercise}
+                      title="Add new exercises from patient detail page"
                     >
                       <Plus className="mr-2 h-4 w-4" />
                       Add Exercise
@@ -604,6 +603,40 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
                 Cancel
               </Button>
               <Button onClick={handleComplete}>Confirm</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Add/Edit Exercise Dialog - Simplified for MVP */}
+        <Dialog open={showAddExerciseDialog} onOpenChange={setShowAddExerciseDialog}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingExerciseId ? 'Edit Exercise' : 'Add Exercise'}
+              </DialogTitle>
+              <DialogDescription>
+                Search for an exercise from the library or create a custom exercise.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <p className="text-sm text-gray-600 mb-4">
+                Note: In MVP, please go back to the "Prescribe Exercise" button on the patient detail page to add new exercises or edit exercise parameters.
+                This functionality will be expanded in future versions.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowAddExerciseDialog(false);
+                  router.push(`/patients/${prescription.patient.id}`);
+                }}
+              >
+                Go to Patient Detail
+              </Button>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowAddExerciseDialog(false)}>
+                Close
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
