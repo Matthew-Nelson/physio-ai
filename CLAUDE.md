@@ -1,0 +1,301 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**Physio AI Platform** is a HIPAA-compliant healthcare platform for physical therapy and rehabilitation, built as a TypeScript monorepo using npm workspaces.
+
+**Current Status**: Active Development - MVP Phase (Patient management complete, ROM analysis in testing)
+
+**Essential Reading**: See [PROJECT_STATUS_AND_ROADMAP.md](PROJECT_STATUS_AND_ROADMAP.md) for comprehensive project overview, architecture deep dive, and current feature status.
+
+## Monorepo Structure
+
+This is an **npm workspaces monorepo** (formerly NX - we migrated for simplicity):
+
+```
+physio-ai/
+├── apps/
+│   ├── backend/          # Node.js GraphQL API (Express + Apollo)
+│   ├── clinician-web/    # Next.js 15 web application
+│   └── ml-service/       # Python ML service (ARCHIVED - not in use)
+├── libs/
+│   ├── types/            # Shared TypeScript types
+│   ├── utils/            # Utility functions
+│   ├── auth/             # Authentication logic
+│   ├── ui/               # Shared UI components (React)
+│   ├── ml/               # Machine learning utilities
+│   └── sample-lib/       # Sample library
+```
+
+## Common Commands
+
+### Development
+
+```bash
+# Backend API (GraphQL) - runs on http://localhost:4000/graphql
+npm run dev:backend
+
+# Frontend Web App (Next.js) - runs on http://localhost:3000
+npm run dev:web
+```
+
+### Building
+
+```bash
+# Build all libraries (MUST be done before building apps)
+npm run build:libs
+
+# Build individual libraries
+npm run build:types
+npm run build:utils
+npm run build:auth
+npm run build:ui
+npm run build:ml
+npm run build:sample-lib
+
+# Build backend (automatically builds libs first)
+npm run build:backend
+
+# Build frontend (automatically builds libs first)
+npm run build:web
+```
+
+**Important**: Libraries must be built in dependency order. The convenience commands handle this automatically, but if building individually:
+1. `types` (no dependencies)
+2. `utils` (no dependencies)
+3. `auth` (depends on types)
+4. `ui` (depends on utils)
+5. `ml` (no dependencies)
+
+### Testing & Linting
+
+```bash
+# Run all tests across workspaces
+npm run test
+
+# Run tests for specific workspace
+npm run test --workspace=@physio-ai/backend
+npm run test --workspace=@physio-ai/clinician-web
+
+# Lint all workspaces
+npm run lint
+```
+
+### Database Migrations
+
+```bash
+# Migrations run automatically during backend build
+npm run build:backend
+
+# Or run manually
+node apps/backend/migrate-database.js
+```
+
+**Migration files**: `apps/backend/migrations/*.sql` (numbered sequentially: 001_, 002_, etc.)
+
+**Creating new migrations**:
+1. Create `00X_description.sql` in `apps/backend/migrations/`
+2. Migrations run alphabetically - no tracking table exists yet
+3. **Not reversible** - always test locally first
+
+### Git Hooks
+
+```bash
+# Setup pre-push hooks (TypeScript compilation check)
+npm run setup:hooks
+
+# Hooks run automatically on git push
+# Will block push if TypeScript has errors
+```
+
+## Architecture Notes
+
+### Backend (GraphQL API)
+
+**Tech Stack**: Node.js, Express, Apollo Server, PostgreSQL
+**Location**: `apps/backend/`
+**Deployment**: Render (https://physio-ai-backend.onrender.com)
+
+**Key Files**:
+- `src/schema-mvp.ts` - GraphQL type definitions
+- `src/resolvers-mvp.ts` - All GraphQL resolvers
+- `src/auth.ts` - Authentication middleware (JWT-based)
+- `src/database/db.ts` - PostgreSQL connection
+- `migrations/` - SQL migration files
+
+**Database**: 10-table MVP schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
+
+**Core Tables**:
+1. `organizations` - Multi-tenant isolation
+2. `users` - Clinicians, admins, patients
+3. `patients` - Patient demographics & medical history
+4. `cases` - Episodes of care (insurance tracking)
+5. `rom_sessions` - Range of motion assessments
+6. `rom_keyframes` - Encrypted pose data (HIPAA compliant)
+7. `exercises` - Exercise library
+8. `exercise_prescriptions` - Treatment plans
+9. `exercise_logs` - Patient compliance tracking
+10. `appointments` - Scheduling data
+11. `audit_logs` - HIPAA compliance logging
+
+### Frontend (Clinician Web App)
+
+**Tech Stack**: Next.js 15, React 19, TailwindCSS, Apollo Client
+**Location**: `apps/clinician-web/`
+**Deployment**: Vercel
+
+**Key Directories**:
+- `src/app/` - Next.js pages (patients, dashboard, ROM)
+- `src/components/` - React components (modals, layouts)
+- `src/lib/` - Utilities (GraphQL queries, encryption, ROM analysis)
+- `src/contexts/` - React contexts (AuthContext)
+
+**Special Features**:
+- ROM capture uses MediaPipe Pose (client-side WASM)
+- ROM replay uses Three.js for skeleton visualization
+- Client-side encryption (AES-256-GCM) for keyframes before transmission
+- Protected routes with JWT authentication
+
+**MediaPipe Integration**:
+- Location: `src/lib/mediapipe/use-pose-detector.ts`
+- Loads WASM from CDN (unpkg.com)
+- Detects 33 keypoints with confidence scores
+- Runs entirely client-side (no video transmission)
+
+**Encryption**:
+- Location: `src/lib/encryption/keyframe-encryption.ts`
+- Web Crypto API implementation
+- Encrypts pose keyframes before sending to backend
+- Backend stores encrypted (never decrypts)
+
+### Shared Libraries
+
+**@physio-ai/ui**: shadcn/ui-based component library (21 components)
+**@physio-ai/types**: Shared TypeScript type definitions
+**@physio-ai/utils**: Utility functions
+**@physio-ai/auth**: Authentication and RBAC utilities
+**@physio-ai/ml**: ML utilities (minimal usage)
+
+## Environment Variables
+
+### Backend (`apps/backend/.env`)
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/physio_ai
+NODE_ENV=development
+JWT_SECRET=your-secret-key-here
+JWT_REFRESH_SECRET=your-refresh-secret-here
+```
+
+### Frontend (`apps/clinician-web/.env.local`)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/graphql
+```
+
+## Common Issues & Solutions
+
+### "Cannot find module '@physio-ai/types'" or similar workspace errors
+```bash
+# Rebuild all libraries
+npm run build:libs
+```
+
+### Database connection failed
+```bash
+# Check PostgreSQL is running
+# Verify DATABASE_URL in apps/backend/.env
+# Test connection: psql $DATABASE_URL
+```
+
+### GraphQL schema errors
+```bash
+# Clear Next.js cache
+rm -rf apps/clinician-web/.next
+npm run dev:web
+```
+
+### Workspace not recognized
+```bash
+# Clean install
+rm -rf node_modules package-lock.json
+npm install
+```
+
+## HIPAA Compliance Notes
+
+- All PHI access logged in `audit_logs` table
+- Patient data requires `organizationId` check (multi-tenant isolation)
+- ROM keyframes encrypted client-side before transmission
+- No raw video transmission (keyframes only)
+- JWT tokens expire (configurable)
+- TLS/HTTPS required for all communication in production
+
+## Testing GraphQL API
+
+1. Start backend: `npm run dev:backend`
+2. Open Apollo Sandbox: http://localhost:4000/graphql
+3. Get JWT token:
+```graphql
+mutation {
+  authenticate(email: "user@example.com", password: "password") {
+    token
+    user {
+      id
+      name
+      role
+    }
+  }
+}
+```
+4. Add Authorization header: `Bearer <your-jwt-token>`
+5. Run queries/mutations
+
+## Deployment
+
+### Backend (Render)
+- Build command: `bash apps/backend/render-build.sh`
+- Start command: `bash apps/backend/render-start.sh`
+- Migrations run automatically during build
+
+### Frontend (Vercel)
+- Build command: `npm run build:web`
+- Output directory: `apps/clinician-web/.next`
+- Deploys automatically from `main` branch
+
+## Key Concepts
+
+### Multi-Tenancy
+Everything is scoped by `organization_id`. All queries/mutations must filter by the user's organization to prevent cross-tenant data access.
+
+### ROM (Range of Motion) Analysis
+- **Capture**: MediaPipe Pose runs in browser, detects 33 keypoints
+- **Angle Calculation**: Client-side angle computation (shoulder, knee, etc.)
+- **Encryption**: AES-256-GCM encryption before transmission
+- **Storage**: Encrypted keyframes in `rom_keyframes` table
+- **Replay**: Three.js skeleton visualization after decryption
+
+### Library Build Order Matters
+When making changes to libraries, rebuild dependent libraries too:
+- Change to `types` → rebuild `auth`
+- Change to `utils` → rebuild `ui`
+
+### Feature Gating
+Organizations can enable/disable features via `feature-gating-service.ts`. Check feature flags before rendering UI or executing logic.
+
+## Documentation
+
+- **Main Reference**: [PROJECT_STATUS_AND_ROADMAP.md](PROJECT_STATUS_AND_ROADMAP.md)
+- **Current Docs**: [documentation/current/](documentation/current/)
+- **HIPAA Compliance**: [documentation/current/compliance/](documentation/current/compliance/)
+- **ROM Implementation**: [documentation/current/features/rom-analysis/](documentation/current/features/rom-analysis/)
+- **Future Roadmap**: [documentation/roadmap/](documentation/roadmap/)
+
+## Notes for AI Assistants
+
+1. **Always build libs before apps** - Apps depend on compiled library outputs
+2. **Migrations are not reversible** - Test thoroughly before deploying
+3. **ML service is archived** - ROM now runs client-side with MediaPipe
+4. **HIPAA matters** - Always consider audit logging and encryption for PHI
+5. **Multi-tenancy is critical** - Never query across organizations
+6. **Read PROJECT_STATUS_AND_ROADMAP.md** - Most comprehensive project overview
