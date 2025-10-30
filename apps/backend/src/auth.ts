@@ -9,6 +9,7 @@ import {
   AuthResult
 } from '@physio-ai/auth';
 import { userRepository, sessionRepository, auditService } from './database/auth-repositories';
+import { createDataLoaders, DataLoaders } from './dataloaders';
 // Feature gating disabled for MVP - will re-enable in Phase 2 with subscription tiers
 // import { FeatureGatingService } from './services/feature-gating-service';
 import { Pool } from 'pg';
@@ -44,14 +45,19 @@ export function createAuthMiddleware() {
 /**
  * GraphQL context function to extract user from request
  * Uses the new HIPAA-compliant context
+ *
+ * IMPORTANT: Creates fresh DataLoaders for each request to prevent data leaking
+ * between different users (security requirement for HIPAA compliance)
+ *
  * Note: featureGatingService is null for MVP - use role-based checks instead
  */
-export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool }> {
+export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool; loaders: DataLoaders }> {
   const baseContext = await createHIPAAGraphQLContext({ req });
   return {
     ...baseContext,
     featureGatingService, // null for MVP
-    db
+    db,
+    loaders: createDataLoaders(), // Fresh loaders per request (prevents N+1 queries)
   };
 }
 

@@ -368,15 +368,15 @@ export const resolvers = {
         updatedAt: org.updated_at.toISOString(),
       };
     },
-    user: async (parent: any) => {
+    user: async (parent: any, _: any, context: any) => {
       if (!parent.userId) return null;
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.userId]);
-      return mapUser(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.userId);
     },
-    assignedClinician: async (parent: any) => {
+    assignedClinician: async (parent: any, _: any, context: any) => {
       if (!parent.assignedClinicianId) return null;
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
-      return mapUser(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.assignedClinicianId);
     },
     cases: async (parent: any) => {
       const result = await query('SELECT * FROM cases WHERE patient_id = $1 ORDER BY start_date DESC', [parent.id]);
@@ -389,14 +389,14 @@ export const resolvers = {
   },
 
   Case: {
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
-    assignedClinician: async (parent: any) => {
+    assignedClinician: async (parent: any, _: any, context: any) => {
       if (!parent.assignedClinicianId) return null;
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
-      return mapUser(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.assignedClinicianId);
     },
     appointments: async (parent: any) => {
       const result = await query('SELECT * FROM appointments WHERE case_id = $1 ORDER BY scheduled_start DESC', [parent.id]);
@@ -413,13 +413,13 @@ export const resolvers = {
   },
 
   ROMSession: {
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
-    clinician: async (parent: any) => {
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
-      return mapUser(result.rows[0]);
+    clinician: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.clinicianId);
     },
     keyframes: async (parent: any) => {
       // Only return keyframes if they exist
@@ -439,13 +439,13 @@ export const resolvers = {
   },
 
   ExercisePrescription: {
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
-    clinician: async (parent: any) => {
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
-      return mapUser(result.rows[0]);
+    clinician: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.clinicianId);
     },
     case: async (parent: any) => {
       if (!parent.caseId) return null;
@@ -510,13 +510,13 @@ export const resolvers = {
   },
 
   Appointment: {
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
-    clinician: async (parent: any) => {
-      const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
-      return mapUser(result.rows[0]);
+    clinician: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.users.load(parent.clinicianId);
     },
     case: async (parent: any) => {
       if (!parent.caseId) return null;

@@ -1,4 +1,5 @@
 import { query } from './db';
+import * as crypto from 'crypto';
 import {
   UserRepository as IUserRepository,
   CreateUserData,
@@ -349,7 +350,6 @@ export class AuditService implements IAuditService {
 
     // Calculate hash
     const eventData = JSON.stringify({ userId, action, resource, timestamp: new Date() });
-    const crypto = require('crypto');
     const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
 
     await query(
@@ -407,7 +407,6 @@ export class AuditService implements IAuditService {
       action: event.type,
       timestamp: new Date()
     });
-    const crypto = require('crypto');
     const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
 
     await query(
