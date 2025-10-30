@@ -292,7 +292,7 @@ physio-ai/
 | **ROM Analysis** | 🚧 Testing | 85% | Core complete, needs charts/export |
 | **Authentication** | ✅ Complete | 100% | JWT, RBAC, HIPAA-compliant |
 | **Clinician Dashboard** | 🔨 In Progress | 30% | Skeleton exists, needs widgets |
-| **Exercise Prescription** | 🔨 Partial | 40% | Schema/API done, UI incomplete |
+| **Exercise Prescription** | 🚧 In Progress | 85% | Clinician side complete, patient portal MVP in progress |
 | **Database & Migrations** | ✅ Complete | 100% | 10 tables, 3 migrations |
 | **UI Component Library** | ✅ Complete | 100% | 21 components, documented |
 

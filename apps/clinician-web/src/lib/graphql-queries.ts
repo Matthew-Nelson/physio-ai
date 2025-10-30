@@ -872,6 +872,91 @@ export const LOG_EXERCISE_SESSION_MUTATION = gql`
   }
 `;
 
+export const UPDATE_EXERCISE_SESSION_MUTATION = gql`
+  mutation UpdateExerciseSession($id: ID!, $input: UpdateExerciseSessionInput!) {
+    updateExerciseSession(id: $id, input: $input) {
+      id
+      sessionDate
+      completed
+      setsCompleted
+      repsCompleted
+      durationCompletedSeconds
+      painLevel
+      perceivedExertion
+      notes
+      updatedAt
+    }
+  }
+`;
+
+// ============================================
+// PATIENT PORTAL QUERIES
+// ============================================
+
+export const GET_MY_EXERCISE_PRESCRIPTIONS = gql`
+  query GetMyExercisePrescriptions {
+    myExercisePrescriptions {
+      id
+      prescriptionName
+      startDate
+      endDate
+      status
+      frequencyPerWeek
+      notes
+      createdAt
+      updatedAt
+      clinician {
+        id
+        name
+      }
+      case {
+        id
+        caseNumber
+        diagnosis
+      }
+      prescribedExercises {
+        id
+        sets
+        reps
+        durationSeconds
+        restSeconds
+        intensity
+        clinicianNotes
+        progressionNotes
+        orderIndex
+        createdAt
+        updatedAt
+        exercise {
+          id
+          name
+          description
+          category
+          bodyPart
+          instructions
+          precautions
+          equipmentNeeded
+          difficultyLevel
+        }
+        customExerciseName
+        customExerciseDescription
+        customExerciseInstructions
+        sessions {
+          id
+          sessionDate
+          completed
+          setsCompleted
+          repsCompleted
+          durationCompletedSeconds
+          painLevel
+          perceivedExertion
+          notes
+          createdAt
+        }
+      }
+    }
+  }
+`;
+
 // ============================================
 // APPOINTMENT QUERIES & MUTATIONS
 // ============================================
