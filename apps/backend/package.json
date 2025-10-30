@@ -6,7 +6,9 @@
     "build": "tsc --build tsconfig.app.json",
     "dev": "nodemon src/main.ts",
     "start": "node dist/main.js",
-    "test": "jest",
+    "test": "jest --runInBand --forceExit",
+    "test:watch": "jest --runInBand --watch",
+    "test:coverage": "jest --runInBand --coverage",
     "lint": "eslint src"
   }
 }
