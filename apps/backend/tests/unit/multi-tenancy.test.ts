@@ -180,9 +180,9 @@ describe('Multi-Tenancy Isolation', () => {
       const case1Result = await client.query(`
         INSERT INTO cases (
           patient_id, organization_id, assigned_clinician_id,
-          status, chief_complaint, created_by
+          status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Back pain', $4)
+        VALUES ($1, $2, $3, 'ACTIVE', 'Back pain', 'Lower back strain', CURRENT_DATE, $4)
         RETURNING id
       `, [org1PatientId, org1Id, org1ClinicianId, org1ClinicianId]);
       org1CaseId = case1Result.rows[0].id;
@@ -191,9 +191,9 @@ describe('Multi-Tenancy Isolation', () => {
       const case2Result = await client.query(`
         INSERT INTO cases (
           patient_id, organization_id, assigned_clinician_id,
-          status, chief_complaint, created_by
+          status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Knee injury', $4)
+        VALUES ($1, $2, $3, 'ACTIVE', 'Knee injury', 'ACL tear', CURRENT_DATE, $4)
         RETURNING id
       `, [org2PatientId, org2Id, org2ClinicianId, org2ClinicianId]);
       org2CaseId = case2Result.rows[0].id;
@@ -314,10 +314,10 @@ describe('Multi-Tenancy Isolation', () => {
       // Create prescription in Org 1
       const pres1Result = await client.query(`
         INSERT INTO exercise_prescriptions (
-          patient_id, organization_id, assigned_by,
-          name, description, status
+          patient_id, organization_id, clinician_id,
+          prescription_name, start_date, frequency_per_week, status
         )
-        VALUES ($1, $2, $3, 'Org 1 Program', 'Back exercises', 'ACTIVE')
+        VALUES ($1, $2, $3, 'Org 1 Program', CURRENT_DATE, 3, 'active')
         RETURNING id
       `, [org1PatientId, org1Id, org1ClinicianId]);
       org1PrescriptionId = pres1Result.rows[0].id;
@@ -325,10 +325,10 @@ describe('Multi-Tenancy Isolation', () => {
       // Create prescription in Org 2
       const pres2Result = await client.query(`
         INSERT INTO exercise_prescriptions (
-          patient_id, organization_id, assigned_by,
-          name, description, status
+          patient_id, organization_id, clinician_id,
+          prescription_name, start_date, frequency_per_week, status
         )
-        VALUES ($1, $2, $3, 'Org 2 Program', 'Knee exercises', 'ACTIVE')
+        VALUES ($1, $2, $3, 'Org 2 Program', CURRENT_DATE, 3, 'active')
         RETURNING id
       `, [org2PatientId, org2Id, org2ClinicianId]);
       org2PrescriptionId = pres2Result.rows[0].id;
@@ -341,7 +341,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org1Id]);
 
       expect(org1Prescriptions.rows).toHaveLength(1);
-      expect(org1Prescriptions.rows[0].name).toBe('Org 1 Program');
+      expect(org1Prescriptions.rows[0].prescription_name).toBe('Org 1 Program');
 
       // Query prescriptions for Org 2
       const org2Prescriptions = await client.query(`
@@ -349,7 +349,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org2Id]);
 
       expect(org2Prescriptions.rows).toHaveLength(1);
-      expect(org2Prescriptions.rows[0].name).toBe('Org 2 Program');
+      expect(org2Prescriptions.rows[0].prescription_name).toBe('Org 2 Program');
     });
 
     it('should prevent cross-organization prescription access', async () => {
@@ -431,10 +431,37 @@ describe('Multi-Tenancy Isolation', () => {
   });
 
   describe('Data Leak Prevention', () => {
+    let org1CaseId: string;
+    let org2CaseId: string;
+
+    beforeEach(async () => {
+      // Create cases for testing data leak prevention
+      const case1Result = await client.query(`
+        INSERT INTO cases (
+          patient_id, organization_id, assigned_clinician_id,
+          status, chief_complaint, diagnosis, start_date, created_by
+        )
+        VALUES ($1, $2, $3, 'ACTIVE', 'Back pain', 'Lower back strain', CURRENT_DATE, $4)
+        RETURNING id
+      `, [org1PatientId, org1Id, org1ClinicianId, org1ClinicianId]);
+      org1CaseId = case1Result.rows[0].id;
+
+      const case2Result = await client.query(`
+        INSERT INTO cases (
+          patient_id, organization_id, assigned_clinician_id,
+          status, chief_complaint, diagnosis, start_date, created_by
+        )
+        VALUES ($1, $2, $3, 'ACTIVE', 'Knee injury', 'ACL tear', CURRENT_DATE, $4)
+        RETURNING id
+      `, [org2PatientId, org2Id, org2ClinicianId, org2ClinicianId]);
+      org2CaseId = case2Result.rows[0].id;
+    });
+
     it('should never expose patient data across organizations in JOINs', async () => {
       // Complex query that joins patients and cases
       const result = await client.query(`
-        SELECT p.*, c.*
+        SELECT p.id as patient_id, p.organization_id as patient_org,
+               c.id as case_id, c.organization_id as case_org
         FROM patients p
         LEFT JOIN cases c ON c.patient_id = p.id
         WHERE p.organization_id = $1
@@ -443,14 +470,19 @@ describe('Multi-Tenancy Isolation', () => {
       // Should only return Org 1 data
       expect(result.rows.length).toBeGreaterThan(0);
       result.rows.forEach(row => {
-        expect(row.organization_id).toBe(org1Id);
+        expect(row.patient_org).toBe(org1Id);
+        // case_org can be NULL (no cases) or org1Id (has cases)
+        if (row.case_org !== null) {
+          expect(row.case_org).toBe(org1Id);
+        }
       });
     });
 
     it('should enforce organization checks in all WHERE clauses', async () => {
       // Query with JOIN but wrong organization
       const result = await client.query(`
-        SELECT p.*, c.*
+        SELECT p.id as patient_id, p.organization_id as patient_org,
+               c.id as case_id, c.organization_id as case_org
         FROM patients p
         LEFT JOIN cases c ON c.patient_id = p.id AND c.organization_id = $1
         WHERE p.organization_id = $1
@@ -458,7 +490,11 @@ describe('Multi-Tenancy Isolation', () => {
 
       // All results must be from Org 1
       result.rows.forEach(row => {
-        expect(row.organization_id).toBe(org1Id);
+        expect(row.patient_org).toBe(org1Id);
+        // case_org can be NULL (no cases) or org1Id (has cases)
+        if (row.case_org !== null) {
+          expect(row.case_org).toBe(org1Id);
+        }
       });
     });
 
@@ -483,11 +519,15 @@ describe('Multi-Tenancy Isolation', () => {
       // Some exercises might be shared (NULL org_id)
       await client.query(`
         INSERT INTO exercises (
-          name, category, description, video_url,
-          organization_id
+          name, category, body_part, difficulty_level, instructions,
+          created_by, organization_id
         )
-        VALUES ('Shared Exercise', 'STRENGTH', 'Public exercise', NULL, NULL)
-      `);
+        VALUES (
+          'Shared Exercise', 'STRENGTH', 'FULL_BODY', 'BEGINNER',
+          ARRAY['Step 1: Stand up', 'Step 2: Sit down'],
+          $1, NULL
+        )
+      `, [org1ClinicianId]);
 
       const result = await client.query(`
         SELECT * FROM exercises WHERE organization_id IS NULL
@@ -513,7 +553,8 @@ describe('Multi-Tenancy Isolation', () => {
     });
 
     it('should verify organization exists before creating entities', async () => {
-      const fakeOrgId = '00000000-0000-0000-0000-000000000000';
+      // Use a UUID that definitely doesn't exist
+      const fakeOrgId = '99999999-9999-9999-9999-999999999999';
 
       // Attempt to create patient with non-existent org
       await expect(

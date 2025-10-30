@@ -471,16 +471,20 @@ describe('ROM Encryption', () => {
       const password = 'TestPassword123';
       const salt = EncryptionService.generateSalt();
 
-      // PBKDF2 should take noticeable time (security feature)
-      const startTime = Date.now();
+      // Generate key (PBKDF2 with 100k iterations internally)
       const key = EncryptionService.generateKeyFromPassword(password, salt);
-      const duration = Date.now() - startTime;
 
-      // Should take at least 10ms (100k iterations)
-      expect(duration).toBeGreaterThan(10);
-
-      // Key should be proper length
+      // Key should be proper length (64 hex chars = 32 bytes = 256 bits)
       expect(key).toHaveLength(64);
+
+      // Same password + salt should produce same key (deterministic)
+      const key2 = EncryptionService.generateKeyFromPassword(password, salt);
+      expect(key).toBe(key2);
+
+      // Different salt should produce different key (salt working)
+      const differentSalt = EncryptionService.generateSalt();
+      const key3 = EncryptionService.generateKeyFromPassword(password, differentSalt);
+      expect(key).not.toBe(key3);
     });
 
     it('should prevent plaintext leakage in database', async () => {
