@@ -253,12 +253,15 @@ CREATE TABLE exercise_progress (
 4. **Program Adjustment** - Modify based on progress
 5. **Outcome Assessment** - Measure treatment effectiveness
 
-### **Patient Interface** (Future Mobile App)
-- **Exercise Schedule** - Daily exercise plan
-- **Video Demonstrations** - How to perform exercises
-- **Progress Logging** - Record completed sessions
-- **Progress Charts** - Visual progress tracking
-- **Reminders** - Exercise notifications
+### **Patient Interface** (MVP - Web Portal)
+- ✅ **Exercise Dashboard** - View active exercise prescriptions
+- ✅ **Exercise Logging** - Record completed sessions with details
+- ✅ **Session History** - View and edit past logged sessions
+- ✅ **Exercise Instructions** - View clinician notes and exercise instructions
+- ✅ **Progress Tracking** - See completion status and session history
+- 📋 **Progress Charts** - Visual progress tracking (Future)
+- 📋 **Reminders** - Exercise notifications (Future)
+- 📋 **Mobile App** - Future mobile app implementation
 
 ## 🔧 **Technical Requirements**
 

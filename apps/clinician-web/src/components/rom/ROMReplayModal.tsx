@@ -26,7 +26,7 @@ interface ROMReplayModalProps {
     durationMs: number;
     qualityScore: string;
     avgConfidence: number;
-  };
+  } | null;
   organizationId: string;
   patientName: string;
 }
@@ -47,6 +47,11 @@ export function ROMReplayModal({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0); // 1x speed
+
+  // Don't render if keyframeData is null
+  if (!keyframeData) {
+    return null;
+  }
 
   /**
    * Decrypt keyframes when modal opens
@@ -184,10 +189,10 @@ export function ROMReplayModal({
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            🎬 ROM Playback - {keyframeData.movementType?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+            🎬 ROM Playback - {keyframeData.movementType ? keyframeData.movementType.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) : 'Movement'}
           </DialogTitle>
           <DialogDescription>
-            {patientName} • Peak: {keyframeData.peakAngle?.toFixed(1)}° • Quality: {keyframeData.qualityScore}
+            {patientName} • Peak: {keyframeData.peakAngle?.toFixed(1) || 'N/A'}° • Quality: {keyframeData.qualityScore || 'N/A'}
           </DialogDescription>
         </DialogHeader>
 
@@ -348,7 +353,7 @@ export function ROMReplayModal({
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Movement</p>
-                  <p className="text-sm font-medium capitalize">{keyframeData.movementType?.replace('-', ' ')}</p>
+                  <p className="text-sm font-medium capitalize">{keyframeData.movementType ? keyframeData.movementType.replace('-', ' ') : 'N/A'}</p>
                 </div>
               </div>
             </>

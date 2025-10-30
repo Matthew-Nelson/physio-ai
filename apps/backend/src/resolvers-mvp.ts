@@ -135,58 +135,6 @@ function mapROMKeyframes(row: any) {
   };
 }
 
-function mapExercise(row: any) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    videoUrl: row.video_url,
-    thumbnailUrl: row.thumbnail_url,
-    demoImageUrls: row.demo_image_urls,
-    instructions: row.instructions,
-    bodyPart: row.body_part,
-    exerciseType: row.exercise_type,
-    difficultyLevel: row.difficulty_level,
-    equipmentNeeded: row.equipment_needed,
-    defaultSets: row.default_sets,
-    defaultReps: row.default_reps,
-    defaultDurationSeconds: row.default_duration_seconds,
-    defaultFrequency: row.default_frequency,
-    tags: row.tags,
-    organizationId: row.organization_id,
-    isPublic: row.is_public,
-    createdAt: row.created_at?.toISOString?.() || row.created_at,
-    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
-  };
-}
-
-function mapExercisePrescription(row: any) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    patientId: row.patient_id,
-    exerciseId: row.exercise_id,
-    clinicianId: row.clinician_id,
-    caseId: row.case_id,
-    sets: row.sets,
-    reps: row.reps,
-    durationSeconds: row.duration_seconds,
-    frequency: row.frequency,
-    startDate: row.start_date?.toISOString?.() || row.start_date,
-    endDate: row.end_date?.toISOString?.() || row.end_date,
-    specialInstructions: row.special_instructions,
-    precautions: row.precautions,
-    isActive: row.is_active,
-    discontinuedReason: row.discontinued_reason,
-    discontinuedAt: row.discontinued_at?.toISOString?.() || row.discontinued_at,
-    discontinuedBy: row.discontinued_by,
-    createdAt: row.created_at?.toISOString?.() || row.created_at,
-    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
-    organizationId: row.organization_id,
-  };
-}
-
 function mapExerciseLog(row: any) {
   if (!row) return null;
   return {
@@ -251,6 +199,118 @@ function mapAuditLog(row: any) {
     hash: row.hash,
     previousHash: row.previous_hash,
     riskLevel: row.risk_level,
+  };
+}
+
+// ============================================
+// Exercise Prescription Mapping Functions
+// ============================================
+
+function mapExercise(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    category: row.category,
+    joint: row.joint,
+    movement: row.movement,
+    movementType: row.movement_type,
+    bodyPart: row.body_part,
+    difficultyLevel: row.difficulty_level,
+    equipmentNeeded: row.equipment_needed,
+    instructions: row.instructions,
+    precautions: row.precautions,
+    contraindications: row.contraindications,
+    durationMinutes: row.duration_minutes,
+    organizationId: row.organization_id,
+    isShared: row.is_shared,
+    createdBy: row.created_by,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+  };
+}
+
+function mapExercisePrescription(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    patientId: row.patient_id,
+    clinicianId: row.clinician_id,
+    caseId: row.case_id,
+    organizationId: row.organization_id,
+    prescriptionName: row.prescription_name,
+    startDate: row.start_date?.toISOString?.() || row.start_date,
+    endDate: row.end_date?.toISOString?.() || row.end_date,
+    status: row.status,
+    frequencyPerWeek: row.frequency_per_week,
+    notes: row.notes,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+  };
+}
+
+function mapPrescribedExercise(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    prescriptionId: row.prescription_id,
+    exerciseId: row.exercise_id,
+    customExerciseName: row.custom_exercise_name,
+    customExerciseDescription: row.custom_exercise_description,
+    customExerciseInstructions: row.custom_exercise_instructions,
+    sets: row.sets,
+    reps: row.reps,
+    durationSeconds: row.duration_seconds,
+    restSeconds: row.rest_seconds,
+    intensity: row.intensity,
+    clinicianNotes: row.clinician_notes,
+    progressionNotes: row.progression_notes,
+    orderIndex: row.order_index,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    createdBy: row.created_by,
+    updatedBy: row.updated_by,
+  };
+}
+
+function mapExerciseSession(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    prescribedExerciseId: row.prescribed_exercise_id,
+    patientId: row.patient_id,
+    organizationId: row.organization_id,
+    sessionDate: row.session_date?.toISOString?.() || row.session_date,
+    completed: row.completed,
+    setsCompleted: row.sets_completed,
+    repsCompleted: row.reps_completed,
+    durationCompletedSeconds: row.duration_completed_seconds,
+    painLevel: row.pain_level,
+    perceivedExertion: row.perceived_exertion,
+    notes: row.notes,
+    completedAt: row.completed_at?.toISOString?.() || row.completed_at,
+    updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
+    createdBy: row.created_by,
+    updatedBy: row.updated_by,
+  };
+}
+
+function mapExerciseProgress(row: any) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    prescribedExerciseId: row.prescribed_exercise_id,
+    patientId: row.patient_id,
+    organizationId: row.organization_id,
+    weekNumber: row.week_number,
+    weekStartDate: row.week_start_date?.toISOString?.() || row.week_start_date,
+    adherencePercentage: row.adherence_percentage,
+    averagePainLevel: row.average_pain_level,
+    averagePerceivedExertion: row.average_perceived_exertion,
+    improvementsNoted: row.improvements_noted,
+    concernsRaised: row.concerns_raised,
+    createdAt: row.created_at?.toISOString?.() || row.created_at,
   };
 }
 
@@ -383,10 +443,6 @@ export const resolvers = {
       const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
       return mapPatient(result.rows[0]);
     },
-    exercise: async (parent: any) => {
-      const result = await query('SELECT * FROM exercises WHERE id = $1', [parent.exerciseId]);
-      return mapExercise(result.rows[0]);
-    },
     clinician: async (parent: any) => {
       const result = await query('SELECT * FROM users WHERE id = $1', [parent.clinicianId]);
       return mapUser(result.rows[0]);
@@ -396,12 +452,53 @@ export const resolvers = {
       const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
       return mapCase(result.rows[0]);
     },
-    logs: async (parent: any) => {
+    prescribedExercises: async (parent: any) => {
       const result = await query(
-        'SELECT * FROM exercise_logs WHERE prescription_id = $1 ORDER BY completed_at DESC',
+        'SELECT * FROM prescribed_exercises WHERE prescription_id = $1 ORDER BY order_index ASC',
         [parent.id]
       );
-      return result.rows.map(mapExerciseLog);
+      return result.rows.map(mapPrescribedExercise);
+    },
+  },
+
+  PrescribedExercise: {
+    prescription: async (parent: any) => {
+      const result = await query('SELECT * FROM exercise_prescriptions WHERE id = $1', [parent.prescriptionId]);
+      return mapExercisePrescription(result.rows[0]);
+    },
+    exercise: async (parent: any) => {
+      if (!parent.exerciseId) return null;
+      const result = await query('SELECT * FROM exercises WHERE id = $1', [parent.exerciseId]);
+      return mapExercise(result.rows[0]);
+    },
+    sessions: async (parent: any) => {
+      const result = await query(
+        'SELECT * FROM exercise_sessions WHERE prescribed_exercise_id = $1 ORDER BY session_date DESC',
+        [parent.id]
+      );
+      return result.rows.map(mapExerciseSession);
+    },
+  },
+
+  ExerciseSession: {
+    prescribedExercise: async (parent: any) => {
+      const result = await query('SELECT * FROM prescribed_exercises WHERE id = $1', [parent.prescribedExerciseId]);
+      return mapPrescribedExercise(result.rows[0]);
+    },
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
+    },
+  },
+
+  ExerciseProgress: {
+    prescribedExercise: async (parent: any) => {
+      const result = await query('SELECT * FROM prescribed_exercises WHERE id = $1', [parent.prescribedExerciseId]);
+      return mapPrescribedExercise(result.rows[0]);
+    },
+    patient: async (parent: any) => {
+      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
+      return mapPatient(result.rows[0]);
     },
   },
 
@@ -626,20 +723,39 @@ export const resolvers = {
       return mapExercise(result.rows[0]);
     },
 
-    exercises: async (_: any, { bodyPart, tags }: any, context: AuthContext) => {
+    exercises: async (_: any, { organizationId, category, joint, bodyPart, difficultyLevel, includeShared }: any, context: AuthContext) => {
       if (!context.user) {
         throw new Error('Authentication required');
       }
 
-      let whereClause = 'WHERE (organization_id = $1 OR is_public = true)';
-      const params: any[] = [context.user.organization_id];
+      const orgId = organizationId || context.user.organization_id;
+
+      // Build WHERE clause based on includeShared
+      let whereClause = includeShared
+        ? 'WHERE (organization_id = $1 OR is_shared = true)'
+        : 'WHERE organization_id = $1';
+
+      const params: any[] = [orgId];
+
+      if (category) {
+        whereClause += ` AND category = $${params.length + 1}`;
+        params.push(category);
+      }
+
+      if (joint) {
+        whereClause += ` AND joint = $${params.length + 1}`;
+        params.push(joint);
+      }
 
       if (bodyPart) {
-        whereClause += ' AND body_part = $2';
+        whereClause += ` AND body_part = $${params.length + 1}`;
         params.push(bodyPart);
       }
 
-      // TODO: Add tag filtering with GIN index
+      if (difficultyLevel) {
+        whereClause += ` AND difficulty_level = $${params.length + 1}`;
+        params.push(difficultyLevel);
+      }
 
       const result = await query(
         `SELECT * FROM exercises ${whereClause} ORDER BY name`,
@@ -648,13 +764,28 @@ export const resolvers = {
       return result.rows.map(mapExercise);
     },
 
-    publicExercises: async (_: any, { bodyPart }: any) => {
-      let whereClause = 'WHERE is_public = true';
+    sharedExercises: async (_: any, { category, joint, bodyPart, difficultyLevel }: any) => {
+      let whereClause = 'WHERE is_shared = true';
       const params: any[] = [];
 
+      if (category) {
+        whereClause += ` AND category = $${params.length + 1}`;
+        params.push(category);
+      }
+
+      if (joint) {
+        whereClause += ` AND joint = $${params.length + 1}`;
+        params.push(joint);
+      }
+
       if (bodyPart) {
-        whereClause += ' AND body_part = $1';
+        whereClause += ` AND body_part = $${params.length + 1}`;
         params.push(bodyPart);
+      }
+
+      if (difficultyLevel) {
+        whereClause += ` AND difficulty_level = $${params.length + 1}`;
+        params.push(difficultyLevel);
       }
 
       const result = await query(
@@ -677,7 +808,7 @@ export const resolvers = {
       return mapExercisePrescription(result.rows[0]);
     },
 
-    exercisePrescriptions: async (_: any, { patientId, isActive }: any, context: AuthContext) => {
+    exercisePrescriptions: async (_: any, { patientId, status }: any, context: AuthContext) => {
       if (!context.user) {
         throw new Error('Authentication required');
       }
@@ -686,17 +817,17 @@ export const resolvers = {
       const params: any[] = [context.user.organization_id];
 
       if (patientId) {
-        whereClause += ' AND patient_id = $2';
+        whereClause += ` AND patient_id = $${params.length + 1}`;
         params.push(patientId);
       }
 
-      if (isActive !== undefined) {
-        whereClause += ` AND is_active = $${params.length + 1}`;
-        params.push(isActive);
+      if (status) {
+        whereClause += ` AND status = $${params.length + 1}`;
+        params.push(status);
       }
 
       const result = await query(
-        `SELECT * FROM exercise_prescriptions ${whereClause} ORDER BY created_at DESC`,
+        `SELECT * FROM exercise_prescriptions ${whereClause} ORDER BY start_date DESC`,
         params
       );
       return result.rows.map(mapExercisePrescription);
@@ -720,11 +851,94 @@ export const resolvers = {
 
       const result = await query(
         `SELECT * FROM exercise_prescriptions
-         WHERE patient_id = $1 AND is_active = true
-         ORDER BY created_at DESC`,
+         WHERE patient_id = $1 AND status = 'active'
+         ORDER BY start_date DESC`,
         [patientId]
       );
       return result.rows.map(mapExercisePrescription);
+    },
+
+    // ========== Prescribed Exercises ==========
+    prescribedExercise: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        `SELECT pe.* FROM prescribed_exercises pe
+         JOIN exercise_prescriptions ep ON pe.prescription_id = ep.id
+         WHERE pe.id = $1 AND ep.organization_id = $2`,
+        [id, context.user.organization_id]
+      );
+      return mapPrescribedExercise(result.rows[0]);
+    },
+
+    prescribedExercises: async (_: any, { prescriptionId }: { prescriptionId: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        `SELECT pe.* FROM prescribed_exercises pe
+         JOIN exercise_prescriptions ep ON pe.prescription_id = ep.id
+         WHERE pe.prescription_id = $1 AND ep.organization_id = $2
+         ORDER BY pe.order_index ASC`,
+        [prescriptionId, context.user.organization_id]
+      );
+      return result.rows.map(mapPrescribedExercise);
+    },
+
+    // ========== Exercise Sessions ==========
+    exerciseSession: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        'SELECT * FROM exercise_sessions WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+      return mapExerciseSession(result.rows[0]);
+    },
+
+    exerciseSessions: async (_: any, { prescribedExerciseId, patientId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      let whereClause = 'WHERE organization_id = $1';
+      const params: any[] = [context.user.organization_id];
+
+      if (prescribedExerciseId) {
+        whereClause += ` AND prescribed_exercise_id = $${params.length + 1}`;
+        params.push(prescribedExerciseId);
+      }
+
+      if (patientId) {
+        whereClause += ` AND patient_id = $${params.length + 1}`;
+        params.push(patientId);
+      }
+
+      const result = await query(
+        `SELECT * FROM exercise_sessions ${whereClause} ORDER BY session_date DESC`,
+        params
+      );
+      return result.rows.map(mapExerciseSession);
+    },
+
+    // ========== Exercise Progress ==========
+    exerciseProgress: async (_: any, { prescribedExerciseId, patientId }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        `SELECT * FROM exercise_progress
+         WHERE prescribed_exercise_id = $1 AND patient_id = $2 AND organization_id = $3
+         ORDER BY week_start_date DESC`,
+        [prescribedExerciseId, patientId, context.user.organization_id]
+      );
+      return result.rows.map(mapExerciseProgress);
     },
 
     // ========== Exercise Logs ==========
@@ -1343,8 +1557,440 @@ export const resolvers = {
       return mapROMKeyframes(result.rows[0]);
     },
 
-    // TODO: Add remaining mutations (updateROMSession, createExercise, etc.)
-    // See documentation/GRAPHQL_SCHEMA_MIGRATION.md for full examples
+    // ========== Exercise Management ==========
+    createExercise: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can create exercises');
+      }
+
+      const result = await query(
+        `INSERT INTO exercises (
+          name, description, category, joint, movement, movement_type, body_part,
+          difficulty_level, equipment_needed, instructions, precautions,
+          contraindications, duration_minutes, is_shared, organization_id, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        RETURNING *`,
+        [
+          input.name,
+          input.description,
+          input.category,
+          input.joint,
+          input.movement,
+          input.movementType,
+          input.bodyPart,
+          input.difficultyLevel,
+          input.equipmentNeeded || [],
+          input.instructions || [],
+          input.precautions || [],
+          input.contraindications || [],
+          input.durationMinutes,
+          input.isShared || false,
+          context.user.organization_id,
+          context.user.id,
+        ]
+      );
+
+      return mapExercise(result.rows[0]);
+    },
+
+    updateExercise: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can update exercises');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.name) {
+        updates.push(`name = $${paramCounter++}`);
+        values.push(input.name);
+      }
+      if (input.description !== undefined) {
+        updates.push(`description = $${paramCounter++}`);
+        values.push(input.description);
+      }
+      if (input.category) {
+        updates.push(`category = $${paramCounter++}`);
+        values.push(input.category);
+      }
+      if (input.joint !== undefined) {
+        updates.push(`joint = $${paramCounter++}`);
+        values.push(input.joint);
+      }
+      if (input.movement !== undefined) {
+        updates.push(`movement = $${paramCounter++}`);
+        values.push(input.movement);
+      }
+      if (input.movementType !== undefined) {
+        updates.push(`movement_type = $${paramCounter++}`);
+        values.push(input.movementType);
+      }
+      if (input.bodyPart) {
+        updates.push(`body_part = $${paramCounter++}`);
+        values.push(input.bodyPart);
+      }
+      if (input.difficultyLevel) {
+        updates.push(`difficulty_level = $${paramCounter++}`);
+        values.push(input.difficultyLevel);
+      }
+      if (input.equipmentNeeded !== undefined) {
+        updates.push(`equipment_needed = $${paramCounter++}`);
+        values.push(input.equipmentNeeded);
+      }
+      if (input.instructions !== undefined) {
+        updates.push(`instructions = $${paramCounter++}`);
+        values.push(input.instructions);
+      }
+      if (input.precautions !== undefined) {
+        updates.push(`precautions = $${paramCounter++}`);
+        values.push(input.precautions);
+      }
+      if (input.contraindications !== undefined) {
+        updates.push(`contraindications = $${paramCounter++}`);
+        values.push(input.contraindications);
+      }
+      if (input.durationMinutes !== undefined) {
+        updates.push(`duration_minutes = $${paramCounter++}`);
+        values.push(input.durationMinutes);
+      }
+
+      updates.push(`updated_at = CURRENT_TIMESTAMP`);
+
+      values.push(id, context.user.organization_id);
+
+      const result = await query(
+        `UPDATE exercises
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapExercise(result.rows[0]);
+    },
+
+    deleteExercise: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can delete exercises');
+      }
+
+      await query(
+        'DELETE FROM exercises WHERE id = $1 AND organization_id = $2',
+        [id, context.user.organization_id]
+      );
+
+      return true;
+    },
+
+    // ========== Exercise Prescriptions ==========
+    createExercisePrescription: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can create prescriptions');
+      }
+
+      const result = await query(
+        `INSERT INTO exercise_prescriptions (
+          organization_id, patient_id, clinician_id, case_id,
+          prescription_name, start_date, end_date, status, frequency_per_week, notes
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9)
+        RETURNING *`,
+        [
+          context.user.organization_id,
+          input.patientId,
+          context.user.id,
+          input.caseId,
+          input.prescriptionName,
+          input.startDate || new Date(),
+          input.endDate,
+          input.frequencyPerWeek,
+          input.notes,
+        ]
+      );
+
+      return mapExercisePrescription(result.rows[0]);
+    },
+
+    updateExercisePrescription: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can update prescriptions');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.prescriptionName) {
+        updates.push(`prescription_name = $${paramCounter++}`);
+        values.push(input.prescriptionName);
+      }
+      if (input.endDate !== undefined) {
+        updates.push(`end_date = $${paramCounter++}`);
+        values.push(input.endDate);
+      }
+      if (input.frequencyPerWeek) {
+        updates.push(`frequency_per_week = $${paramCounter++}`);
+        values.push(input.frequencyPerWeek);
+      }
+      if (input.notes !== undefined) {
+        updates.push(`notes = $${paramCounter++}`);
+        values.push(input.notes);
+      }
+      if (input.status) {
+        updates.push(`status = $${paramCounter++}`);
+        values.push(input.status);
+      }
+
+      updates.push(`updated_at = CURRENT_TIMESTAMP`);
+
+      values.push(id, context.user.organization_id);
+
+      const result = await query(
+        `UPDATE exercise_prescriptions
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapExercisePrescription(result.rows[0]);
+    },
+
+    cancelExercisePrescription: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can cancel prescriptions');
+      }
+
+      const result = await query(
+        `UPDATE exercise_prescriptions
+         SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND organization_id = $2
+         RETURNING *`,
+        [id, context.user.organization_id]
+      );
+
+      return mapExercisePrescription(result.rows[0]);
+    },
+
+    completeExercisePrescription: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can complete prescriptions');
+      }
+
+      const result = await query(
+        `UPDATE exercise_prescriptions
+         SET status = 'completed', updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND organization_id = $2
+         RETURNING *`,
+        [id, context.user.organization_id]
+      );
+
+      return mapExercisePrescription(result.rows[0]);
+    },
+
+    deleteExercisePrescription: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can delete prescriptions');
+      }
+
+      await query(
+        `DELETE FROM exercise_prescriptions
+         WHERE id = $1 AND organization_id = $2`,
+        [id, context.user.organization_id]
+      );
+
+      return true;
+    },
+
+    // ========== Prescribed Exercises ==========
+    addPrescribedExercise: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can add prescribed exercises');
+      }
+
+      const result = await query(
+        `INSERT INTO prescribed_exercises (
+          prescription_id, exercise_id, custom_exercise_name, custom_exercise_description,
+          custom_exercise_instructions, sets, reps, duration_seconds, rest_seconds,
+          intensity, clinician_notes, progression_notes, order_index, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        RETURNING *`,
+        [
+          input.prescriptionId,
+          input.exerciseId,
+          input.customExerciseName,
+          input.customExerciseDescription,
+          input.customExerciseInstructions,
+          input.sets,
+          input.reps,
+          input.durationSeconds,
+          input.restSeconds,
+          input.intensity,
+          input.clinicianNotes,
+          input.progressionNotes,
+          input.orderIndex,
+          context.user.id,
+        ]
+      );
+
+      return mapPrescribedExercise(result.rows[0]);
+    },
+
+    updatePrescribedExercise: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can update prescribed exercises');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.sets !== undefined) {
+        updates.push(`sets = $${paramCounter++}`);
+        values.push(input.sets);
+      }
+      if (input.reps !== undefined) {
+        updates.push(`reps = $${paramCounter++}`);
+        values.push(input.reps);
+      }
+      if (input.durationSeconds !== undefined) {
+        updates.push(`duration_seconds = $${paramCounter++}`);
+        values.push(input.durationSeconds);
+      }
+      if (input.restSeconds !== undefined) {
+        updates.push(`rest_seconds = $${paramCounter++}`);
+        values.push(input.restSeconds);
+      }
+      if (input.intensity !== undefined) {
+        updates.push(`intensity = $${paramCounter++}`);
+        values.push(input.intensity);
+      }
+      if (input.clinicianNotes !== undefined) {
+        updates.push(`clinician_notes = $${paramCounter++}`);
+        values.push(input.clinicianNotes);
+      }
+      if (input.progressionNotes !== undefined) {
+        updates.push(`progression_notes = $${paramCounter++}`);
+        values.push(input.progressionNotes);
+      }
+      if (input.orderIndex !== undefined) {
+        updates.push(`order_index = $${paramCounter++}`);
+        values.push(input.orderIndex);
+      }
+
+      updates.push(`updated_at = CURRENT_TIMESTAMP`);
+      updates.push(`updated_by = $${paramCounter++}`);
+      values.push(context.user.id);
+
+      values.push(id);
+
+      const result = await query(
+        `UPDATE prescribed_exercises
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapPrescribedExercise(result.rows[0]);
+    },
+
+    removePrescribedExercise: async (_: any, { id }: { id: string }, context: AuthContext) => {
+      if (!context.user || context.user.role === 'PATIENT') {
+        throw new Error('Only clinicians and admins can remove prescribed exercises');
+      }
+
+      await query('DELETE FROM prescribed_exercises WHERE id = $1', [id]);
+
+      return true;
+    },
+
+    // ========== Exercise Sessions (Patient Logs) ==========
+    logExerciseSession: async (_: any, { input }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const result = await query(
+        `INSERT INTO exercise_sessions (
+          organization_id, prescribed_exercise_id, patient_id, session_date,
+          completed, sets_completed, reps_completed, duration_completed_seconds,
+          pain_level, perceived_exertion, notes, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        RETURNING *`,
+        [
+          context.user.organization_id,
+          input.prescribedExerciseId,
+          input.patientId || context.user.id, // Allow patients to log for themselves
+          input.sessionDate || new Date(),
+          input.completed,
+          input.setsCompleted,
+          input.repsCompleted,
+          input.durationCompletedSeconds,
+          input.painLevel,
+          input.perceivedExertion,
+          input.notes,
+          context.user.id,
+        ]
+      );
+
+      return mapExerciseSession(result.rows[0]);
+    },
+
+    updateExerciseSession: async (_: any, { id, input }: any, context: AuthContext) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      const updates: string[] = [];
+      const values: any[] = [];
+      let paramCounter = 1;
+
+      if (input.completed !== undefined) {
+        updates.push(`completed = $${paramCounter++}`);
+        values.push(input.completed);
+      }
+      if (input.setsCompleted !== undefined) {
+        updates.push(`sets_completed = $${paramCounter++}`);
+        values.push(input.setsCompleted);
+      }
+      if (input.repsCompleted !== undefined) {
+        updates.push(`reps_completed = $${paramCounter++}`);
+        values.push(input.repsCompleted);
+      }
+      if (input.durationCompletedSeconds !== undefined) {
+        updates.push(`duration_completed_seconds = $${paramCounter++}`);
+        values.push(input.durationCompletedSeconds);
+      }
+      if (input.painLevel !== undefined) {
+        updates.push(`pain_level = $${paramCounter++}`);
+        values.push(input.painLevel);
+      }
+      if (input.perceivedExertion !== undefined) {
+        updates.push(`perceived_exertion = $${paramCounter++}`);
+        values.push(input.perceivedExertion);
+      }
+      if (input.notes !== undefined) {
+        updates.push(`notes = $${paramCounter++}`);
+        values.push(input.notes);
+      }
+
+      updates.push(`updated_at = CURRENT_TIMESTAMP`);
+      updates.push(`updated_by = $${paramCounter++}`);
+      values.push(context.user.id);
+
+      values.push(id, context.user.organization_id);
+
+      const result = await query(
+        `UPDATE exercise_sessions
+         SET ${updates.join(', ')}
+         WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
+         RETURNING *`,
+        values
+      );
+
+      return mapExerciseSession(result.rows[0]);
+    },
   },
 };
 
