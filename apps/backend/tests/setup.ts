@@ -123,6 +123,93 @@ export function getTestClient(): Client {
   return testClient;
 }
 
+/**
+ * Seed helper functions for tests
+ */
+
+export async function seedOrganization(org: any): Promise<any> {
+  const client = getTestClient();
+  const result = await client.query(
+    `INSERT INTO organizations (id, name, type, email, phone, hipaa_agreed, hipaa_agreed_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
+     RETURNING *`,
+    [
+      org.id,
+      org.name || 'Test Organization',
+      org.type || 'CLINIC',
+      org.email || 'test@example.com',
+      org.phone || '+1234567890',
+      org.hipaa_agreed !== undefined ? org.hipaa_agreed : true,
+      org.hipaa_agreed_by || 'system'
+    ]
+  );
+  return result.rows[0];
+}
+
+export async function seedUser(user: any): Promise<any> {
+  const client = getTestClient();
+  const result = await client.query(
+    `INSERT INTO users (id, email, password_hash, name, role, organization_id, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email
+     RETURNING *`,
+    [
+      user.id,
+      user.email,
+      user.password_hash || '$2a$10$hashedpassword', // Default bcrypt hash
+      user.name || 'Test User',
+      user.role || 'CLINICIAN',
+      user.organization_id,
+      user.is_active !== undefined ? user.is_active : true
+    ]
+  );
+  return result.rows[0];
+}
+
+export async function seedPatient(patient: any): Promise<any> {
+  const client = getTestClient();
+  const result = await client.query(
+    `INSERT INTO patients (id, organization_id, first_name, last_name, date_of_birth, assigned_clinician_id, is_active, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name
+     RETURNING *`,
+    [
+      patient.id,
+      patient.organization_id,
+      patient.first_name || 'Test',
+      patient.last_name || 'Patient',
+      patient.date_of_birth || '1990-01-01',
+      patient.assigned_clinician_id || null,
+      patient.is_active !== undefined ? patient.is_active : true,
+      patient.created_by || 'system'
+    ]
+  );
+  return result.rows[0];
+}
+
+export async function seedCase(caseData: any): Promise<any> {
+  const client = getTestClient();
+  const result = await client.query(
+    `INSERT INTO cases (id, organization_id, patient_id, case_number, diagnosis, status, start_date, assigned_clinician_id, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (id) DO UPDATE SET diagnosis = EXCLUDED.diagnosis
+     RETURNING *`,
+    [
+      caseData.id,
+      caseData.organization_id,
+      caseData.patient_id,
+      caseData.case_number || `CASE-${Date.now()}`,
+      caseData.diagnosis || 'Test diagnosis',
+      caseData.status || 'ACTIVE',
+      caseData.start_date || new Date().toISOString(),
+      caseData.assigned_clinician_id || null,
+      caseData.created_by || 'system'
+    ]
+  );
+  return result.rows[0];
+}
+
 // Global setup/teardown hooks
 beforeAll(async () => {
   await setupTestDatabase();

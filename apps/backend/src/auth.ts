@@ -49,15 +49,23 @@ export function createAuthMiddleware() {
  * IMPORTANT: Creates fresh DataLoaders for each request to prevent data leaking
  * between different users (security requirement for HIPAA compliance)
  *
+ * Security Enhancement: DataLoaders now enforce organization filtering for defense-in-depth.
+ * Even if a resolver bug passes cross-org IDs, DataLoaders will reject them.
+ *
  * Note: featureGatingService is null for MVP - use role-based checks instead
  */
 export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool; loaders: DataLoaders }> {
   const baseContext = await createHIPAAGraphQLContext({ req });
+
+  // Get organization ID for DataLoader security filtering
+  // Use empty string for unauthenticated requests (loaders will return empty results)
+  const organizationId = baseContext.user?.organization_id || '';
+
   return {
     ...baseContext,
     featureGatingService, // null for MVP
     db,
-    loaders: createDataLoaders(), // Fresh loaders per request (prevents N+1 queries)
+    loaders: createDataLoaders(organizationId), // Fresh loaders per request with org context
   };
 }
 

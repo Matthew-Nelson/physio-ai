@@ -431,10 +431,10 @@ export const resolvers = {
       );
       return mapROMKeyframes(result.rows[0]);
     },
-    case: async (parent: any) => {
+    case: async (parent: any, _: any, context: any) => {
       if (!parent.caseId) return null;
-      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
-      return mapCase(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.cases.load(parent.caseId);
     },
   },
 
@@ -447,10 +447,10 @@ export const resolvers = {
       // Use DataLoader to prevent N+1 query problem
       return context.loaders.users.load(parent.clinicianId);
     },
-    case: async (parent: any) => {
+    case: async (parent: any, _: any, context: any) => {
       if (!parent.caseId) return null;
-      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
-      return mapCase(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.cases.load(parent.caseId);
     },
     prescribedExercises: async (parent: any) => {
       const result = await query(
@@ -518,10 +518,10 @@ export const resolvers = {
       // Use DataLoader to prevent N+1 query problem
       return context.loaders.users.load(parent.clinicianId);
     },
-    case: async (parent: any) => {
+    case: async (parent: any, _: any, context: any) => {
       if (!parent.caseId) return null;
-      const result = await query('SELECT * FROM cases WHERE id = $1', [parent.caseId]);
-      return mapCase(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.cases.load(parent.caseId);
     },
     romSession: async (parent: any) => {
       if (!parent.romSessionId) return null;

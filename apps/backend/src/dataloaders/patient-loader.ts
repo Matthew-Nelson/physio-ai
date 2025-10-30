@@ -38,35 +38,45 @@ function mapPatient(row: any) {
 }
 
 /**
- * Batch function: Loads multiple patients by ID in a single query
+ * Create batch function with organization context closure
+ * This ensures multi-tenancy isolation at the DataLoader level (defense-in-depth)
  */
-async function batchPatients(patientIds: readonly string[]): Promise<(any | null)[]> {
-  // Execute single query with ANY clause to fetch all requested patients
-  const result = await query(
-    'SELECT * FROM patients WHERE id = ANY($1)',
-    [patientIds]
-  );
+function createBatchPatients(organizationId: string) {
+  return async function batchPatients(patientIds: readonly string[]): Promise<(any | null)[]> {
+    // Execute single query with ANY clause + organization filter (SECURITY: multi-tenancy)
+    const result = await query(
+      'SELECT * FROM patients WHERE id = ANY($1) AND organization_id = $2',
+      [patientIds, organizationId]
+    );
 
-  // Create a Map for O(1) lookups
-  const patientMap = new Map(
-    result.rows.map(row => [row.id, mapPatient(row)])
-  );
+    // Create a Map for O(1) lookups
+    const patientMap = new Map(
+      result.rows.map(row => [row.id, mapPatient(row)])
+    );
 
-  // Return patients in the SAME ORDER as requested (DataLoader requirement)
-  // If a patient is not found, return null for that position
-  return patientIds.map(id => patientMap.get(id) || null);
+    // Return patients in the SAME ORDER as requested (DataLoader requirement)
+    // If a patient is not found OR belongs to different org, return null
+    return patientIds.map(id => patientMap.get(id) || null);
+  };
 }
 
 /**
- * Create Patient DataLoader instance
+ * Create Patient DataLoader instance with organization context
+ *
+ * @param organizationId - Organization ID to filter patients by (REQUIRED for security)
  *
  * Options:
  * - cache: true - Caches results for the duration of a single request
- * - batchScheduleFn: Delays batching by 10ms to collect more requests
+ * - batchScheduleFn: Uses process.nextTick for faster batching (lower latency)
+ *
+ * Security Note:
+ * This loader enforces organization_id filtering to prevent cross-tenant data access.
+ * Even if a resolver bug passes a patient ID from another organization,
+ * this loader will NOT return it (defense-in-depth security).
  */
-export function createPatientLoader(): DataLoader<string, any> {
-  return new DataLoader<string, any>(batchPatients, {
+export function createPatientLoader(organizationId: string): DataLoader<string, any> {
+  return new DataLoader<string, any>(createBatchPatients(organizationId), {
     cache: true,
-    batchScheduleFn: callback => setTimeout(callback, 10),
+    batchScheduleFn: callback => process.nextTick(callback), // Faster batching
   });
 }

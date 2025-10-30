@@ -42,8 +42,8 @@ describe('DataLoader', () => {
 
   describe('User Loader', () => {
     it('should load a single user', async () => {
-      const { userId } = await createTestData();
-      const loaders = createDataLoaders();
+      const { userId, orgId } = await createTestData();
+      const loaders = createDataLoaders(orgId);
       const user = await loaders.users.load(userId);
 
       expect(user).toBeDefined();
@@ -53,7 +53,7 @@ describe('DataLoader', () => {
 
     it('should batch multiple user requests into one query', async () => {
       const { orgId, userId } = await createTestData();
-      const loaders = createDataLoaders();
+      const loaders = createDataLoaders(orgId);
 
       // Create multiple users
       const user2Result = await client.query(`
@@ -84,8 +84,8 @@ describe('DataLoader', () => {
     });
 
     it('should cache results within a request', async () => {
-      const { userId } = await createTestData();
-      const loaders = createDataLoaders();
+      const { userId, orgId } = await createTestData();
+      const loaders = createDataLoaders(orgId);
 
       const user1 = await loaders.users.load(userId);
       const user2 = await loaders.users.load(userId); // Should be cached
@@ -94,9 +94,9 @@ describe('DataLoader', () => {
     });
 
     it('should not share cache between different loader instances', async () => {
-      const { userId } = await createTestData();
-      const loaders1 = createDataLoaders();
-      const loaders2 = createDataLoaders();
+      const { userId, orgId } = await createTestData();
+      const loaders1 = createDataLoaders(orgId);
+      const loaders2 = createDataLoaders(orgId);
 
       const user1 = await loaders1.users.load(userId);
       const user2 = await loaders2.users.load(userId);
@@ -108,8 +108,8 @@ describe('DataLoader', () => {
 
   describe('Patient Loader', () => {
     it('should load a single patient', async () => {
-      const { patientId } = await createTestData();
-      const loaders = createDataLoaders();
+      const { patientId, orgId } = await createTestData();
+      const loaders = createDataLoaders(orgId);
       const patient = await loaders.patients.load(patientId);
 
       expect(patient).toBeDefined();
@@ -120,7 +120,7 @@ describe('DataLoader', () => {
 
     it('should batch multiple patient requests', async () => {
       const { orgId, userId, patientId } = await createTestData();
-      const loaders = createDataLoaders();
+      const loaders = createDataLoaders(orgId);
 
       // Create multiple patients
       const patient2Result = await client.query(`
@@ -154,7 +154,7 @@ describe('DataLoader', () => {
   describe('Organization Loader', () => {
     it('should load a single organization', async () => {
       const { orgId } = await createTestData();
-      const loaders = createDataLoaders();
+      const loaders = createDataLoaders(orgId);
       const org = await loaders.organizations.load(orgId);
 
       expect(org).toBeDefined();
@@ -163,7 +163,53 @@ describe('DataLoader', () => {
     });
   });
 
-  describe('N+1 Prevention', () => {
+  describe('Multi-Tenancy Security', () => {
+    it('should not return patients from different organizations', async () => {
+      const { orgId: orgId1, patientId: patientId1 } = await createTestData();
+
+      // Create a second organization with a patient
+      const org2Result = await client.query(`
+        INSERT INTO organizations (name, type, hipaa_agreed)
+        VALUES ('Other Org', 'SOLO', true)
+        RETURNING id
+      `);
+      const orgId2 = org2Result.rows[0].id;
+
+      const user2Result = await client.query(`
+        INSERT INTO users (email, password_hash, name, role, organization_id)
+        VALUES ('other@example.com', 'hash', 'Other User', 'CLINICIAN', $1)
+        RETURNING id
+      `, [orgId2]);
+      const userId2 = user2Result.rows[0].id;
+
+      const patient2Result = await client.query(`
+        INSERT INTO patients (organization_id, first_name, last_name, date_of_birth, created_by)
+        VALUES ($1, 'Jane', 'Smith', '1990-01-01', $2)
+        RETURNING id
+      `, [orgId2, userId2]);
+      const patientId2 = patient2Result.rows[0].id;
+
+      // Org1 loader should NOT return org2's patient (defense-in-depth security)
+      const org1Loaders = createDataLoaders(orgId1);
+      const patient1FromOrg1 = await org1Loaders.patients.load(patientId1);
+      const patient2FromOrg1 = await org1Loaders.patients.load(patientId2); // Cross-org access attempt
+
+      expect(patient1FromOrg1).toBeDefined();
+      expect(patient1FromOrg1.id).toBe(patientId1);
+      expect(patient2FromOrg1).toBeNull(); // Security: Should NOT return cross-org patient
+
+      // Org2 loader should NOT return org1's patient
+      const org2Loaders = createDataLoaders(orgId2);
+      const patient2FromOrg2 = await org2Loaders.patients.load(patientId2);
+      const patient1FromOrg2 = await org2Loaders.patients.load(patientId1); // Cross-org access attempt
+
+      expect(patient2FromOrg2).toBeDefined();
+      expect(patient2FromOrg2.id).toBe(patientId2);
+      expect(patient1FromOrg2).toBeNull(); // Security: Should NOT return cross-org patient
+    });
+  });
+
+describe('N+1 Prevention', () => {
     it('should prevent N+1 queries when loading related data', async () => {
       const { orgId, userId } = await createTestData();
 
@@ -178,7 +224,7 @@ describe('DataLoader', () => {
         patientIds.push(result.rows[0].id);
       }
 
-      const loaders = createDataLoaders();
+      const loaders = createDataLoaders(orgId);
 
       // Load all patients
       const patients = await Promise.all(

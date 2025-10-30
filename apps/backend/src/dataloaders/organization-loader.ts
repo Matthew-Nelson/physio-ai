@@ -56,11 +56,15 @@ async function batchOrganizations(orgIds: readonly string[]): Promise<(any | nul
  *
  * Options:
  * - cache: true - Caches results for the duration of a single request
- * - batchScheduleFn: Delays batching by 10ms to collect more requests
+ * - batchScheduleFn: Uses process.nextTick for faster batching (lower latency)
+ *
+ * Security Note:
+ * Organizations can be loaded by any authenticated user (for displaying org info).
+ * Access control is handled at the resolver level.
  */
 export function createOrganizationLoader(): DataLoader<string, any> {
   return new DataLoader<string, any>(batchOrganizations, {
     cache: true,
-    batchScheduleFn: callback => setTimeout(callback, 10),
+    batchScheduleFn: callback => process.nextTick(callback), // Faster batching
   });
 }
