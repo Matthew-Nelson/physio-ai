@@ -1151,6 +1151,7 @@ export const resolvers = {
 
     // ========== User Management ==========
     createUser: async (_: any, { input }: any, context: AuthContext) => {
+      // TODO : Add role check for user management
       // if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
       //   throw new Error('Only administrators can create users');
       // }

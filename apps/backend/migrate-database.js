@@ -209,7 +209,13 @@ async function migrateDatabase(options = {}) {
     return;
   }
 
-  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  // Configure SSL for production databases (required by Render, etc.)
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL?.includes('localhost') ? false : {
+      rejectUnauthorized: false
+    }
+  });
 
   try {
     await client.connect();

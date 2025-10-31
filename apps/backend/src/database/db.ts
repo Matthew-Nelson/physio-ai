@@ -20,6 +20,10 @@ export const pool = new Pool({
   idleTimeoutMillis: 30000,
   // Return an error after 2 seconds if connection can't be acquired
   connectionTimeoutMillis: 2000,
+  // SSL configuration for production databases (required by Render, etc.)
+  ssl: DATABASE_URL.includes('localhost') ? false : {
+    rejectUnauthorized: false
+  }
 });
 
 /**
