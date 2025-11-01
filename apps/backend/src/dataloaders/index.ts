@@ -37,6 +37,8 @@ import { createUserLoader } from './user-loader';
 import { createPatientLoader } from './patient-loader';
 import { createCaseLoader } from './case-loader';
 import { createOrganizationLoader } from './organization-loader';
+import { createExercisePrescriptionLoader } from './exercise-prescription-loader';
+import { createExerciseLoader } from './exercise-loader';
 
 /**
  * DataLoaders interface
@@ -47,12 +49,14 @@ export interface DataLoaders {
   patients: DataLoader<string, any>;
   cases: DataLoader<string, any>;
   organizations: DataLoader<string, any>;
+  exercisePrescriptions: DataLoader<string, any>;
+  exercises: DataLoader<string, any>;
 }
 
 /**
  * Create fresh DataLoader instances for a single request
  *
- * @param organizationId - Organization ID for multi-tenancy filtering (REQUIRED for security)
+ * @param organizationId - Organization ID for multi-tenancy filtering (null for unauthenticated requests)
  *
  * Each request gets its own set of loaders with their own caches.
  * This ensures:
@@ -60,12 +64,16 @@ export interface DataLoaders {
  * 2. Data is cached for the duration of a request (avoids duplicate lookups)
  * 3. Data does NOT leak between requests (security/correctness)
  * 4. Multi-tenancy isolation at the DataLoader level (defense-in-depth)
+ *
+ * Security: Unauthenticated requests (organizationId = null) will receive null for all data loader queries.
  */
-export function createDataLoaders(organizationId: string): DataLoaders {
+export function createDataLoaders(organizationId: string | null): DataLoaders {
   return {
     users: createUserLoader(organizationId),
     patients: createPatientLoader(organizationId),
     cases: createCaseLoader(organizationId),
     organizations: createOrganizationLoader(),
+    exercisePrescriptions: createExercisePrescriptionLoader(organizationId),
+    exercises: createExerciseLoader(),
   };
 }

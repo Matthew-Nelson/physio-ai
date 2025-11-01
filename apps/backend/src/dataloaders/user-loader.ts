@@ -58,18 +58,18 @@ async function batchUsers(userIds: readonly string[]): Promise<(any | null)[]> {
 /**
  * Create User DataLoader instance with organization context
  *
- * @param organizationId - Organization ID to filter users by (security: prevents cross-org access)
+ * @param organizationId - Organization ID (not used for filtering, kept for API consistency)
  *
  * Options:
  * - cache: true - Caches results for the duration of a single request
- * - batchScheduleFn: Delays batching by 1ms (lower latency than 10ms)
+ * - batchScheduleFn: Uses process.nextTick for faster batching (lower latency)
  *
  * Security Note:
  * Users don't have organization_id filtering in the query because users can be
- * looked up across organizations for audit purposes. However, the resolver layer
- * should handle authorization checks.
+ * looked up across organizations for audit purposes (e.g., created_by fields).
+ * Authorization checks are handled at the resolver layer.
  */
-export function createUserLoader(organizationId?: string): DataLoader<string, any> {
+export function createUserLoader(organizationId: string | null): DataLoader<string, any> {
   return new DataLoader<string, any>(batchUsers, {
     cache: true,
     batchScheduleFn: callback => process.nextTick(callback), // Faster batching

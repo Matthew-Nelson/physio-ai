@@ -44,8 +44,14 @@ function mapCase(row: any) {
  * Create batch function with organization context closure
  * This ensures multi-tenancy isolation at the DataLoader level (defense-in-depth)
  */
-function createBatchCases(organizationId: string) {
+function createBatchCases(organizationId: string | null) {
   return async function batchCases(caseIds: readonly string[]): Promise<(any | null)[]> {
+    // Security: If no organization ID (unauthenticated request), return nulls
+    // This prevents any data access for unauthenticated requests
+    if (!organizationId) {
+      return caseIds.map(() => null);
+    }
+
     // Execute single query with ANY clause + organization filter (SECURITY: multi-tenancy)
     const result = await query(
       'SELECT * FROM cases WHERE id = ANY($1) AND organization_id = $2',
@@ -66,7 +72,7 @@ function createBatchCases(organizationId: string) {
 /**
  * Create Case DataLoader instance with organization context
  *
- * @param organizationId - Organization ID to filter cases by (REQUIRED for security)
+ * @param organizationId - Organization ID to filter cases by (null for unauthenticated requests)
  *
  * Options:
  * - cache: true - Caches results for the duration of a single request
@@ -76,8 +82,10 @@ function createBatchCases(organizationId: string) {
  * This loader enforces organization_id filtering to prevent cross-tenant data access.
  * Even if a resolver bug passes a case ID from another organization,
  * this loader will NOT return it (defense-in-depth security).
+ *
+ * Unauthenticated requests (organizationId = null) always return null for all IDs.
  */
-export function createCaseLoader(organizationId: string): DataLoader<string, any> {
+export function createCaseLoader(organizationId: string | null): DataLoader<string, any> {
   return new DataLoader<string, any>(createBatchCases(organizationId), {
     cache: true,
     batchScheduleFn: callback => process.nextTick(callback), // Faster batching

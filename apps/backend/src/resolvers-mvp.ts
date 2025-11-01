@@ -462,14 +462,14 @@ export const resolvers = {
   },
 
   PrescribedExercise: {
-    prescription: async (parent: any) => {
-      const result = await query('SELECT * FROM exercise_prescriptions WHERE id = $1', [parent.prescriptionId]);
-      return mapExercisePrescription(result.rows[0]);
+    prescription: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.exercisePrescriptions.load(parent.prescriptionId);
     },
-    exercise: async (parent: any) => {
+    exercise: async (parent: any, _: any, context: any) => {
       if (!parent.exerciseId) return null;
-      const result = await query('SELECT * FROM exercises WHERE id = $1', [parent.exerciseId]);
-      return mapExercise(result.rows[0]);
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.exercises.load(parent.exerciseId);
     },
     sessions: async (parent: any) => {
       const result = await query(
@@ -485,9 +485,9 @@ export const resolvers = {
       const result = await query('SELECT * FROM prescribed_exercises WHERE id = $1', [parent.prescribedExerciseId]);
       return mapPrescribedExercise(result.rows[0]);
     },
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
   },
 
@@ -496,16 +496,16 @@ export const resolvers = {
       const result = await query('SELECT * FROM prescribed_exercises WHERE id = $1', [parent.prescribedExerciseId]);
       return mapPrescribedExercise(result.rows[0]);
     },
-    patient: async (parent: any) => {
-      const result = await query('SELECT * FROM patients WHERE id = $1', [parent.patientId]);
-      return mapPatient(result.rows[0]);
+    patient: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.patients.load(parent.patientId);
     },
   },
 
   ExerciseLog: {
-    prescription: async (parent: any) => {
-      const result = await query('SELECT * FROM exercise_prescriptions WHERE id = $1', [parent.prescriptionId]);
-      return mapExercisePrescription(result.rows[0]);
+    prescription: async (parent: any, _: any, context: any) => {
+      // Use DataLoader to prevent N+1 query problem
+      return context.loaders.exercisePrescriptions.load(parent.prescriptionId);
     },
   },
 
@@ -1151,10 +1151,9 @@ export const resolvers = {
 
     // ========== User Management ==========
     createUser: async (_: any, { input }: any, context: AuthContext) => {
-      // TODO : Add role check for user management
-      // if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
-      //   throw new Error('Only administrators can create users');
-      // }
+      if (!context.user || context.user.role !== 'CLINIC_ADMIN') {
+        throw new Error('Only administrators can create users');
+      }
 
       // Use auth service to register user (handles password hashing)
       const authResult = await HIPAAAuthService.register(

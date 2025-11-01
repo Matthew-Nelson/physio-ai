@@ -52,14 +52,16 @@ export function createAuthMiddleware() {
  * Security Enhancement: DataLoaders now enforce organization filtering for defense-in-depth.
  * Even if a resolver bug passes cross-org IDs, DataLoaders will reject them.
  *
+ * For unauthenticated requests, DataLoaders will return null for all queries (defense-in-depth).
+ *
  * Note: featureGatingService is null for MVP - use role-based checks instead
  */
 export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool; loaders: DataLoaders }> {
   const baseContext = await createHIPAAGraphQLContext({ req });
 
   // Get organization ID for DataLoader security filtering
-  // Use empty string for unauthenticated requests (loaders will return empty results)
-  const organizationId = baseContext.user?.organization_id || '';
+  // Use null for unauthenticated requests (loaders will return null for all queries)
+  const organizationId = baseContext.user?.organization_id || null;
 
   return {
     ...baseContext,

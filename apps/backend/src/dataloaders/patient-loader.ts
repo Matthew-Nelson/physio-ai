@@ -41,8 +41,14 @@ function mapPatient(row: any) {
  * Create batch function with organization context closure
  * This ensures multi-tenancy isolation at the DataLoader level (defense-in-depth)
  */
-function createBatchPatients(organizationId: string) {
+function createBatchPatients(organizationId: string | null) {
   return async function batchPatients(patientIds: readonly string[]): Promise<(any | null)[]> {
+    // Security: If no organization ID (unauthenticated request), return nulls
+    // This prevents any data access for unauthenticated requests
+    if (!organizationId) {
+      return patientIds.map(() => null);
+    }
+
     // Execute single query with ANY clause + organization filter (SECURITY: multi-tenancy)
     const result = await query(
       'SELECT * FROM patients WHERE id = ANY($1) AND organization_id = $2',
@@ -63,7 +69,7 @@ function createBatchPatients(organizationId: string) {
 /**
  * Create Patient DataLoader instance with organization context
  *
- * @param organizationId - Organization ID to filter patients by (REQUIRED for security)
+ * @param organizationId - Organization ID to filter patients by (null for unauthenticated requests)
  *
  * Options:
  * - cache: true - Caches results for the duration of a single request
@@ -73,8 +79,10 @@ function createBatchPatients(organizationId: string) {
  * This loader enforces organization_id filtering to prevent cross-tenant data access.
  * Even if a resolver bug passes a patient ID from another organization,
  * this loader will NOT return it (defense-in-depth security).
+ *
+ * Unauthenticated requests (organizationId = null) always return null for all IDs.
  */
-export function createPatientLoader(organizationId: string): DataLoader<string, any> {
+export function createPatientLoader(organizationId: string | null): DataLoader<string, any> {
   return new DataLoader<string, any>(createBatchPatients(organizationId), {
     cache: true,
     batchScheduleFn: callback => process.nextTick(callback), // Faster batching
