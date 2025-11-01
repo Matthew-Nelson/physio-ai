@@ -553,11 +553,20 @@ import {
 ### Running Tests
 
 ```bash
-npm test                    # All tests
+# From this directory (apps/clinician-web/)
+npm test                    # All tests (2 tests)
 npm test -- --watch         # Watch mode
 npm test -- --coverage      # With coverage
 npm test CreatePatientModal # Specific test
+
+# From monorepo root
+npm test -w @physio-ai/clinician-web  # Run frontend tests only
 ```
+
+**Test Suite:** 2 tests (basic setup verification)
+- Test environment properly configured
+- React elements can be created
+- **Note:** Comprehensive component tests coming in future iterations
 
 ### Test Configuration (jest.config.ts)
 

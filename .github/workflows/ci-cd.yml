@@ -161,7 +161,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
 
       - name: 🧪 Run all tests
-        run: npm run test --passWithNoTests
+        run: npm test -w @physio-ai/backend -w @physio-ai/clinician-web -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
           NODE_ENV: test

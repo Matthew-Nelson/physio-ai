@@ -14,7 +14,6 @@
     "build:web": "npm run build:libs && npm run build --workspace=@physio-ai/clinician-web",
     "dev:web": "npm run dev --workspace=@physio-ai/clinician-web",
     "dev:backend": "npm run dev --workspace=@physio-ai/backend",
-    "test": "npm run test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "setup:hooks": "bash scripts/setup-git-hooks.sh"
   },

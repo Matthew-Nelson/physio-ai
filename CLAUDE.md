@@ -72,16 +72,23 @@ npm run build:web
 ### Testing & Linting
 
 ```bash
-# Run all tests across workspaces
-npm run test
+# Run all tests across workspaces (excludes archived ml library)
+npm test -w @physio-ai/backend -w @physio-ai/clinician-web -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
 
 # Run tests for specific workspace
-npm run test --workspace=@physio-ai/backend
-npm run test --workspace=@physio-ai/clinician-web
+npm test -w @physio-ai/backend
+npm test -w @physio-ai/clinician-web
 
 # Lint all workspaces
 npm run lint
 ```
+
+**Test Suite Summary:**
+- **Backend**: 111 tests (auth, encryption, multi-tenancy, audit logging, migrations, DataLoader)
+- **Frontend**: 2 tests (basic setup verification)
+- **sample-lib**: 1 test (basic functionality)
+- **Other libs**: No tests (type-only or minimal utility libraries)
+- **ml library**: Archived - excluded from test runs
 
 ### Database Migrations
 

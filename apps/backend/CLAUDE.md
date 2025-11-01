@@ -351,11 +351,23 @@ const patients = await hipaaQuery<DbPatient>(
 ### Running Tests
 
 ```bash
-npm test                           # All tests
+# From this directory (apps/backend/)
+npm test                           # All tests (111 tests)
 npm test -- --watch                # Watch mode
 npm test -- --coverage             # With coverage report
 npm test -- hipaa-compliance       # Specific test file
+
+# From monorepo root
+npm test -w @physio-ai/backend     # Run backend tests only
 ```
+
+**Test Suite:** 111 tests covering:
+- Authentication & JWT (15 tests)
+- ROM encryption & decryption (12 tests)
+- Multi-tenancy isolation (18 tests)
+- Audit logging & HIPAA compliance (22 tests)
+- Database migrations (8 tests)
+- DataLoader batching & caching (36 tests)
 
 ### Test Configuration (jest.config.ts)
 
