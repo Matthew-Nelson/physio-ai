@@ -11,6 +11,7 @@ export default {
   testMatch: [
     '<rootDir>/src/**/__tests__/**/*.[jt]s?(x)',
     '<rootDir>/src/**/?(*.)+(spec|test).[jt]s?(x)',
+    '<rootDir>/tests/**/*.test.ts',
   ],
   collectCoverageFrom: [
     'src/**/*.ts',
@@ -21,7 +22,7 @@ export default {
   ],
   coverageReporters: ['text', 'lcov', 'html'],
   testTimeout: 30000,
-  setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
   moduleNameMapper: {
     '^@physio-ai/(.*)$': '<rootDir>/../../libs/$1/src',
   },

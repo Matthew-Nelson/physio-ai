@@ -14,7 +14,7 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "tests/unit/hipaa-compliance.test.ts"],
   "exclude": [
     "out-tsc",
     "dist",

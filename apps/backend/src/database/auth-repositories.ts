@@ -1,4 +1,5 @@
 import { query } from './db';
+import * as crypto from 'crypto';
 import {
   UserRepository as IUserRepository,
   CreateUserData,
@@ -110,6 +111,10 @@ export class UserRepository implements IUserRepository {
     if (updates.last_login !== undefined) {
       fields.push(`last_login = $${paramIndex++}`);
       values.push(updates.last_login);
+    }
+    if (updates.is_active !== undefined) {
+      fields.push(`is_active = $${paramIndex++}`);
+      values.push(updates.is_active);
     }
 
     if (fields.length === 0) {
@@ -349,7 +354,6 @@ export class AuditService implements IAuditService {
 
     // Calculate hash
     const eventData = JSON.stringify({ userId, action, resource, timestamp: new Date() });
-    const crypto = require('crypto');
     const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
 
     await query(
@@ -395,9 +399,10 @@ export class AuditService implements IAuditService {
     const userEmail = user?.email || 'system@physioai.com';
     const orgId = user?.organization_id || '00000000-0000-0000-0000-000000000000';
 
-    // Get previous hash
+    // Get previous hash (per-organization for separate hash chains)
     const prevHashResult = await query(
-      'SELECT hash FROM audit_logs ORDER BY timestamp DESC LIMIT 1'
+      'SELECT hash FROM audit_logs WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT 1',
+      [orgId]
     );
     const previousHash = prevHashResult.rows[0]?.hash || 'GENESIS';
 
@@ -407,7 +412,6 @@ export class AuditService implements IAuditService {
       action: event.type,
       timestamp: new Date()
     });
-    const crypto = require('crypto');
     const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
 
     await query(

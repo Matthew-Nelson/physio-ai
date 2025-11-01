@@ -12,14 +12,14 @@ import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
 import { Play, Pause, RotateCcw, AlertCircle } from 'lucide-react';
-import { decryptKeyframes } from '../../lib/encryption/keyframe-encryption';
+import { decryptKeyframes, EncryptedKeyframePayload } from '../../lib/encryption/keyframe-encryption';
 import { PoseFrame } from '../../lib/mediapipe/use-pose-detector';
 
 interface ROMReplayModalProps {
   open: boolean;
   onClose: () => void;
   keyframeData: {
-    encryptedPayload: any;
+    encryptedPayload: EncryptedKeyframePayload;
     movementType: string;
     peakAngle: number;
     frameCount: number;
@@ -47,11 +47,6 @@ export function ROMReplayModal({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0); // 1x speed
-
-  // Don't render if keyframeData is null
-  if (!keyframeData) {
-    return null;
-  }
 
   /**
    * Decrypt keyframes when modal opens
@@ -183,6 +178,11 @@ export function ROMReplayModal({
 
   const currentFrame = frames[currentFrameIndex];
   const progressPercent = frames.length > 0 ? (currentFrameIndex / frames.length) * 100 : 0;
+
+  // Don't render if keyframeData is null
+  if (!keyframeData) {
+    return null;
+  }
 
   return (
     <Dialog open={open} onOpenChange={onClose}>

@@ -15,13 +15,39 @@ async function generateMockData() {
     process.exit(1);
   }
 
+  // Configure SSL for production databases (required by Render, etc.)
   const client = new Client({
     connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL?.includes('localhost') ? false : {
+      rejectUnauthorized: false
+    }
   });
 
   try {
     await client.connect();
     console.log('✅ Connected to database');
+    console.log('');
+
+    // Check if mock data already exists
+    console.log('🔍 Checking for existing demo data...');
+    const existingOrg = await client.query(
+      `SELECT id FROM organizations WHERE email = $1`,
+      ['admin@pilotpt.com']
+    );
+
+    if (existingOrg.rows.length > 0) {
+      console.log('   ℹ️  Demo organization already exists');
+      console.log('   ℹ️  Mock data appears to be already generated');
+      console.log('');
+      console.log('✅ Skipping mock data generation (data already exists)');
+      console.log('');
+      console.log('To regenerate mock data:');
+      console.log('  1. Delete existing demo data first, OR');
+      console.log('  2. Use scripts/reset-local-database.sh (LOCAL ONLY!)');
+      console.log('');
+      return;
+    }
+    console.log('   ✅ No existing demo data found - proceeding with generation');
     console.log('');
 
     // 1. Create Demo Organization

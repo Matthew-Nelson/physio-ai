@@ -11,7 +11,7 @@
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
     "src/**/*.d.ts"
-  ],
+, "tests/unit/hipaa-compliance.test.ts"  ],
   "references": [
     {
       "path": "./tsconfig.app.json"

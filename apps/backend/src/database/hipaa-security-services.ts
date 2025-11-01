@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { query } from './db.js';
+import { query } from './db';
 
 /**
  * HIPAA-Compliant Encryption Service
