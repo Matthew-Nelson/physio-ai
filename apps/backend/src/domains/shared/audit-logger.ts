@@ -1,0 +1,364 @@
+/**
+ * Audit Logger Utilities
+ *
+ * Provides clean interface for HIPAA-compliant audit logging.
+ * Wraps the existing audit service with domain-friendly API.
+ *
+ * HIPAA Requirement: All PHI access must be logged with:
+ * - Who (user ID)
+ * - What (action)
+ * - When (timestamp - automatic)
+ * - Where (IP address - from context)
+ * - Why (optional reason/notes)
+ * - Result (success/failure)
+ */
+
+import { auditService } from '../../database/auth-repositories';
+import { GuardContext, GuardUser } from './organization-guard';
+
+/**
+ * Audit action types
+ */
+export enum AuditAction {
+  // Read actions
+  VIEW = 'VIEW',
+  READ = 'READ',
+  SEARCH = 'SEARCH',
+  EXPORT = 'EXPORT',
+
+  // Write actions
+  CREATE = 'CREATE',
+  UPDATE = 'UPDATE',
+  DELETE = 'DELETE',
+
+  // Auth actions
+  LOGIN = 'LOGIN',
+  LOGOUT = 'LOGOUT',
+  LOGIN_FAILED = 'LOGIN_FAILED',
+  PASSWORD_CHANGE = 'PASSWORD_CHANGE',
+  MFA_ENABLED = 'MFA_ENABLED',
+  MFA_DISABLED = 'MFA_DISABLED',
+
+  // PHI-specific actions
+  PATIENT_CREATED = 'PATIENT_CREATED',
+  PATIENT_ACCESSED = 'PATIENT_ACCESSED',
+  PATIENT_UPDATED = 'PATIENT_UPDATED',
+  PATIENT_DELETED = 'PATIENT_DELETED',
+  ROM_SESSION_ACCESSED = 'ROM_SESSION_ACCESSED',
+  ROM_SESSION_CREATED = 'ROM_SESSION_CREATED',
+  CASE_ACCESSED = 'CASE_ACCESSED',
+  CASE_CREATED = 'CASE_CREATED',
+  CASE_UPDATED = 'CASE_UPDATED',
+
+  // Administrative actions
+  USER_CREATED = 'USER_CREATED',
+  USER_UPDATED = 'USER_UPDATED',
+  USER_DEACTIVATED = 'USER_DEACTIVATED',
+  ORGANIZATION_UPDATED = 'ORGANIZATION_UPDATED',
+}
+
+/**
+ * Resource types for audit logs
+ */
+export enum ResourceType {
+  PATIENT = 'PATIENT',
+  CASE = 'CASE',
+  ROM_SESSION = 'ROM_SESSION',
+  ROM_KEYFRAMES = 'ROM_KEYFRAMES',
+  EXERCISE = 'EXERCISE',
+  EXERCISE_PRESCRIPTION = 'EXERCISE_PRESCRIPTION',
+  EXERCISE_LOG = 'EXERCISE_LOG',
+  APPOINTMENT = 'APPOINTMENT',
+  USER = 'USER',
+  ORGANIZATION = 'ORGANIZATION',
+  AUDIT_LOG = 'AUDIT_LOG',
+}
+
+/**
+ * Risk level for audit events
+ */
+export enum RiskLevel {
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+}
+
+/**
+ * Audit log entry parameters
+ */
+export interface AuditLogParams {
+  user: GuardUser;
+  action: AuditAction | string;
+  resourceType: ResourceType | string;
+  resourceId?: string;
+  details?: Record<string, any>;
+  containsPHI?: boolean;
+  riskLevel?: RiskLevel | string;
+  status?: 'SUCCESS' | 'FAILURE';
+  errorMessage?: string;
+  ipAddress?: string;
+}
+
+/**
+ * Simplified audit log interface
+ */
+export class AuditLogger {
+  /**
+   * Log a general audit event
+   */
+  static async log(params: AuditLogParams): Promise<void> {
+    try {
+      await auditService.logAccess({
+        userId: params.user.id,
+        action: params.action,
+        resourceType: params.resourceType,
+        resourceId: params.resourceId || '',
+        organizationId: params.user.organization_id,
+        containsPHI: params.containsPHI ?? true, // Default to true for safety
+        riskLevel: params.riskLevel || 'MEDIUM',
+        status: params.status || 'SUCCESS',
+        ipAddress: params.ipAddress,
+        details: params.details,
+      });
+    } catch (error) {
+      // Don't throw - audit logging failures shouldn't break functionality
+      // But log to console for debugging
+      console.error('Audit logging failed:', error);
+    }
+  }
+
+  /**
+   * Log successful PHI access
+   */
+  static async logAccess(
+    user: GuardUser,
+    resourceType: ResourceType | string,
+    resourceId: string,
+    action: AuditAction | string = AuditAction.VIEW
+  ): Promise<void> {
+    await this.log({
+      user,
+      action,
+      resourceType,
+      resourceId,
+      containsPHI: true,
+      riskLevel: RiskLevel.LOW,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log resource creation
+   */
+  static async logCreate(
+    user: GuardUser,
+    resourceType: ResourceType | string,
+    resourceId: string,
+    details?: Record<string, any>
+  ): Promise<void> {
+    await this.log({
+      user,
+      action: AuditAction.CREATE,
+      resourceType,
+      resourceId,
+      details,
+      containsPHI: true,
+      riskLevel: RiskLevel.MEDIUM,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log resource update
+   */
+  static async logUpdate(
+    user: GuardUser,
+    resourceType: ResourceType | string,
+    resourceId: string,
+    details?: Record<string, any>
+  ): Promise<void> {
+    await this.log({
+      user,
+      action: AuditAction.UPDATE,
+      resourceType,
+      resourceId,
+      details,
+      containsPHI: true,
+      riskLevel: RiskLevel.MEDIUM,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log resource deletion (HIGH risk)
+   */
+  static async logDelete(
+    user: GuardUser,
+    resourceType: ResourceType | string,
+    resourceId: string
+  ): Promise<void> {
+    await this.log({
+      user,
+      action: AuditAction.DELETE,
+      resourceType,
+      resourceId,
+      containsPHI: true,
+      riskLevel: RiskLevel.HIGH,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log failed access attempt
+   */
+  static async logFailure(
+    user: GuardUser | null,
+    action: AuditAction | string,
+    resourceType: ResourceType | string,
+    resourceId: string,
+    errorMessage: string
+  ): Promise<void> {
+    // If no user, use system user ID
+    const userId = user?.id || 'system';
+    const organizationId = user?.organization_id || 'unknown';
+
+    try {
+      await auditService.logAccess({
+        userId,
+        action,
+        resourceType,
+        resourceId,
+        organizationId,
+        containsPHI: true,
+        riskLevel: 'HIGH', // Failed access attempts are high risk
+        status: 'FAILURE',
+        details: { error: errorMessage },
+      });
+    } catch (error) {
+      console.error('Audit logging failed:', error);
+    }
+  }
+
+  /**
+   * Log patient-specific action (convenience method)
+   */
+  static async logPatientAction(
+    user: GuardUser,
+    action: AuditAction | string,
+    patientId: string,
+    details?: Record<string, any>
+  ): Promise<void> {
+    await this.log({
+      user,
+      action,
+      resourceType: ResourceType.PATIENT,
+      resourceId: patientId,
+      details,
+      containsPHI: true,
+      riskLevel: action === AuditAction.DELETE ? RiskLevel.HIGH : RiskLevel.MEDIUM,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log ROM session action (convenience method)
+   */
+  static async logROMAction(
+    user: GuardUser,
+    action: AuditAction | string,
+    sessionId: string,
+    details?: Record<string, any>
+  ): Promise<void> {
+    await this.log({
+      user,
+      action,
+      resourceType: ResourceType.ROM_SESSION,
+      resourceId: sessionId,
+      details,
+      containsPHI: true,
+      riskLevel: RiskLevel.MEDIUM,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log authentication event
+   */
+  static async logAuth(
+    userId: string,
+    organizationId: string,
+    action: AuditAction,
+    success: boolean,
+    ipAddress?: string,
+    details?: Record<string, any>
+  ): Promise<void> {
+    try {
+      await auditService.logAccess({
+        userId,
+        action,
+        resourceType: 'USER',
+        resourceId: userId,
+        organizationId,
+        containsPHI: false,
+        riskLevel: success ? 'LOW' : 'HIGH',
+        status: success ? 'SUCCESS' : 'FAILURE',
+        ipAddress,
+        details,
+      });
+    } catch (error) {
+      console.error('Audit logging failed:', error);
+    }
+  }
+}
+
+/**
+ * Decorator to automatically log resolver actions
+ * Usage:
+ * ```typescript
+ * @logAudit(ResourceType.PATIENT, AuditAction.VIEW)
+ * async getPatient(parent, args, context) { ... }
+ * ```
+ *
+ * Note: This is a simplified version. Full implementation would use TypeScript decorators.
+ */
+export function createAuditMiddleware(
+  resourceType: ResourceType | string,
+  action: AuditAction | string
+) {
+  return async (
+    resolver: Function,
+    parent: any,
+    args: any,
+    context: GuardContext
+  ) => {
+    try {
+      const result = await resolver(parent, args, context);
+
+      // Log successful access
+      if (context.user) {
+        await AuditLogger.log({
+          user: context.user,
+          action,
+          resourceType,
+          resourceId: args.id || result?.id,
+          status: 'SUCCESS',
+        });
+      }
+
+      return result;
+    } catch (error) {
+      // Log failed access
+      if (context.user) {
+        await AuditLogger.logFailure(
+          context.user,
+          action,
+          resourceType,
+          args.id || '',
+          error instanceof Error ? error.message : 'Unknown error'
+        );
+      }
+
+      throw error;
+    }
+  };
+}
