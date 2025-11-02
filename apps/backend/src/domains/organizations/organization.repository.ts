@@ -11,7 +11,6 @@ import { NotFoundError } from '../shared/errors';
 import {
   Organization,
   DbOrganization,
-  OrganizationType,
   CreateOrganizationInput,
   UpdateOrganizationInput,
 } from './organization.types';
@@ -54,7 +53,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
       );
 
       return result.rows[0] ? this.mapToEntity(result.rows[0]) : null;
-    } catch (error) {
+    } catch {
       // Return null for invalid UUIDs instead of throwing
       return null;
     }
@@ -114,11 +113,11 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
   async update(
     id: string,
     data: UpdateOrganizationInput,
-    userId: string
+    _userId: string
   ): Promise<Organization> {
     try {
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       if (data.name !== undefined) {

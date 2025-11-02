@@ -50,13 +50,6 @@ describe('Organization Guard Utilities', () => {
     organization_id: 'org-1',
   };
 
-  const mockUserFromDifferentOrg: GuardUser = {
-    id: 'user-4',
-    email: 'other@test.com',
-    role: UserRole.CLINICIAN,
-    organization_id: 'org-2',
-  };
-
   describe('requireAuth', () => {
     it('should return user if authenticated', () => {
       const context: GuardContext = { user: mockClinician };

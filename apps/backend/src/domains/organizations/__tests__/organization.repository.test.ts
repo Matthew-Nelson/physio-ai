@@ -7,7 +7,6 @@
 import { OrganizationRepository } from '../organization.repository';
 import { OrganizationType } from '../organization.types';
 import { NotFoundError } from '../../shared/errors';
-import { query } from '../../../database/db';
 
 describe('OrganizationRepository', () => {
   let repository: OrganizationRepository;

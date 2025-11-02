@@ -37,6 +37,7 @@ export interface GuardUser {
  */
 export interface GuardContext {
   user: GuardUser | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 

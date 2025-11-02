@@ -10,11 +10,15 @@ import {
   requireAdmin,
   GuardContext,
   getOrganizationId,
-  getUserId,
 } from '../shared/organization-guard';
 import { AuditLogger, AuditAction, ResourceType } from '../shared/audit-logger';
 import { organizationRepository } from './organization.repository';
 import { UpdateOrganizationInput } from './organization.types';
+
+/**
+ * GraphQL resolver parent (unused in these resolvers)
+ */
+type ResolverParent = Record<string, never>;
 
 /**
  * Organization resolvers
@@ -26,7 +30,7 @@ export const organizationResolvers = {
      * Any authenticated user can view organization info
      */
     organization: async (
-      _parent: any,
+      _parent: ResolverParent,
       { id }: { id: string },
       context: GuardContext
     ) => {
@@ -52,8 +56,8 @@ export const organizationResolvers = {
      * Convenience query for most common use case
      */
     myOrganization: async (
-      _parent: any,
-      _args: any,
+      _parent: ResolverParent,
+      _args: Record<string, never>,
       context: GuardContext
     ) => {
       const orgId = getOrganizationId(context);
@@ -65,7 +69,7 @@ export const organizationResolvers = {
      * In production, this would require a special system admin role
      */
     organizations: async (
-      _parent: any,
+      _parent: ResolverParent,
       { limit = 100 }: { limit?: number },
       context: GuardContext
     ) => {
@@ -94,7 +98,7 @@ export const organizationResolvers = {
      * Only CLINIC_ADMIN can update their own organization
      */
     updateOrganization: async (
-      _parent: any,
+      _parent: ResolverParent,
       { id, input }: { id: string; input: UpdateOrganizationInput },
       context: GuardContext
     ) => {
@@ -127,7 +131,7 @@ export const organizationResolvers = {
      * Required before organization can use the system
      */
     acceptHipaaAgreement: async (
-      _parent: any,
+      _parent: ResolverParent,
       { organizationId }: { organizationId: string },
       context: GuardContext
     ) => {
