@@ -1,0 +1,237 @@
+/**
+ * Appointment Resolvers
+ *
+ * GraphQL resolvers for the appointments domain.
+ * Handles scheduling, filtering, cancellation, and status updates.
+ */
+
+import { appointmentRepository } from './appointment.repository';
+import { CreateAppointmentInput, UpdateAppointmentInput, AppointmentStatus } from './appointment.types';
+import {
+  requireAuth,
+  requireStaff,
+  getOrganizationId,
+  GuardContext,
+} from '../shared/organization-guard';
+import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
+import { FieldResolvers } from '../shared/field-resolver-helpers';
+
+type ResolverParent = Record<string, never>;
+
+interface AppointmentQueryFilters {
+  patientId?: string;
+  clinicianId?: string;
+  status?: AppointmentStatus;
+}
+
+export const appointmentResolvers = {
+  Query: {
+    /**
+     * Get single appointment by ID
+     */
+    appointment: async (
+      _parent: ResolverParent,
+      { id }: { id: string },
+      context: GuardContext
+    ) => {
+      const user = requireAuth(context);
+      const orgId = getOrganizationId(context);
+
+      const appointment = await appointmentRepository.findById(id, orgId);
+
+      if (appointment) {
+        await AuditLogger.logAccess(user, ResourceType.APPOINTMENT, id, AuditAction.VIEW);
+      }
+
+      return appointment;
+    },
+
+    /**
+     * Get filtered list of appointments
+     */
+    appointments: async (
+      _parent: ResolverParent,
+      filters: AppointmentQueryFilters,
+      context: GuardContext
+    ) => {
+      const user = requireAuth(context);
+      const orgId = getOrganizationId(context);
+
+      const appointments = await appointmentRepository.findByFilters(orgId, filters);
+
+      await AuditLogger.logAccess(
+        user,
+        ResourceType.APPOINTMENT,
+        'LIST',
+        AuditAction.LIST,
+        { filters }
+      );
+
+      return appointments;
+    },
+
+    /**
+     * Get appointments for the current user (patients only)
+     */
+    myAppointments: async (
+      _parent: ResolverParent,
+      _args: Record<string, never>,
+      context: GuardContext
+    ) => {
+      const user = requireAuth(context);
+      const orgId = getOrganizationId(context);
+
+      // Patients see their own appointments
+      if (user.role === 'PATIENT') {
+        const appointments = await appointmentRepository.findByPatient(user.id, orgId);
+
+        await AuditLogger.logAccess(
+          user,
+          ResourceType.APPOINTMENT,
+          'MY_APPOINTMENTS',
+          AuditAction.LIST
+        );
+
+        return appointments;
+      }
+
+      // Staff see appointments they're assigned to as clinician
+      const appointments = await appointmentRepository.findByClinician(user.id, orgId);
+
+      await AuditLogger.logAccess(
+        user,
+        ResourceType.APPOINTMENT,
+        'MY_APPOINTMENTS',
+        AuditAction.LIST
+      );
+
+      return appointments;
+    },
+
+    /**
+     * Get upcoming appointments (scheduled or confirmed, in the future)
+     */
+    upcomingAppointments: async (
+      _parent: ResolverParent,
+      { clinicianId }: { clinicianId?: string },
+      context: GuardContext
+    ) => {
+      const user = requireAuth(context);
+      const orgId = getOrganizationId(context);
+
+      const appointments = await appointmentRepository.findUpcoming(clinicianId, orgId);
+
+      await AuditLogger.logAccess(
+        user,
+        ResourceType.APPOINTMENT,
+        'UPCOMING',
+        AuditAction.LIST,
+        { clinicianId }
+      );
+
+      return appointments;
+    },
+  },
+
+  Mutation: {
+    /**
+     * Create a new appointment
+     * Staff only
+     */
+    createAppointment: async (
+      _parent: ResolverParent,
+      { input }: { input: CreateAppointmentInput },
+      context: GuardContext
+    ) => {
+      const user = requireStaff(context);
+      const orgId = getOrganizationId(context);
+
+      // Use the context user as the clinician (or could be from input if needed)
+      const appointment = await appointmentRepository.create(
+        input,
+        orgId,
+        user.id, // clinician creating the appointment
+        user.id  // created_by
+      );
+
+      await AuditLogger.logCreate(
+        user,
+        ResourceType.APPOINTMENT,
+        appointment.id,
+        { patientId: input.patientId, appointmentType: input.appointmentType }
+      );
+
+      return appointment;
+    },
+
+    /**
+     * Update an existing appointment
+     * Staff only
+     */
+    updateAppointment: async (
+      _parent: ResolverParent,
+      { id, input }: { id: string; input: UpdateAppointmentInput },
+      context: GuardContext
+    ) => {
+      const user = requireStaff(context);
+      const orgId = getOrganizationId(context);
+
+      // Verify appointment exists and belongs to org
+      await appointmentRepository.findByIdOrFail(id, orgId);
+
+      const appointment = await appointmentRepository.update(id, input, orgId, user.id);
+
+      await AuditLogger.logUpdate(
+        user,
+        ResourceType.APPOINTMENT,
+        id,
+        { updatedFields: Object.keys(input) }
+      );
+
+      return appointment;
+    },
+
+    /**
+     * Cancel an appointment
+     * Staff only
+     */
+    cancelAppointment: async (
+      _parent: ResolverParent,
+      { id, reason }: { id: string; reason: string },
+      context: GuardContext
+    ) => {
+      const user = requireStaff(context);
+      const orgId = getOrganizationId(context);
+
+      // Verify appointment exists and belongs to org
+      await appointmentRepository.findByIdOrFail(id, orgId);
+
+      const appointment = await appointmentRepository.cancel(id, reason, orgId, user.id);
+
+      await AuditLogger.logUpdate(
+        user,
+        ResourceType.APPOINTMENT,
+        id,
+        { action: 'cancelled', reason }
+      );
+
+      return appointment;
+    },
+  },
+
+  /**
+   * Field resolvers for nested relationships
+   */
+  Appointment: {
+    patient: FieldResolvers.patient('patientId'),
+    clinician: FieldResolvers.user('clinicianId'),
+    case: FieldResolvers.case('caseId'),
+    // romSession would need a DataLoader or custom resolver
+    romSession: async (parent: { romSessionId?: string }) => {
+      // TODO: When ROM domain is migrated, use FieldResolvers.romSession
+      if (!parent.romSessionId) return null;
+      // Temporary placeholder - will be implemented when ROM domain is migrated
+      return null;
+    },
+  },
+};
