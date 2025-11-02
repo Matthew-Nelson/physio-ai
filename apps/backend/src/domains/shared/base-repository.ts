@@ -24,14 +24,6 @@ import { query } from '../../database/db';
 import { NotFoundError, DatabaseError } from './errors';
 
 /**
- * Query result from PostgreSQL
- */
-interface QueryResult<T> {
-  rows: T[];
-  rowCount: number;
-}
-
-/**
  * Options for findByOrganization queries
  */
 export interface FindOptions {
@@ -79,7 +71,7 @@ export abstract class BaseRepository<T, TDb = any> {
       );
 
       return result.rows[0] ? this.mapToEntity(result.rows[0]) : null;
-    } catch (error) {
+    } catch {
       throw new DatabaseError(`Failed to find ${this.tableName} by ID`);
     }
   }
@@ -142,7 +134,7 @@ export abstract class BaseRepository<T, TDb = any> {
 
       const result = await query<TDb>(sql, params);
       return result.rows.map((row) => this.mapToEntity(row));
-    } catch (error) {
+    } catch {
       throw new DatabaseError(`Failed to find ${this.tableName} by organization`);
     }
   }
@@ -332,7 +324,7 @@ export abstract class BaseRepository<T, TDb = any> {
 
       const result = await query<{ count: string }>(sql, queryParams);
       return parseInt(result.rows[0].count, 10);
-    } catch (error) {
+    } catch {
       throw new DatabaseError(`Failed to count ${this.tableName}`);
     }
   }
@@ -354,7 +346,7 @@ export abstract class BaseRepository<T, TDb = any> {
       );
 
       return result.rows.length > 0;
-    } catch (error) {
+    } catch {
       throw new DatabaseError(`Failed to check ${this.tableName} existence`);
     }
   }

@@ -326,7 +326,7 @@ export function createAuditMiddleware(
   action: AuditAction | string
 ) {
   return async (
-    resolver: Function,
+    resolver: (parent: any, args: any, context: GuardContext) => Promise<any>,
     parent: any,
     args: any,
     context: GuardContext
