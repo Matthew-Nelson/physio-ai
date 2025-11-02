@@ -24,6 +24,7 @@ export enum AuditAction {
   VIEW = 'VIEW',
   READ = 'READ',
   SEARCH = 'SEARCH',
+  LIST = 'LIST',
   EXPORT = 'EXPORT',
 
   // Write actions
@@ -108,18 +109,26 @@ export class AuditLogger {
    */
   static async log(params: AuditLogParams): Promise<void> {
     try {
-      await auditService.logAccess({
-        userId: params.user.id,
-        action: params.action,
-        resourceType: params.resourceType,
-        resourceId: params.resourceId || '',
+      // Build resource string from type and id
+      const resource = params.resourceId
+        ? `${params.resourceType}:${params.resourceId}`
+        : params.resourceType;
+
+      // Build details object
+      const details = {
+        ...(params.details || {}),
         organizationId: params.user.organization_id,
-        containsPHI: params.containsPHI ?? true, // Default to true for safety
+        containsPHI: params.containsPHI ?? true,
         riskLevel: params.riskLevel || 'MEDIUM',
         status: params.status || 'SUCCESS',
-        ipAddress: params.ipAddress,
-        details: params.details,
-      });
+      };
+
+      await auditService.logAccess(
+        params.user.id,
+        resource,
+        params.action as string,
+        details
+      );
     } catch (error) {
       // Don't throw - audit logging failures shouldn't break functionality
       // But log to console for debugging
@@ -134,13 +143,15 @@ export class AuditLogger {
     user: GuardUser,
     resourceType: ResourceType | string,
     resourceId: string,
-    action: AuditAction | string = AuditAction.VIEW
+    action: AuditAction | string = AuditAction.VIEW,
+    details?: Record<string, any>
   ): Promise<void> {
     await this.log({
       user,
       action,
       resourceType,
       resourceId,
+      details,
       containsPHI: true,
       riskLevel: RiskLevel.LOW,
       status: 'SUCCESS',
@@ -218,25 +229,24 @@ export class AuditLogger {
     resourceId: string,
     errorMessage: string
   ): Promise<void> {
-    // If no user, use system user ID
-    const userId = user?.id || 'system';
-    const organizationId = user?.organization_id || 'unknown';
+    // If no user, create a system user for auditing
+    const systemUser: GuardUser = user || {
+      id: 'system',
+      email: 'system@internal',
+      role: 'SYSTEM',
+      organization_id: 'unknown',
+    };
 
-    try {
-      await auditService.logAccess({
-        userId,
-        action,
-        resourceType,
-        resourceId,
-        organizationId,
-        containsPHI: true,
-        riskLevel: 'HIGH', // Failed access attempts are high risk
-        status: 'FAILURE',
-        details: { error: errorMessage },
-      });
-    } catch (error) {
-      console.error('Audit logging failed:', error);
-    }
+    await this.log({
+      user: systemUser,
+      action,
+      resourceType,
+      resourceId,
+      containsPHI: true,
+      riskLevel: RiskLevel.HIGH, // Failed access attempts are high risk
+      status: 'FAILURE',
+      errorMessage,
+    });
   }
 
   /**
@@ -292,22 +302,25 @@ export class AuditLogger {
     ipAddress?: string,
     details?: Record<string, any>
   ): Promise<void> {
-    try {
-      await auditService.logAccess({
-        userId,
-        action,
-        resourceType: 'USER',
-        resourceId: userId,
-        organizationId,
-        containsPHI: false,
-        riskLevel: success ? 'LOW' : 'HIGH',
-        status: success ? 'SUCCESS' : 'FAILURE',
-        ipAddress,
-        details,
-      });
-    } catch (error) {
-      console.error('Audit logging failed:', error);
-    }
+    // Create minimal user for auth logging
+    const minimalUser: GuardUser = {
+      id: userId,
+      email: 'unknown', // Email not available at auth time
+      role: 'UNKNOWN',
+      organization_id: organizationId,
+    };
+
+    await this.log({
+      user: minimalUser,
+      action,
+      resourceType: ResourceType.USER,
+      resourceId: userId,
+      details,
+      containsPHI: false,
+      riskLevel: success ? RiskLevel.LOW : RiskLevel.HIGH,
+      status: success ? 'SUCCESS' : 'FAILURE',
+      ipAddress,
+    });
   }
 }
 

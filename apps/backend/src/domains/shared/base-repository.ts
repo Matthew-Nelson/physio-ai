@@ -59,12 +59,12 @@ export abstract class BaseRepository<T, TDb = any> {
    * @param organizationId - Organization ID for multi-tenancy
    * @returns Entity or null if not found
    */
-  protected async findById(
+  public async findById(
     id: string,
     organizationId: string
   ): Promise<T | null> {
     try {
-      const result = await query<TDb>(
+      const result = await query(
         `SELECT * FROM ${this.tableName}
          WHERE id = $1 AND organization_id = $2`,
         [id, organizationId]
@@ -85,7 +85,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @returns Entity (guaranteed non-null)
    * @throws NotFoundError if not found
    */
-  protected async findByIdOrFail(
+  public async findByIdOrFail(
     id: string,
     organizationId: string,
     resourceName?: string
@@ -106,7 +106,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @param options - Filter, pagination, sorting options
    * @returns Array of entities
    */
-  protected async findByOrganization(
+  public async findByOrganization(
     organizationId: string,
     options?: FindOptions
   ): Promise<T[]> {
@@ -132,7 +132,7 @@ export abstract class BaseRepository<T, TDb = any> {
         params.push(options.offset);
       }
 
-      const result = await query<TDb>(sql, params);
+      const result = await query(sql, params);
       return result.rows.map((row) => this.mapToEntity(row));
     } catch {
       throw new DatabaseError(`Failed to find ${this.tableName} by organization`);
@@ -190,7 +190,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @returns Updated entity
    * @throws NotFoundError if not found
    */
-  protected async update(
+  public async update(
     id: string,
     data: Record<string, any>,
     organizationId: string,
@@ -215,7 +215,7 @@ export abstract class BaseRepository<T, TDb = any> {
         RETURNING *
       `;
 
-      const result = await query<TDb>(sql, values);
+      const result = await query(sql, values);
 
       if (result.rows.length === 0) {
         throw new NotFoundError(resourceName || this.tableName, id);
@@ -239,13 +239,13 @@ export abstract class BaseRepository<T, TDb = any> {
    * @returns Deleted entity
    * @throws NotFoundError if not found
    */
-  protected async softDelete(
+  public async softDelete(
     id: string,
     organizationId: string,
     resourceName?: string
   ): Promise<T> {
     try {
-      const result = await query<TDb>(
+      const result = await query(
         `UPDATE ${this.tableName}
          SET is_active = false, updated_at = CURRENT_TIMESTAMP
          WHERE id = $1 AND organization_id = $2
@@ -276,7 +276,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @returns true if deleted
    * @throws NotFoundError if not found
    */
-  protected async hardDelete(
+  public async hardDelete(
     id: string,
     organizationId: string,
     resourceName?: string
@@ -309,7 +309,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @param params - Parameters for WHERE clause
    * @returns Record count
    */
-  protected async count(
+  public async count(
     organizationId: string,
     whereClause?: string,
     params: any[] = []
@@ -322,7 +322,7 @@ export abstract class BaseRepository<T, TDb = any> {
         sql += ` AND ${whereClause}`;
       }
 
-      const result = await query<{ count: string }>(sql, queryParams);
+      const result = await query(sql, queryParams);
       return parseInt(result.rows[0].count, 10);
     } catch {
       throw new DatabaseError(`Failed to count ${this.tableName}`);
@@ -336,7 +336,7 @@ export abstract class BaseRepository<T, TDb = any> {
    * @param organizationId - Organization ID
    * @returns true if exists
    */
-  protected async exists(id: string, organizationId: string): Promise<boolean> {
+  public async exists(id: string, organizationId: string): Promise<boolean> {
     try {
       const result = await query(
         `SELECT 1 FROM ${this.tableName}

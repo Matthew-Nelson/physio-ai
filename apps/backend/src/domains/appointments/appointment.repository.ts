@@ -45,20 +45,6 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
   }
 
   /**
-   * Find appointment by ID with organization check
-   */
-  async findById(id: string, organizationId: string): Promise<Appointment | null> {
-    return super.findById(id, organizationId);
-  }
-
-  /**
-   * Find appointment by ID or throw
-   */
-  async findByIdOrFail(id: string, organizationId: string): Promise<Appointment> {
-    return super.findByIdOrFail(id, organizationId, 'Appointment');
-  }
-
-  /**
    * Find appointments with optional filters
    */
   async findByFilters(
@@ -96,7 +82,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
       }
 
       const whereClause = whereClauses.join(' AND ');
-      const result = await query<DbAppointment>(
+      const result = await query(
         `SELECT * FROM ${this.tableName}
          WHERE ${whereClause}
          ORDER BY scheduled_start`,
@@ -149,7 +135,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
       whereClause += ' AND status IN ($' + paramIndex++ + ', $' + paramIndex++ + ')';
       params.push(AppointmentStatus.SCHEDULED, AppointmentStatus.CONFIRMED);
 
-      const result = await query<DbAppointment>(
+      const result = await query(
         `SELECT * FROM ${this.tableName}
          WHERE ${whereClause}
          ORDER BY scheduled_start`,
@@ -167,7 +153,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
    */
   async findByCase(caseId: string, organizationId: string): Promise<Appointment[]> {
     try {
-      const result = await query<DbAppointment>(
+      const result = await query(
         `SELECT * FROM ${this.tableName}
          WHERE case_id = $1 AND organization_id = $2
          ORDER BY scheduled_start DESC`,
@@ -190,7 +176,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
     userId: string
   ): Promise<Appointment> {
     try {
-      const result = await query<DbAppointment>(
+      const result = await query(
         `INSERT INTO ${this.tableName} (
           patient_id, clinician_id, organization_id, case_id,
           scheduled_start, scheduled_end, appointment_type, notes,
@@ -220,7 +206,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
   /**
    * Update an existing appointment
    */
-  async update(
+  override async update(
     id: string,
     input: UpdateAppointmentInput,
     organizationId: string,
@@ -248,7 +234,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
     userId: string
   ): Promise<Appointment> {
     try {
-      const result = await query<DbAppointment>(
+      const result = await query(
         `UPDATE ${this.tableName}
          SET status = $1, cancellation_reason = $2, updated_by = $3, updated_at = CURRENT_TIMESTAMP
          WHERE id = $4 AND organization_id = $5
@@ -278,7 +264,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
     organizationId: string
   ): Promise<Appointment> {
     try {
-      const result = await query<DbAppointment>(
+      const result = await query(
         `UPDATE ${this.tableName}
          SET rom_session_id = $1, updated_at = CURRENT_TIMESTAMP
          WHERE id = $2 AND organization_id = $3

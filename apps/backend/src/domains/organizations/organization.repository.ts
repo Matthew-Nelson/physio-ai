@@ -45,9 +45,9 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    * Find organization by ID
    * Note: Organizations don't have organization_id filtering (they ARE the organization)
    */
-  async findById(id: string): Promise<Organization | null> {
+  override async findById(id: string): Promise<Organization | null> {
     try {
-      const result = await query<DbOrganization>(
+      const result = await query(
         'SELECT * FROM organizations WHERE id = $1',
         [id]
       );
@@ -62,7 +62,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
   /**
    * Find organization by ID or throw
    */
-  async findByIdOrFail(id: string): Promise<Organization> {
+  override async findByIdOrFail(id: string): Promise<Organization> {
     const org = await this.findById(id);
     if (!org) {
       throw new NotFoundError('Organization', id);
@@ -76,7 +76,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    */
   async findAll(limit: number = 100): Promise<Organization[]> {
     try {
-      const result = await query<DbOrganization>(
+      const result = await query(
         'SELECT * FROM organizations ORDER BY name ASC LIMIT $1',
         [limit]
       );
@@ -92,7 +92,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    */
   async create(data: CreateOrganizationInput): Promise<Organization> {
     try {
-      const result = await query<DbOrganization>(
+      const result = await query(
         `INSERT INTO organizations (
           name, type, email, phone, hipaa_agreed
         ) VALUES ($1, $2, $3, $4, false)
@@ -110,7 +110,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    * Update organization details
    * Only organization admins should be able to do this
    */
-  async update(
+  override async update(
     id: string,
     data: UpdateOrganizationInput,
     _userId: string
@@ -152,7 +152,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
         return current;
       }
 
-      const result = await query<DbOrganization>(
+      const result = await query(
         `UPDATE organizations
          SET ${updates.join(', ')}
          WHERE id = $${paramIndex}
@@ -182,7 +182,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
     acceptedBy: string
   ): Promise<Organization> {
     try {
-      const result = await query<DbOrganization>(
+      const result = await query(
         `UPDATE organizations
          SET hipaa_agreed = true,
              hipaa_agreed_date = CURRENT_TIMESTAMP,
@@ -211,7 +211,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    */
   async hasAcceptedHipaa(organizationId: string): Promise<boolean> {
     try {
-      const result = await query<{ hipaa_agreed: boolean }>(
+      const result = await query(
         'SELECT hipaa_agreed FROM organizations WHERE id = $1',
         [organizationId]
       );
@@ -234,7 +234,7 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
    */
   async countAll(): Promise<number> {
     try {
-      const result = await query<{ count: string }>(
+      const result = await query(
         'SELECT COUNT(*) as count FROM organizations'
       );
       return parseInt(result.rows[0].count, 10);
