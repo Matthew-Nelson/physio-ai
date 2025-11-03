@@ -10,6 +10,7 @@ import { appointmentSchema } from './domains/appointments';
 import { auditSchema } from './domains/audit';
 import { authSchema } from './domains/auth';
 import { patientSchema } from './domains/patients';
+import { caseSchema } from './domains/cases';
 
 /**
  * Base GraphQL schema with core types
@@ -71,4 +72,5 @@ export const typeDefs = [
   auditSchema,
   authSchema,
   patientSchema,
+  caseSchema,
 ];
