@@ -12,7 +12,7 @@ import { AuthResult, AuthenticateInput, RefreshTokenInput, ChangePasswordInput }
 /**
  * Auth context passed to resolvers
  */
-interface AuthContext {
+export interface AuthContext {
   user?: {
     id: string;
     email: string;

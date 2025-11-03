@@ -18,7 +18,7 @@ import { FieldResolvers } from '../shared/field-resolver-helpers';
 
 type ResolverParent = Record<string, never>;
 
-interface AppointmentQueryFilters {
+export interface AppointmentQueryFilters {
   patientId?: string;
   clinicianId?: string;
   status?: AppointmentStatus;
