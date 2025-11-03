@@ -13,6 +13,8 @@ import { patientSchema } from './domains/patients';
 import { caseSchema } from './domains/cases';
 import { exerciseSchema } from './domains/exercises';
 import { exercisePrescriptionSchema } from './domains/exercise-prescriptions';
+import { romSessionSchema } from './domains/rom-sessions';
+import { romKeyframeSchema } from './domains/rom-keyframes';
 
 /**
  * Base GraphQL schema with core types
@@ -77,4 +79,6 @@ export const typeDefs = [
   caseSchema,
   exerciseSchema,
   exercisePrescriptionSchema,
+  romSessionSchema,
+  romKeyframeSchema,
 ];

@@ -13,6 +13,8 @@ import { patientResolvers } from './domains/patients';
 import { caseResolvers } from './domains/cases';
 import { exerciseResolvers } from './domains/exercises';
 import { exercisePrescriptionResolvers } from './domains/exercise-prescriptions';
+import { romSessionResolvers } from './domains/rom-sessions';
+import { romKeyframeResolvers } from './domains/rom-keyframes';
 
 /**
  * Base resolvers for core types
@@ -78,6 +80,9 @@ export const resolvers = {
   PrescribedExercise: {
     ...exercisePrescriptionResolvers.PrescribedExercise,
   },
+  ROMSession: {
+    ...romSessionResolvers.ROMSession,
+  },
 
   // Query resolvers (merged from all domains)
   Query: {
@@ -89,6 +94,8 @@ export const resolvers = {
     ...caseResolvers.Query,
     ...exerciseResolvers.Query,
     ...exercisePrescriptionResolvers.Query,
+    ...romSessionResolvers.Query,
+    ...romKeyframeResolvers.Query,
   },
 
   // Mutation resolvers (merged from all domains)
@@ -100,5 +107,7 @@ export const resolvers = {
     ...caseResolvers.Mutation,
     ...exerciseResolvers.Mutation,
     ...exercisePrescriptionResolvers.Mutation,
+    ...romSessionResolvers.Mutation,
+    ...romKeyframeResolvers.Mutation,
   },
 };
