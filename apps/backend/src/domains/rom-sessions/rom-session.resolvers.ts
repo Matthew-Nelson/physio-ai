@@ -150,7 +150,7 @@ export const romSessionFieldResolvers = {
   ROMSession: {
     patient: FieldResolvers.generic('patientId', 'patients'),
     clinician: FieldResolvers.generic('clinicianId', 'users'),
-    case: FieldResolvers.genericOptional('caseId', 'cases'),
+    case: FieldResolvers.generic('caseId', 'cases'),
   },
 };
 
