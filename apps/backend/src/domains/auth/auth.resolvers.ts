@@ -1,0 +1,208 @@
+/**
+ * Auth Resolvers
+ *
+ * GraphQL resolvers for authentication and session management.
+ * Handles login, logout, token refresh, and password changes.
+ */
+
+import { HIPAAAuthService } from '../../auth';
+import { query } from '../../database/db';
+import { AuthResult, AuthenticateInput, RefreshTokenInput, ChangePasswordInput } from './auth.types';
+
+/**
+ * Auth context passed to resolvers
+ */
+interface AuthContext {
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+    organization_id: string;
+  };
+  session?: {
+    token: string;
+  };
+}
+
+type ResolverParent = Record<string, never>;
+
+/**
+ * Map database user row to GraphQL User type
+ */
+function mapUser(row: {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  organization_id: string;
+  license_number?: string;
+  license_state?: string;
+  license_expiry?: Date | string;
+  npi?: string;
+  specialization?: string;
+  created_at?: Date;
+  updated_at?: Date;
+}) {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    organizationId: row.organization_id,
+    licenseNumber: row.license_number,
+    licenseState: row.license_state,
+    licenseExpiry: row.license_expiry instanceof Date
+      ? row.license_expiry.toISOString()
+      : row.license_expiry,
+    npi: row.npi,
+    specialization: row.specialization,
+    createdAt: row.created_at instanceof Date
+      ? row.created_at.toISOString()
+      : row.created_at,
+    updatedAt: row.updated_at instanceof Date
+      ? row.updated_at.toISOString()
+      : row.updated_at,
+  };
+}
+
+/**
+ * Map auth service result to GraphQL AuthResult type
+ */
+function mapAuthResult(result: {
+  token: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    organization_id?: string;  // Optional to match service response
+    license_number?: string;
+    license_state?: string;
+    license_expiry?: Date | string;
+    npi?: string;
+    specialization?: string;
+    created_at?: Date;
+    updated_at?: Date;
+  };
+}): AuthResult {
+  return {
+    token: result.token,
+    refreshToken: result.refreshToken,
+    expiresIn: result.expiresIn,
+    user: {
+      id: result.user.id,
+      email: result.user.email,
+      name: result.user.name,
+      role: result.user.role,
+      organizationId: result.user.organization_id || '',
+      licenseNumber: result.user.license_number,
+      licenseState: result.user.license_state,
+      licenseExpiry: result.user.license_expiry instanceof Date
+        ? result.user.license_expiry.toISOString()
+        : result.user.license_expiry,
+      npi: result.user.npi,
+      specialization: result.user.specialization,
+      createdAt: result.user.created_at instanceof Date
+        ? result.user.created_at.toISOString()
+        : result.user.created_at,
+      updatedAt: result.user.updated_at instanceof Date
+        ? result.user.updated_at.toISOString()
+        : result.user.updated_at,
+    },
+  };
+}
+
+export const authResolvers = {
+  Query: {
+    /**
+     * Get currently authenticated user
+     */
+    me: async (
+      _parent: ResolverParent,
+      _args: Record<string, never>,
+      context: AuthContext
+    ) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+
+      // Fetch fresh user data from database
+      const result = await query(
+        'SELECT * FROM users WHERE id = $1',
+        [context.user.id]
+      );
+
+      if (!result.rows[0]) {
+        throw new Error('User not found');
+      }
+
+      return mapUser(result.rows[0]);
+    },
+  },
+
+  Mutation: {
+    /**
+     * Authenticate user with email and password
+     */
+    authenticate: async (
+      _parent: ResolverParent,
+      { email, password }: AuthenticateInput
+    ) => {
+      const result = await HIPAAAuthService.authenticate(email, password);
+      if (!result) {
+        throw new Error('Invalid credentials');
+      }
+      return mapAuthResult(result);
+    },
+
+    /**
+     * Refresh access token using refresh token
+     */
+    refreshToken: async (
+      _parent: ResolverParent,
+      { refreshToken }: RefreshTokenInput
+    ) => {
+      const result = await HIPAAAuthService.refreshToken(refreshToken);
+      if (!result) {
+        throw new Error('Invalid refresh token');
+      }
+      return mapAuthResult(result);
+    },
+
+    /**
+     * Logout current user session
+     */
+    logout: async (
+      _parent: ResolverParent,
+      _args: Record<string, never>,
+      context: AuthContext
+    ) => {
+      if (!context.session?.token) {
+        throw new Error('No active session');
+      }
+      await HIPAAAuthService.logout(context.session.token);
+      return true;
+    },
+
+    /**
+     * Change user password
+     */
+    changePassword: async (
+      _parent: ResolverParent,
+      { currentPassword, newPassword }: ChangePasswordInput,
+      context: AuthContext
+    ) => {
+      if (!context.user) {
+        throw new Error('Authentication required');
+      }
+      await HIPAAAuthService.changePassword(
+        context.user.id,
+        currentPassword,
+        newPassword
+      );
+      return true;
+    },
+  },
+};
