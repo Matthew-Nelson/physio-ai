@@ -11,6 +11,7 @@ import { auditResolvers } from './domains/audit';
 import { authResolvers } from './domains/auth';
 import { patientResolvers } from './domains/patients';
 import { caseResolvers } from './domains/cases';
+import { exerciseResolvers } from './domains/exercises';
 
 /**
  * Base resolvers for core types
@@ -67,6 +68,9 @@ export const resolvers = {
   Case: {
     ...caseResolvers.Case,
   },
+  Exercise: {
+    ...exerciseResolvers.Exercise,
+  },
 
   // Query resolvers (merged from all domains)
   Query: {
@@ -76,6 +80,7 @@ export const resolvers = {
     ...authResolvers.Query,
     ...patientResolvers.Query,
     ...caseResolvers.Query,
+    ...exerciseResolvers.Query,
   },
 
   // Mutation resolvers (merged from all domains)
@@ -85,5 +90,6 @@ export const resolvers = {
     ...authResolvers.Mutation,
     ...patientResolvers.Mutation,
     ...caseResolvers.Mutation,
+    ...exerciseResolvers.Mutation,
   },
 };

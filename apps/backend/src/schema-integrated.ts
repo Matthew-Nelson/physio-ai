@@ -11,6 +11,7 @@ import { auditSchema } from './domains/audit';
 import { authSchema } from './domains/auth';
 import { patientSchema } from './domains/patients';
 import { caseSchema } from './domains/cases';
+import { exerciseSchema } from './domains/exercises';
 
 /**
  * Base GraphQL schema with core types
@@ -73,4 +74,5 @@ export const typeDefs = [
   authSchema,
   patientSchema,
   caseSchema,
+  exerciseSchema,
 ];
