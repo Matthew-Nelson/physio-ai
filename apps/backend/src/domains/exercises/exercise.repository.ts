@@ -259,11 +259,16 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
     category: ExerciseCategory,
     organizationId: string
   ): Promise<Exercise[]> {
+    // Normalize category to uppercase to match database storage
+    const normalizedCategory = typeof category === 'string'
+      ? category.toUpperCase()
+      : category;
+
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE category = $1 AND (organization_id = $2 OR is_shared = true)
        ORDER BY name`,
-      [category, organizationId]
+      [normalizedCategory, organizationId]  // ← Use normalized value
     );
 
     return result.rows.map(row => this.mapToEntity(row));

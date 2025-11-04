@@ -176,8 +176,13 @@ export class ExercisePrescriptionRepository extends BaseRepository<
     const params: any[] = [patientId, organizationId];
 
     if (status) {
+      // Normalize status to uppercase to match database storage
+      const normalizedStatus = typeof status === 'string'
+        ? status.toUpperCase()
+        : status;
+
       sql += ` AND status = $3`;
-      params.push(status);
+      params.push(normalizedStatus);  // ← Use normalized value
     }
 
     sql += ' ORDER BY start_date DESC';
