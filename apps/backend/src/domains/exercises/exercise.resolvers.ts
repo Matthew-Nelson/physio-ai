@@ -25,6 +25,41 @@ export const exerciseResolvers = {
      * Resolve organization for exercise (if not shared)
      */
     organization: FieldResolvers.organization(),
+
+    /**
+     * Custom resolver for category to ensure uppercase enum serialization
+     * GraphQL enum expects uppercase keys (STRENGTH), but TypeScript enum values are lowercase
+     */
+    category: (parent: any) => {
+      if (typeof parent.category === 'string') {
+        // Convert lowercase value to uppercase key for GraphQL enum
+        return parent.category.toUpperCase();
+      }
+      return parent.category;
+    },
+
+    /**
+     * Custom resolver for difficultyLevel to ensure uppercase enum serialization
+     */
+    difficultyLevel: (parent: any) => {
+      if (typeof parent.difficultyLevel === 'string') {
+        // Convert lowercase value to uppercase key for GraphQL enum
+        return parent.difficultyLevel.toUpperCase();
+      }
+      return parent.difficultyLevel;
+    },
+
+    /**
+     * Custom resolver for movementType to ensure uppercase enum serialization
+     * Handles snake_case values like "single_joint" -> "SINGLE_JOINT"
+     */
+    movementType: (parent: any) => {
+      if (parent.movementType && typeof parent.movementType === 'string') {
+        // Convert lowercase/snake_case value to uppercase key for GraphQL enum
+        return parent.movementType.toUpperCase();
+      }
+      return parent.movementType;
+    },
   },
 
   Query: {

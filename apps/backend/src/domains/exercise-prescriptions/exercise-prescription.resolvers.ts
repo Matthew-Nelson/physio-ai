@@ -390,11 +390,32 @@ export const exercisePrescriptionFieldResolvers = {
       (prescriptionId: string) =>
         prescribedExerciseRepository.findByPrescription(prescriptionId)
     ),
+    /**
+     * Custom resolver for status to ensure uppercase enum serialization
+     * GraphQL enum expects uppercase keys (ACTIVE), but TypeScript enum values are lowercase
+     */
+    status: (parent: any) => {
+      if (typeof parent.status === 'string') {
+        // Convert lowercase value to uppercase key for GraphQL enum
+        return parent.status.toUpperCase();
+      }
+      return parent.status;
+    },
   },
 
   PrescribedExercise: {
     prescription: FieldResolvers.exercisePrescription(),
     exercise: FieldResolvers.exercise(),
+    /**
+     * Custom resolver for intensity to ensure uppercase enum serialization
+     */
+    intensity: (parent: any) => {
+      if (parent.intensity && typeof parent.intensity === 'string') {
+        // Convert lowercase value to uppercase key for GraphQL enum
+        return parent.intensity.toUpperCase();
+      }
+      return parent.intensity;
+    },
   },
 };
 

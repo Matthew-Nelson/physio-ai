@@ -75,9 +75,7 @@ export function CreateExercisePrescriptionModal({
   const activeCases = patient?.activeCases || [];
 
   // Query exercises from library
-  const { data: exercisesData, loading: exercisesLoading } = useQuery(GET_EXERCISES, {
-    variables: { includeShared: true },
-  });
+  const { data: exercisesData, loading: exercisesLoading } = useQuery(GET_EXERCISES);
 
   const exercises = exercisesData?.exercises || [];
   const filteredExercises = exercises.filter((exercise: any) =>

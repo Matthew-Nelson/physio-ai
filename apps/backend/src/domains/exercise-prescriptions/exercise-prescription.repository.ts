@@ -17,6 +17,7 @@ import {
   DbPrescribedExercise,
   AddPrescribedExerciseInput,
   UpdatePrescribedExerciseInput,
+  ExerciseIntensity,
 } from './exercise-prescription.types';
 
 /**
@@ -30,8 +31,18 @@ export class ExercisePrescriptionRepository extends BaseRepository<
 
   /**
    * Map database row to domain entity
+   * Normalizes enum values to uppercase to match GraphQL schema
    */
   protected mapToEntity(row: DbExercisePrescription): ExercisePrescription {
+    // Normalize status to uppercase for GraphQL enum serialization
+    let normalizedStatus: PrescriptionStatus;
+    if (typeof row.status === 'string') {
+      const upper = row.status.toUpperCase();
+      normalizedStatus = (PrescriptionStatus[upper as keyof typeof PrescriptionStatus] || row.status) as PrescriptionStatus;
+    } else {
+      normalizedStatus = row.status as PrescriptionStatus;
+    }
+
     return {
       id: row.id,
       organizationId: row.organization_id,
@@ -48,7 +59,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
           ? row.end_date.toISOString()
           : row.end_date
         : undefined,
-      status: row.status as PrescriptionStatus,
+      status: normalizedStatus,
       frequencyPerWeek: row.frequency_per_week,
       notes: row.notes || undefined,
       createdAt: row.created_at.toISOString(),
@@ -80,7 +91,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
           input.prescriptionName,
           input.startDate,
           input.endDate || null,
-          PrescriptionStatus.ACTIVE,
+          PrescriptionStatus.ACTIVE.toUpperCase(), // Normalize to uppercase for database consistency
           input.frequencyPerWeek,
           input.notes || null,
         ]
@@ -117,7 +128,12 @@ export class ExercisePrescriptionRepository extends BaseRepository<
         const dbField = fieldMap[key];
         if (dbField && value !== undefined) {
           updates.push(`${dbField} = $${paramIndex++}`);
-          values.push(value);
+          // Normalize status to uppercase before storing
+          if (key === 'status' && typeof value === 'string') {
+            values.push(value.toUpperCase());
+          } else {
+            values.push(value);
+          }
         }
       });
 
@@ -216,7 +232,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
        SET status = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 AND organization_id = $3
        RETURNING *`,
-      [PrescriptionStatus.CANCELLED, id, organizationId]
+      [PrescriptionStatus.CANCELLED.toUpperCase(), id, organizationId]
     );
 
     if (result.rows.length === 0) {
@@ -238,7 +254,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
        SET status = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 AND organization_id = $3
        RETURNING *`,
-      [PrescriptionStatus.COMPLETED, id, organizationId]
+      [PrescriptionStatus.COMPLETED.toUpperCase(), id, organizationId]
     );
 
     if (result.rows.length === 0) {
@@ -288,7 +304,14 @@ export class PrescribedExerciseRepository extends BaseRepository<
       reps: row.reps || undefined,
       durationSeconds: row.duration_seconds || undefined,
       restSeconds: row.rest_seconds || undefined,
-      intensity: (row.intensity as any) || undefined,
+      intensity: row.intensity ? (() => {
+        // Normalize intensity to uppercase for GraphQL enum serialization
+        if (typeof row.intensity === 'string') {
+          const upper = row.intensity.toUpperCase();
+          return (ExerciseIntensity[upper as keyof typeof ExerciseIntensity] || row.intensity) as ExerciseIntensity;
+        }
+        return row.intensity as ExerciseIntensity;
+      })() : undefined,
       clinicianNotes: row.clinician_notes || undefined,
       progressionNotes: row.progression_notes || undefined,
       orderIndex: row.order_index,
@@ -326,7 +349,7 @@ export class PrescribedExerciseRepository extends BaseRepository<
           input.reps || null,
           input.durationSeconds || null,
           input.restSeconds || null,
-          input.intensity || null,
+          input.intensity ? (typeof input.intensity === 'string' ? input.intensity.toUpperCase() : input.intensity) : null,
           input.clinicianNotes || null,
           input.progressionNotes || null,
           input.orderIndex,
@@ -373,7 +396,12 @@ export class PrescribedExerciseRepository extends BaseRepository<
         const dbField = fieldMap[key];
         if (dbField && value !== undefined) {
           updates.push(`${dbField} = $${paramIndex++}`);
-          values.push(value);
+          // Normalize intensity to uppercase before storing
+          if (key === 'intensity' && typeof value === 'string') {
+            values.push(value.toUpperCase());
+          } else {
+            values.push(value);
+          }
         }
       });
 

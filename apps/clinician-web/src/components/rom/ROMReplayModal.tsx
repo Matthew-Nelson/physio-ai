@@ -17,7 +17,8 @@ import { PoseFrame } from '../../lib/mediapipe/use-pose-detector';
 
 interface ROMReplayModalProps {
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;  // Alternative to onClose for Dialog compatibility
   keyframeData: {
     encryptedPayload: EncryptedKeyframePayload;
     movementType: string;
@@ -27,17 +28,28 @@ interface ROMReplayModalProps {
     qualityScore: string;
     avgConfidence: number;
   } | null;
-  organizationId: string;
-  patientName: string;
+  organizationId?: string;
+  patientName?: string;
 }
 
 export function ROMReplayModal({
   open,
   onClose,
+  onOpenChange,
   keyframeData,
-  organizationId,
-  patientName,
+  organizationId = '',
+  patientName = 'Patient',
 }: ROMReplayModalProps) {
+  // Support both onClose and onOpenChange patterns
+  const handleClose = useCallback(() => {
+    if (onClose) {
+      onClose();
+    } else if (onOpenChange) {
+      onOpenChange(false);
+    } else {
+      console.warn('ROMReplayModal: No close handler provided. Modal cannot be closed.');
+    }
+  }, [onClose, onOpenChange]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number | null>(null);
 
@@ -56,6 +68,13 @@ export function ROMReplayModal({
       setIsLoading(true);
       setError(null);
 
+      // Validate organizationId is provided
+      if (!organizationId) {
+        setError('Organization ID is required to decrypt ROM data. Please ensure patient data is loaded.');
+        setIsLoading(false);
+        return;
+      }
+
       decryptKeyframes(keyframeData.encryptedPayload, organizationId)
         .then((decrypted) => {
           console.log('🔓 Decrypted keyframes:', {
@@ -68,7 +87,7 @@ export function ROMReplayModal({
         })
         .catch((err) => {
           console.error('Failed to decrypt keyframes:', err);
-          setError('Failed to load ROM data. Data may be corrupted.');
+          setError('Failed to load ROM data. Data may be corrupted or the organization ID may be incorrect.');
           setIsLoading(false);
         });
     }
@@ -185,7 +204,7 @@ export function ROMReplayModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
