@@ -19,6 +19,11 @@ export interface AuthResult {
     licenseExpiry?: string;
     npi?: string;
     specialization?: string;
+    mfaEnabled?: boolean;
+    lastLogin?: string;
+    isActive?: boolean;
+    hipaaTrainingCompleted?: boolean;
+    hipaaTrainingDate?: string;
     createdAt?: string;
     updatedAt?: string;
   };

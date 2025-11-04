@@ -40,6 +40,11 @@ function mapUser(row: {
   license_expiry?: Date | string;
   npi?: string;
   specialization?: string;
+  mfa_enabled?: boolean;
+  last_login?: Date | string;
+  is_active?: boolean;
+  hipaa_training_completed?: boolean;
+  hipaa_training_date?: Date | string;
   created_at?: Date;
   updated_at?: Date;
 }) {
@@ -56,6 +61,15 @@ function mapUser(row: {
       : row.license_expiry,
     npi: row.npi,
     specialization: row.specialization,
+    mfaEnabled: row.mfa_enabled ?? false,
+    lastLogin: row.last_login instanceof Date
+      ? row.last_login.toISOString()
+      : row.last_login,
+    isActive: row.is_active ?? true,
+    hipaaTrainingCompleted: row.hipaa_training_completed ?? false,
+    hipaaTrainingDate: row.hipaa_training_date instanceof Date
+      ? row.hipaa_training_date.toISOString()
+      : row.hipaa_training_date,
     createdAt: row.created_at instanceof Date
       ? row.created_at.toISOString()
       : row.created_at,
@@ -83,6 +97,11 @@ function mapAuthResult(result: {
     license_expiry?: Date | string;
     npi?: string;
     specialization?: string;
+    mfa_enabled?: boolean;
+    last_login?: Date | string;
+    is_active?: boolean;
+    hipaa_training_completed?: boolean;
+    hipaa_training_date?: Date | string;
     created_at?: Date;
     updated_at?: Date;
   };
@@ -104,6 +123,15 @@ function mapAuthResult(result: {
         : result.user.license_expiry,
       npi: result.user.npi,
       specialization: result.user.specialization,
+      mfaEnabled: result.user.mfa_enabled ?? false,
+      lastLogin: result.user.last_login instanceof Date
+        ? result.user.last_login.toISOString()
+        : result.user.last_login,
+      isActive: result.user.is_active ?? true,
+      hipaaTrainingCompleted: result.user.hipaa_training_completed ?? false,
+      hipaaTrainingDate: result.user.hipaa_training_date instanceof Date
+        ? result.user.hipaa_training_date.toISOString()
+        : result.user.hipaa_training_date,
       createdAt: result.user.created_at instanceof Date
         ? result.user.created_at.toISOString()
         : result.user.created_at,
