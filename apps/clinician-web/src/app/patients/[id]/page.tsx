@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@apollo/client';
+import { useQuery, useLazyQuery } from '@apollo/client';
 import { MainLayout } from '../../../components/layout/MainLayout';
 import { ProtectedRoute } from '../../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
@@ -29,7 +29,7 @@ import {
   TrendingUp,
   Target
 } from 'lucide-react';
-import { GET_PATIENT_DETAIL } from '../../../lib/graphql-queries';
+import { GET_PATIENT_DETAIL, GET_ROM_KEYFRAMES } from '../../../lib/graphql-queries';
 import { EditPatientModal } from '../../../components/patients/EditPatientModal';
 import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
@@ -48,6 +48,30 @@ export default function PatientDetailPage() {
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
   });
+
+  // Lazy query to fetch keyframe data when replay button is clicked
+  const [fetchKeyframes, { loading: keyframesLoading }] = useLazyQuery(GET_ROM_KEYFRAMES, {
+    onCompleted: (data) => {
+      if (data?.romKeyframes) {
+        setSelectedKeyframeData(data.romKeyframes);
+        setReplayModalOpen(true);
+      } else {
+        console.error('No keyframe data returned');
+        // You might want to show an error toast here
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to fetch keyframe data:', error);
+      // You might want to show an error toast here
+    },
+    fetchPolicy: 'network-only', // Always fetch fresh data
+  });
+
+  // Handler to close modal and reset state
+  const handleReplayModalClose = () => {
+    setReplayModalOpen(false);
+    setSelectedKeyframeData(null);
+  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -215,10 +239,7 @@ export default function PatientDetailPage() {
           {selectedKeyframeData && (
             <ROMReplayModal
               open={replayModalOpen}
-              onClose={() => {
-                setReplayModalOpen(false);
-                setSelectedKeyframeData(null);
-              }}
+              onClose={handleReplayModalClose}
               keyframeData={selectedKeyframeData}
               organizationId={patient.organization?.id || patient.organizationId}
               patientName={`${patient.firstName} ${patient.lastName}`}
@@ -644,39 +665,33 @@ export default function PatientDetailPage() {
                         </div>
 
                         {/* Keyframe Metadata (if available) */}
-                        {session.keyframes && (
+                        {session.hasKeyframes && (
                           <div className="mb-2 p-2 bg-purple-50 rounded border border-purple-100">
-                            <div className="grid grid-cols-3 gap-2 text-xs">
-                              {session.keyframes.movementType && (
-                                <div>
-                                  <span className="text-muted-foreground">Movement:</span>
-                                  <span className="ml-1 font-medium capitalize">{session.keyframes.movementType?.replace('-', ' ')}</span>
-                                </div>
-                              )}
-                              <div>
-                                <span className="text-muted-foreground">Peak:</span>
-                                <span className="ml-1 font-medium">{session.keyframes.peakAngle?.toFixed(1)}°</span>
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-muted-foreground">
+                                  {session.keyframeCount || 0} frames available
+                                </span>
                               </div>
-                              <div>
-                                <span className="text-muted-foreground">Quality:</span>
-                                <span className="ml-1 font-medium">{session.keyframes.qualityScore}</span>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="text-xs text-muted-foreground">
-                                {session.keyframes.frameCount} frames • {(session.keyframes.durationMs / 1000).toFixed(1)}s • {(session.keyframes.avgConfidence * 100).toFixed(0)}% confidence
-                              </span>
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 className="h-6 text-xs"
+                                disabled={keyframesLoading}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setSelectedKeyframeData(session.keyframes);
-                                  setReplayModalOpen(true);
+                                  // Fetch keyframe data when replay button is clicked
+                                  fetchKeyframes({ variables: { romSessionId: session.id } });
                                 }}
                               >
-                                View Replay →
+                                {keyframesLoading ? (
+                                  <>
+                                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                    Loading...
+                                  </>
+                                ) : (
+                                  'View Replay →'
+                                )}
                               </Button>
                             </div>
                           </div>
@@ -865,11 +880,21 @@ export default function PatientDetailPage() {
             open={romCaptureOpen}
             onOpenChange={setRomCaptureOpen}
             patientId={patientId}
+            patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
+            organizationId={data?.patient?.organization?.id || data?.patient?.organizationId || ''}
           />
           <ROMReplayModal
             open={replayModalOpen}
-            onOpenChange={setReplayModalOpen}
+            onOpenChange={(open) => {
+              if (!open) {
+                handleReplayModalClose();
+              } else {
+                setReplayModalOpen(true);
+              }
+            }}
             keyframeData={selectedKeyframeData}
+            organizationId={data?.patient?.organization?.id || data?.patient?.organizationId || ''}
+            patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
           />
           <CreateExercisePrescriptionModal
             open={prescriptionModalOpen}

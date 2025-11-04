@@ -155,11 +155,16 @@ function loadMediaPipeScript(src: string): Promise<void> {
   });
 }
 
+// Global state to prevent concurrent initializations across all hook instances
+let globalInitializing = false;
+let globalInitialized = false;
+
 export function usePoseDetector(config: PoseDetectorConfig = {}) {
   const poseRef = useRef<MediaPipePose | null>(null);
   const cameraRef = useRef<any | null>(null);
   const onResultsCallbackRef = useRef<((frame: PoseFrame) => void) | null>(null);
   const scriptsLoadedRef = useRef(false);
+  const initializingRef = useRef(false);
 
   const [isInitialized, setIsInitialized] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -203,11 +208,31 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
    * Initialize MediaPipe Pose model
    */
   const initialize = useCallback(async () => {
-    if (isInitialized) {
-      console.warn('Pose detector already initialized');
+    // Prevent concurrent initializations
+    if (isInitialized || initializingRef.current) {
+      console.warn('Pose detector already initialized or initializing');
       return;
     }
 
+    // Check if we're the first initializer (before setting flags)
+    const wasFirstInitializer = !globalInitializing;
+
+    // Prevent global concurrent WASM initializations (but each instance still needs its own Pose)
+    if (globalInitializing) {
+      console.warn('Another Pose instance is initializing WASM, waiting...');
+      // Wait for other initialization to complete (WASM can only initialize once)
+      let waitCount = 0;
+      while (globalInitializing && waitCount < 50) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        waitCount++;
+      }
+      // Continue - we still need to create our own Pose instance
+      // The WASM is already loaded, so we can create a new Pose instance immediately
+    }
+
+    // Set flags to prevent concurrent calls
+    initializingRef.current = true;
+    globalInitializing = true;
     setError(null);
 
     try {
@@ -222,7 +247,7 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
         poseRef.current = null;
       }
 
-      // Load scripts first
+      // Load scripts first (only if not already loaded)
       await loadScripts();
 
       // Check if MediaPipe loaded correctly
@@ -231,6 +256,8 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
       }
 
       console.log('🎨 Creating new Pose instance...');
+      // Each hook instance needs its own Pose instance
+      // (WASM is shared globally, but Pose instances are per-component)
       const pose = new window.Pose({
         locateFile: (file) => {
           return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
@@ -298,6 +325,10 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
 
       poseRef.current = pose;
       setIsInitialized(true);
+      // Only set globalInitialized if we were the first to initialize WASM
+      if (wasFirstInitializer) {
+        globalInitialized = true;
+      }
       console.log('✅ MediaPipe Pose fully ready', defaultConfig);
     } catch (err) {
       console.error('Failed to initialize pose detector:', err);
@@ -312,6 +343,17 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
         }
         poseRef.current = null;
       }
+      // Only reset globalInitialized if we were the first initializer
+      if (wasFirstInitializer) {
+        globalInitialized = false;
+      }
+    } finally {
+      // Always reset flags
+      initializingRef.current = false;
+      // Only reset globalInitializing if we were the first initializer
+      if (wasFirstInitializer) {
+        globalInitializing = false;
+      }
     }
   }, [isInitialized, defaultConfig, loadScripts]);
 
@@ -319,8 +361,24 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
    * Start camera feed and pose detection
    */
   const startCamera = useCallback(async (videoElement: HTMLVideoElement) => {
-    if (!poseRef.current) {
-      throw new Error('Pose detector not initialized. Call initialize() first.');
+    // Wait for initialization if it's in progress
+    if (initializingRef.current || globalInitializing) {
+      console.log('⏳ Waiting for initialization to complete...');
+      let waitCount = 0;
+      while ((initializingRef.current || globalInitializing) && waitCount < 50) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        waitCount++;
+      }
+    }
+
+    // Check both state and ref
+    if (!isInitialized || !poseRef.current) {
+      if (!isInitialized) {
+        throw new Error('Pose detector not initialized. Please wait for initialization to complete.');
+      }
+      // isInitialized is true but poseRef is null - this shouldn't happen, but handle gracefully
+      console.error('⚠️ Pose detector state inconsistent: isInitialized=true but poseRef=null');
+      throw new Error('Pose detector initialization incomplete. Please close and reopen the modal to retry.');
     }
 
     if (!window.Camera) {
@@ -372,8 +430,9 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
       } else if (error.name === 'NotFoundError') {
         setError('No camera found. Please connect a webcam and try again.');
       } else {
-        setError('Failed to start camera. Please try again.');
+        setError(error.message || 'Failed to start camera. Please try again.');
       }
+      throw err; // Re-throw so caller can handle it
     }
   }, [isInitialized]);
 
@@ -430,6 +489,9 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
   const dispose = useCallback(async () => {
     console.log('🧹 Starting cleanup...');
 
+    // Reset initialization flags
+    initializingRef.current = false;
+
     // Step 1: Stop camera first (stop sending frames)
     stopCamera();
 
@@ -451,6 +513,8 @@ export function usePoseDetector(config: PoseDetectorConfig = {}) {
 
     // Step 4: Reset state
     setIsInitialized(false);
+    // Note: We don't reset globalInitialized here because other instances might be using it
+    // It will be reset when the page is reloaded or when all instances are disposed
     console.log('✅ PoseDetector disposed successfully');
   }, [stopCamera]);
 

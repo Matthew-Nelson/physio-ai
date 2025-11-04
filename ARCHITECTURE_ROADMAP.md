@@ -963,45 +963,125 @@ describe('Patient CRUD', () => {
 
 ### Phase 2: Backend Modularization (Weeks 2-3) 🏗️
 
-**Goal**: Split monolithic backend files by domain WITHOUT changing data layer yet
+**Goal**: Split monolithic backend files by domain using raw SQL (no ORM)
 
-**Why This Order**: Improves organization with minimal risk. No ORM migration yet.
+**Why This Order**: Improves organization with minimal risk. Builds on existing DataLoaders and repositories.
+
+**Strategy**: Shared utilities first → simple domains → complex domains. Test-driven development throughout.
+
+**Key Decisions**:
+- ✅ **No ORM**: Stick with raw SQL and manual repositories
+- ✅ **Shared foundation**: Extract common patterns into `domains/shared/` before domain splitting
+- ✅ **Test-driven**: Write tests as we build each domain
+- ✅ **Incremental**: Keep old files until all domains migrated and tested
+- ✅ **Simple→Complex**: Organizations, appointments, audit → patients, cases, ROM → exercises
 
 ---
 
-#### **Week 2: Domain-Driven Structure**
+#### **Phase 2.0: Shared Foundation (2-3 days)** 🏗️
 
-##### Task 2.1: Create Repository Pattern (Keep SQL) ⏱️ 2-3 days
+**Goal**: Extract common patterns before domain splitting to reduce duplication
 
-**Approach**: Extract data access logic into repository classes, but keep raw SQL for now. Don't commit to ORM yet.
+##### Task 2.0.1: Create Shared Utilities ⏱️ 1 day
+
+**Approach**: Build reusable abstractions that all domains will use
 
 **Deliverables**:
-- [ ] Create `domains/` folder structure
-- [ ] Create `PatientRepository` class (with raw SQL)
-- [ ] Create `CaseRepository` class
-- [ ] Create `ROMRepository` class
-- [ ] Create `ExerciseRepository` class
-- [ ] Move SQL queries from resolvers to repositories
-- [ ] Keep mapping functions (snake_case → camelCase) for now
+- [ ] Create `domains/shared/` directory
+- [ ] Build `BaseRepository<T>` abstract class with common CRUD patterns
+- [ ] Build `OrganizationGuard` utility for multi-tenancy enforcement
+- [ ] Build `AuditLogger` wrapper for consistent HIPAA logging
+- [ ] Create standard error types (`NotFoundError`, `UnauthorizedError`, `ValidationError`)
+- [ ] Create field resolver helpers for common patterns
+- [ ] Write tests for shared utilities
 
-**Folder Structure**:
+**Target Folder Structure** (final state after all phases):
 ```
 apps/backend/src/
 ├── domains/
+│   ├── shared/                         # NEW: Common utilities
+│   │   ├── base-repository.ts          # Abstract base with CRUD patterns
+│   │   ├── organization-guard.ts       # Multi-tenancy enforcement
+│   │   ├── audit-logger.ts             # HIPAA audit wrapper
+│   │   ├── errors.ts                   # Standard error types
+│   │   ├── field-resolver-helpers.ts   # Common field resolver patterns
+│   │   └── __tests__/
+│   ├── auth/
+│   │   ├── auth.types.ts
+│   │   ├── auth.repository.ts          # Enhance existing auth-repositories.ts
+│   │   ├── auth.resolvers.ts
+│   │   ├── auth.schema.ts
+│   │   └── __tests__/
+│   ├── organizations/
+│   │   ├── organization.types.ts
+│   │   ├── organization.repository.ts
+│   │   ├── organization.resolvers.ts
+│   │   ├── organization.schema.ts
+│   │   └── __tests__/
+│   ├── users/
+│   │   ├── user.types.ts
+│   │   ├── user.repository.ts
+│   │   ├── user.resolvers.ts
+│   │   ├── user.schema.ts
+│   │   └── __tests__/
 │   ├── patients/
-│   │   ├── patient.types.ts          # TypeScript interfaces
-│   │   └── patient.repository.ts     # Data access (SQL)
+│   │   ├── patient.types.ts
+│   │   ├── patient.repository.ts
+│   │   ├── patient.resolvers.ts
+│   │   ├── patient.schema.ts
+│   │   └── __tests__/
 │   ├── cases/
 │   │   ├── case.types.ts
-│   │   └── case.repository.ts
+│   │   ├── case.repository.ts
+│   │   ├── case.resolvers.ts
+│   │   ├── case.schema.ts
+│   │   └── __tests__/
 │   ├── rom/
 │   │   ├── rom.types.ts
-│   │   └── rom.repository.ts
-│   └── exercises/
-│       ├── exercise.types.ts
-│       └── exercise.repository.ts
-├── resolvers-mvp.ts                   # Will split in Task 2.2
-└── schema-mvp.ts                      # Will split in Task 2.3
+│   │   ├── rom-session.repository.ts
+│   │   ├── rom-keyframes.repository.ts
+│   │   ├── rom.resolvers.ts
+│   │   ├── rom.schema.ts
+│   │   └── __tests__/
+│   ├── exercises/                      # Complex domain - 4 repositories
+│   │   ├── exercise.types.ts
+│   │   ├── exercise-library.repository.ts
+│   │   ├── exercise-prescription.repository.ts
+│   │   ├── exercise-session.repository.ts
+│   │   ├── exercise-log.repository.ts
+│   │   ├── exercise.resolvers.ts
+│   │   ├── exercise.schema.ts
+│   │   └── __tests__/
+│   ├── appointments/
+│   │   ├── appointment.types.ts
+│   │   ├── appointment.repository.ts
+│   │   ├── appointment.resolvers.ts
+│   │   ├── appointment.schema.ts
+│   │   └── __tests__/
+│   └── audit/
+│       ├── audit.types.ts
+│       ├── audit.repository.ts
+│       ├── audit.resolvers.ts
+│       ├── audit.schema.ts
+│       └── __tests__/
+├── resolvers.ts                        # NEW: Aggregator (merges all domain resolvers)
+├── schema.ts                           # NEW: Aggregator (merges all domain schemas)
+├── resolvers-mvp.ts                    # DELETE after migration complete
+├── schema-mvp.ts                       # DELETE after migration complete
+├── database/
+│   ├── db.ts                           # Keep
+│   ├── auth-repositories.ts            # Will refactor into domains/auth/
+│   ├── clinical-repositories.ts        # Will split across domains
+│   ├── hipaa-security-services.ts      # Keep (used by rom/encryption)
+│   └── context-middleware.ts           # Keep (request context)
+└── dataloaders/                        # Keep (already well-organized)
+    ├── index.ts
+    ├── user-loader.ts
+    ├── patient-loader.ts
+    ├── case-loader.ts
+    ├── organization-loader.ts
+    ├── exercise-loader.ts
+    └── exercise-prescription-loader.ts
 ```
 
 **Example Implementation**:

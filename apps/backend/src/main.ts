@@ -3,9 +3,9 @@ import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHt
 import { expressMiddleware } from '@as-integrations/express4';
 import express from 'express';
 import http from 'http';
-// MVP Schema and Resolvers (simplified 3-role, 10-table architecture)
-import { typeDefs } from './schema-mvp';
-import { resolvers } from './resolvers-mvp';
+// Integrated modular schema and resolvers (Phase 2 architecture)
+import { typeDefs } from './schema-integrated';
+import { resolvers } from './resolvers-integrated';
 import { createAuthMiddleware, createGraphQLContext } from './auth';
 import { testConnection } from './database/db';
 import cors from 'cors';

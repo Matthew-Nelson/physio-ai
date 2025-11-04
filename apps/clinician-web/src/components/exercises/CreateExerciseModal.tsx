@@ -46,7 +46,10 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
   const [equipmentNeeded, setEquipmentNeeded] = useState<string[]>([]);
 
   const [createExercise, { loading, error }] = useMutation(CREATE_EXERCISE_MUTATION, {
-    refetchQueries: [{ query: GET_EXERCISES, variables: { includeShared: true } }],
+    refetchQueries: [{
+      query: GET_EXERCISES,
+      variables: {}, // Explicitly ensure no variables
+    }],
     onCompleted: () => {
       // Reset form
       setFormData({
@@ -72,15 +75,39 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validate required fields
+    if (!formData.category || !formData.difficultyLevel || !formData.bodyPart) {
+      alert('Please fill in all required fields (Category, Difficulty, Body Part)');
+      return;
+    }
+
+    // Ensure category and difficultyLevel are uppercase (they should already be from Select, but double-check)
+    const categoryUpper = formData.category.toUpperCase().trim();
+    const difficultyUpper = formData.difficultyLevel.toUpperCase().trim();
+
+    // Validate enum values
+    const validCategories = ['STRENGTH', 'FLEXIBILITY', 'BALANCE', 'CARDIO', 'OTHER'];
+    const validDifficulties = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
+
+    if (!validCategories.includes(categoryUpper)) {
+      alert(`Invalid category: ${categoryUpper}. Must be one of: ${validCategories.join(', ')}`);
+      return;
+    }
+
+    if (!validDifficulties.includes(difficultyUpper)) {
+      alert(`Invalid difficulty: ${difficultyUpper}. Must be one of: ${validDifficulties.join(', ')}`);
+      return;
+    }
+
     const input = {
       name: formData.name,
       description: formData.description,
-      category: formData.category,
+      category: categoryUpper as any, // Ensure uppercase for enum
       joint: formData.joint || null,
       movement: formData.movement || null,
       movementType: formData.movementType || null,
       bodyPart: formData.bodyPart,
-      difficultyLevel: formData.difficultyLevel,
+      difficultyLevel: difficultyUpper as any, // Ensure uppercase for enum
       durationMinutes: formData.durationMinutes ? parseInt(formData.durationMinutes) : null,
       instructions: instructions.filter(i => i.trim() !== ''),
       precautions: precautions.filter(p => p.trim() !== ''),
@@ -88,6 +115,8 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
       equipmentNeeded: equipmentNeeded.filter(e => e.trim() !== ''),
       isShared: formData.isShared,
     };
+
+    console.log('Submitting exercise with category:', categoryUpper, 'difficulty:', difficultyUpper);
 
     await createExercise({ variables: { input } });
   };
@@ -152,7 +181,8 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
                 <Label htmlFor="category">Category *</Label>
                 <Select
                   value={formData.category}
-                  onValueChange={(value) => setFormData({ ...formData, category: value })}
+                  onValueChange={(value) => setFormData({ ...formData, category: value ? value.toUpperCase() : '' })}
+                  required
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
@@ -162,8 +192,7 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
                     <SelectItem value="FLEXIBILITY">Flexibility</SelectItem>
                     <SelectItem value="BALANCE">Balance</SelectItem>
                     <SelectItem value="CARDIO">Cardio</SelectItem>
-                    <SelectItem value="ROM">Range of Motion</SelectItem>
-                    <SelectItem value="STABILITY">Stability</SelectItem>
+                    <SelectItem value="OTHER">Other</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -206,7 +235,8 @@ export function CreateExerciseModal({ open, onOpenChange }: CreateExerciseModalP
                 <Label htmlFor="difficultyLevel">Difficulty *</Label>
                 <Select
                   value={formData.difficultyLevel}
-                  onValueChange={(value) => setFormData({ ...formData, difficultyLevel: value })}
+                  onValueChange={(value) => setFormData({ ...formData, difficultyLevel: value ? value.toUpperCase() : '' })}
+                  required
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select difficulty" />

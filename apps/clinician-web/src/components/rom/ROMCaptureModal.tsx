@@ -20,10 +20,11 @@ import { CREATE_ROM_SESSION_MUTATION, CREATE_ROM_KEYFRAMES_MUTATION } from '../.
 
 interface ROMCaptureModalProps {
   open: boolean;
-  onClose: () => void;
+  onClose?: () => void;
+  onOpenChange?: (open: boolean) => void;  // Alternative to onClose for Dialog compatibility
   patientId: string;
-  patientName: string;
-  organizationId: string;  // For encryption key derivation
+  patientName?: string;  // Optional - can be derived from patient data if needed
+  organizationId?: string;  // Optional - for encryption key derivation
   movementType?: MovementType;  // Now using type from movement-config
 }
 
@@ -33,13 +34,25 @@ interface ROMCaptureModalProps {
 export function ROMCaptureModal({
   open,
   onClose,
+  onOpenChange,
   patientId,
-  patientName,
-  organizationId,
+  patientName = 'Patient',
+  organizationId = '',
   movementType = 'shoulder-flexion',
 }: ROMCaptureModalProps) {
+  // Support both onClose and onOpenChange patterns
+  const handleClose = useCallback(() => {
+    if (onClose) {
+      onClose();
+    } else if (onOpenChange) {
+      onOpenChange(false);
+    } else {
+      console.warn('ROMCaptureModal: No close handler provided. Modal cannot be closed.');
+    }
+  }, [onClose, onOpenChange]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const initializationStartedRef = useRef(false);
   const [videoResolution, setVideoResolution] = useState({ width: 1280, height: 720 });
   // Note: videoResolution used in debug panel
 
@@ -472,7 +485,7 @@ export function ROMCaptureModal({
       });
 
       // Close modal on success
-      onClose();
+      handleClose();
     } catch (err: unknown) {
       console.error('❌ Save failed:', err);
       const error = err as Error;
@@ -480,15 +493,24 @@ export function ROMCaptureModal({
     } finally {
       setIsSaving(false);
     }
-  }, [capturedFrames, patientId, movementType, movementConfig, onClose, createROMSession, createROMKeyframes]);
+  }, [capturedFrames, patientId, movementType, movementConfig, handleClose, createROMSession, createROMKeyframes]);
 
   /**
    * Initialize pose detector when modal opens
    */
   useEffect(() => {
-    if (open && !isInitialized) {
+    if (open && !isInitialized && !initializationStartedRef.current) {
       console.log('🎬 Modal opened, initializing pose detector...');
-      initialize();
+      initializationStartedRef.current = true;
+      initialize().catch((err) => {
+        console.error('Failed to initialize in modal:', err);
+        initializationStartedRef.current = false; // Reset on error so we can retry
+      });
+    }
+
+    // Reset initialization flag when modal closes
+    if (!open) {
+      initializationStartedRef.current = false;
     }
   }, [open, isInitialized, initialize]);
 
@@ -526,7 +548,7 @@ export function ROMCaptureModal({
   }, [open, isInitialized, dispose]);
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -822,7 +844,7 @@ export function ROMCaptureModal({
             </div>
 
             <div className="flex items-center gap-2">
-              <Button onClick={onClose} variant="outline">
+              <Button onClick={handleClose} variant="outline">
                 Close
               </Button>
               <Button

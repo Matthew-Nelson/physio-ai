@@ -1,7 +1,7 @@
 # Physio AI - Comprehensive Project Status & Roadmap
 
-**Last Updated**: January 23, 2025  
-**Status**: Active Development - MVP Phase  
+**Last Updated**: February 2, 2025
+**Status**: Active Development - MVP Phase + Architecture Refactoring
 **Architecture**: npm Workspaces Monorepo (formerly NX)
 
 ---
@@ -37,11 +37,14 @@
 - ✅ Feature gating service (organizations can enable/disable features)
 
 **Key Files:**
-- `src/schema-mvp.ts` - GraphQL type definitions
-- `src/resolvers-mvp.ts` - All GraphQL resolvers
+- `src/schema-integrated.ts` - Modular GraphQL schema (combines domain schemas)
+- `src/resolvers-integrated.ts` - Modular resolvers (merges domain resolvers)
+- `src/domains/` - Domain-driven architecture (organizations, appointments, audit, auth)
 - `src/auth.ts` - Authentication middleware
 - `src/database/db.ts` - PostgreSQL connection
 - `migrations/` - SQL migration files
+- ~~`src/schema-mvp.ts`~~ - Legacy monolithic schema (being phased out)
+- ~~`src/resolvers-mvp.ts`~~ - Legacy monolithic resolvers (being phased out)
 
 #### **Frontend (Clinician Web App)**
 - **Tech Stack**: Next.js 15, React 19, TailwindCSS, Apollo Client
@@ -84,6 +87,76 @@
 - `001_fresh_mvp_schema.sql` - Initial 10-table schema
 - `002_add_cases_table.sql` - Added cases/episodes of care
 - `003_add_rom_keyframes.sql` - Added encrypted keyframe storage
+
+---
+
+### **Backend Architecture Refactoring** 🎯 PHASE 2 - IN PROGRESS
+
+**Status**: Foundation domains integrated into live server
+**Goal**: Migrate from monolithic schema/resolvers to modular domain architecture
+
+#### ✅ Completed (Phase 2.1 - Foundation Domains):
+
+**Modular Domain Structure Created:**
+- `src/domains/` - Organized by business domain (DDD pattern)
+- Each domain self-contained: types, repository, resolvers, schema, tests
+- Consistent patterns: BaseRepository, guards, audit logging
+
+**4 Foundation Domains Migrated & Integrated:**
+
+1. **Organizations Domain** (`src/domains/organizations/`)
+   - ✅ 21 tests passing
+   - Admin-only access with `requireAdmin` guard
+   - Custom repository (no org filtering for org queries)
+
+2. **Appointments Domain** (`src/domains/appointments/`)
+   - ✅ 15 tests passing
+   - Full CRUD with multi-tenancy
+   - Field mapping for updates
+
+3. **Audit Domain** (`src/domains/audit/`)
+   - ✅ 14 tests passing
+   - Read-only repository (immutable logs)
+   - HIPAA compliance with PHI tracking
+   - Risk level assessment
+
+4. **Auth Domain** (`src/domains/auth/`)
+   - ✅ 12 tests passing
+   - Authentication resolvers: `me`, `authenticate`, `refreshToken`, `logout`, `changePassword`
+   - Delegates to HIPAAAuthService
+
+**Integration Complete:**
+- ✅ `schema-integrated.ts` - Combines base schema + domain schemas
+- ✅ `resolvers-integrated.ts` - Merges all domain resolvers
+- ✅ `main.ts` - Updated to use modular code
+- ✅ All 237 tests passing
+- ✅ Server running with new architecture
+
+**Shared Infrastructure:**
+- ✅ `BaseRepository<T>` - Generic CRUD with multi-tenancy
+- ✅ `OrganizationGuard` - Auth helpers (requireAuth, requireAdmin, etc.)
+- ✅ `AuditLogger` - Standardized audit logging
+- ✅ `FieldResolverHelpers` - Relationship loading with DataLoaders
+- ✅ Custom errors - Domain-specific error types
+
+**Test Coverage Added:** 62 new tests (237 total)
+
+#### 📋 Remaining (Phase 2.2-2.4 - Core Clinical Domains):
+
+**Next Domains to Migrate:**
+- [ ] Users domain
+- [ ] Patients domain
+- [ ] Cases domain (episodes of care)
+- [ ] ROM Sessions domain
+- [ ] ROM Keyframes domain
+- [ ] Exercises domain
+- [ ] Exercise Prescriptions domain
+
+**Once Complete:**
+- [ ] Remove old `schema-mvp.ts` and `resolvers-mvp.ts`
+- [ ] Full modular architecture across all domains
+- [ ] Easier to maintain and extend
+- [ ] Better test coverage and organization
 
 ---
 
