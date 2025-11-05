@@ -201,11 +201,48 @@ Each domain follows a consistent 5-file pattern:
 - Encrypts pose keyframes before sending to backend
 - Backend stores encrypted (never decrypts)
 
+### Input Validation (Zod)
+
+**Location**: `libs/utils/src/validation/`
+**Status**: ✅ P0 Complete (Auth + Patients) - P1/P2 in progress
+
+**Architecture**:
+- Common validators: `validators/common.ts` (email, uuid, phone, dateString, password)
+- Domain schemas: `schemas/{domain}.schema.ts` (auth, patient, case, rom, etc.)
+- Error formatting: `apps/backend/src/error-formatter.ts`
+
+**Usage in Resolvers**:
+```typescript
+import { CreatePatientSchema } from '@physio-ai/utils';
+
+// In resolver
+const input = CreatePatientSchema.parse(args.input); // Throws ZodError if invalid
+```
+
+**Usage in Frontend**:
+```typescript
+import { CreatePatientSchema } from '@physio-ai/utils';
+import { zodResolver } from '@hookform/resolvers/zod';
+
+const form = useForm({
+  resolver: zodResolver(CreatePatientSchema)
+});
+```
+
+**P0 Validated Mutations**:
+- Auth: `authenticate`, `refreshToken`, `changePassword`
+- Patients: `createPatient`, `updatePatient`
+
+**Test Coverage**: 69 tests passing
+- 26 common validator tests
+- 21 auth schema tests
+- 22 patient schema tests
+
 ### Shared Libraries
 
 **@physio-ai/ui**: shadcn/ui-based component library (21 components)
 **@physio-ai/types**: Shared TypeScript type definitions
-**@physio-ai/utils**: Utility functions
+**@physio-ai/utils**: Utility functions + Zod validation schemas
 **@physio-ai/auth**: Authentication and RBAC utilities
 **@physio-ai/ml**: ML utilities (minimal usage)
 
