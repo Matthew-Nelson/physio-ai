@@ -84,7 +84,7 @@ describe('Auth Resolvers', () => {
 
       await expect(
         authResolvers.Query.me({}, {}, context)
-      ).rejects.toThrow('User not found');
+      ).rejects.toThrow('User with id 11111111-1111-1111-1111-111111111111 not found');
     });
   });
 
@@ -131,7 +131,7 @@ describe('Auth Resolvers', () => {
           {},
           { email: 'nonexistent@example.com', password: 'wrongpassword' }
         )
-      ).rejects.toThrow('Invalid credentials');
+      ).rejects.toThrow('Invalid email or password');
 
       expect(HIPAAAuthService.authenticate).toHaveBeenCalledWith(
         'nonexistent@example.com',
