@@ -108,50 +108,32 @@ export function formatError(
     };
   }
 
-  // Fallback: String-based error detection (for legacy errors)
-  if (error.message.includes('Authentication required') || error.message.includes('Unauthorized')) {
-    return {
-      message: error.message,
-      extensions: {
-        code: 'UNAUTHENTICATED',
-        statusCode: 401,
-      },
-      locations: error.locations,
-      path: error.path,
-    };
-  }
-
-  if (error.message.includes('permission') || error.message.includes('Forbidden')) {
-    return {
-      message: error.message,
-      extensions: {
-        code: 'FORBIDDEN',
-        statusCode: 403,
-      },
-      locations: error.locations,
-      path: error.path,
-    };
-  }
-
-  if (error.message.includes('not found') || error.message.includes('does not exist')) {
-    return {
-      message: error.message,
-      extensions: {
-        code: 'NOT_FOUND',
-        statusCode: 404,
-      },
-      locations: error.locations,
-      path: error.path,
-    };
-  }
-
   // Default error format (unexpected errors)
-  // Note: In production, log these to error tracking service
+  // These are errors we didn't anticipate - log them for monitoring
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  const unexpectedMessage = originalError?.message || error.message;
+
+  // Log unexpected errors for debugging and monitoring
+  console.error('⚠️  Unexpected error in GraphQL resolver:', {
+    message: unexpectedMessage,
+    path: error.path,
+    extensions: error.extensions,
+  });
+
+  // In development, show the real error to help debugging
+  // In production, hide internals but log for monitoring (TODO: send to error tracking service)
   return {
-    message: 'An unexpected error occurred',
+    message: isDevelopment
+      ? unexpectedMessage
+      : 'An unexpected error occurred',
     extensions: {
       code: error.extensions?.code || 'INTERNAL_SERVER_ERROR',
       statusCode: 500,
+      // In development, include additional debug info
+      ...(isDevelopment && originalError && {
+        originalMessage: originalError.message,
+        errorType: originalError.constructor.name,
+      }),
     },
     locations: error.locations,
     path: error.path,

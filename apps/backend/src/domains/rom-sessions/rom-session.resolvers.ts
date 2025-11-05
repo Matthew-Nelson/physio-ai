@@ -16,6 +16,7 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import { NotFoundError } from '@physio-ai/utils';
 
 type ResolverParent = unknown;
 
@@ -37,7 +38,7 @@ export const romSessionQueries = {
     const session = await romSessionRepository.findById(id, orgId);
 
     if (!session) {
-      throw new Error('ROM session not found or access denied');
+      throw new NotFoundError('ROM Session', id);
     }
 
     // Audit logging for PHI access

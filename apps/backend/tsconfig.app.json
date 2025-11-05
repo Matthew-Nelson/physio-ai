@@ -1,10 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "rootDir": "src",
     "outDir": "dist",
     "module": "commonjs",
     "types": ["node", "express"],
-    "rootDir": "src",
     "moduleResolution": "node",
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
     "baseUrl": "../..",
@@ -12,7 +12,14 @@
     "declaration": true,
     "sourceMap": true,
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "paths": {
+      "@physio-ai/auth": ["libs/auth/dist/index.d.ts"],
+      "@physio-ai/ml": ["libs/ml/dist/index.d.ts"],
+      "@physio-ai/types": ["libs/types/dist/index.d.ts"],
+      "@physio-ai/ui": ["libs/ui/dist/index.d.ts"],
+      "@physio-ai/utils": ["libs/utils/dist/index.d.ts"]
+    }
   },
   "include": ["src/**/*.ts", "tests/unit/hipaa-compliance.test.ts"],
   "exclude": [
