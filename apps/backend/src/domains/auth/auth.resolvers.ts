@@ -8,6 +8,11 @@
 import { HIPAAAuthService } from '../../auth';
 import { query } from '../../database/db';
 import { AuthResult, AuthenticateInput, RefreshTokenInput, ChangePasswordInput } from './auth.types';
+import {
+  AuthenticateSchema,
+  RefreshTokenSchema,
+  ChangePasswordSchema,
+} from '@physio-ai/utils';
 
 /**
  * Auth context passed to resolvers
@@ -176,8 +181,11 @@ export const authResolvers = {
      */
     authenticate: async (
       _parent: ResolverParent,
-      { email, password }: AuthenticateInput
+      args: { email: string; password: string }
     ) => {
+      // Validate input
+      const { email, password } = AuthenticateSchema.parse(args);
+
       const result = await HIPAAAuthService.authenticate(email, password);
       if (!result) {
         throw new Error('Invalid credentials');
@@ -190,8 +198,11 @@ export const authResolvers = {
      */
     refreshToken: async (
       _parent: ResolverParent,
-      { refreshToken }: RefreshTokenInput
+      args: { refreshToken: string }
     ) => {
+      // Validate input
+      const { refreshToken } = RefreshTokenSchema.parse(args);
+
       const result = await HIPAAAuthService.refreshToken(refreshToken);
       if (!result) {
         throw new Error('Invalid refresh token');
@@ -219,12 +230,16 @@ export const authResolvers = {
      */
     changePassword: async (
       _parent: ResolverParent,
-      { currentPassword, newPassword }: ChangePasswordInput,
+      args: { currentPassword: string; newPassword: string },
       context: AuthContext
     ) => {
       if (!context.user) {
         throw new Error('Authentication required');
       }
+
+      // Validate input
+      const { currentPassword, newPassword } = ChangePasswordSchema.parse(args);
+
       await HIPAAAuthService.changePassword(
         context.user.id,
         currentPassword,

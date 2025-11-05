@@ -16,6 +16,10 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import {
+  CreatePatientSchema,
+  UpdatePatientSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -147,13 +151,16 @@ export const patientResolvers = {
      */
     createPatient: async (
       _parent: ResolverParent,
-      { input }: { input: CreatePatientInput },
+      args: { input: CreatePatientInput },
       context: GuardContext
     ) => {
       requireStaff(context);
       const orgId = getOrganizationId(context);
       const userId = getUserId(context);
       const user = context.user;
+
+      // Validate input
+      const input = CreatePatientSchema.parse(args.input);
 
       const patient = await patientRepository.create(input, orgId, userId);
 
@@ -176,7 +183,7 @@ export const patientResolvers = {
      */
     updatePatient: async (
       _parent: ResolverParent,
-      { id, input }: { id: string; input: UpdatePatientInput },
+      args: { id: string; input: UpdatePatientInput },
       context: GuardContext
     ) => {
       requireStaff(context);
@@ -184,7 +191,10 @@ export const patientResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      const patient = await patientRepository.update(id, input, orgId, userId);
+      // Validate input
+      const input = UpdatePatientSchema.parse(args.input);
+
+      const patient = await patientRepository.update(args.id, input, orgId, userId);
 
       // Audit log
       if (user) {
