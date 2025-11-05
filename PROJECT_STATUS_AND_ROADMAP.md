@@ -37,8 +37,8 @@
 - ✅ Feature gating service (organizations can enable/disable features)
 
 **Key Files:**
-- `src/schema-integrated.ts` - Modular GraphQL schema (combines domain schemas)
-- `src/resolvers-integrated.ts` - Modular resolvers (merges domain resolvers)
+- `src/schema.ts` - Modular GraphQL schema (combines domain schemas)
+- `src/resolvers.ts` - Modular resolvers (merges domain resolvers)
 - `src/domains/` - Domain-driven architecture (organizations, appointments, audit, auth)
 - `src/auth.ts` - Authentication middleware
 - `src/database/db.ts` - PostgreSQL connection
@@ -126,8 +126,8 @@
    - Delegates to HIPAAAuthService
 
 **Integration Complete:**
-- ✅ `schema-integrated.ts` - Combines base schema + domain schemas
-- ✅ `resolvers-integrated.ts` - Merges all domain resolvers
+- ✅ `schema.ts` - Combines base schema + domain schemas
+- ✅ `resolvers.ts` - Merges all domain resolvers
 - ✅ `main.ts` - Updated to use modular code
 - ✅ All 237 tests passing
 - ✅ Server running with new architecture

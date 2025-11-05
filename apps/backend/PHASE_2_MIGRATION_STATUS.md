@@ -102,7 +102,7 @@ Phase 2 involves migrating from monolithic `resolvers-mvp.ts` (1996 lines) and `
 1. **Remove Legacy Files**
    - Delete `resolvers-mvp.ts` (1996 lines)
    - Delete `schema-mvp.ts` (1000+ lines)
-   - Update `main.ts` to use only `resolvers-integrated.ts` and `schema-integrated.ts`
+   - Update `main.ts` to use only `resolvers.ts` and `schema.ts`
 
 2. **Update DataLoaders**
    - Ensure all DataLoaders in `dataloaders/index.ts` are being used
@@ -140,8 +140,8 @@ For each remaining domain, follow this checklist:
 - [ ] Create `index.ts` with barrel exports
 
 ### Integration
-- [ ] Add to `schema-integrated.ts` imports and typeDefs
-- [ ] Add to `resolvers-integrated.ts` imports and resolver merging
+- [ ] Add to `schema.ts` imports and typeDefs
+- [ ] Add to `resolvers.ts` imports and resolver merging
 - [ ] Add field resolvers to resolver map
 
 ### Quality Checks
@@ -477,7 +477,7 @@ describe('DomainRepository', () => {
 
 ### 7. Integration Pattern
 
-**In `schema-integrated.ts`:**
+**In `schema.ts`:**
 ```typescript
 import { domainSchema } from './domains/domain-name';
 
@@ -488,7 +488,7 @@ export const typeDefs = [
 ];
 ```
 
-**In `resolvers-integrated.ts`:**
+**In `resolvers.ts`:**
 ```typescript
 import { domainResolvers } from './domains/domain-name';
 
@@ -528,8 +528,8 @@ Brief description of what this domain does and what was migrated.
 - index.ts: Barrel exports
 
 **Integration:**
-- schema-integrated.ts: Added {domain}Schema to typeDefs
-- resolvers-integrated.ts: Added type resolvers and merged Query/Mutation
+- schema.ts: Added {domain}Schema to typeDefs
+- resolvers.ts: Added type resolvers and merged Query/Mutation
 
 ## Features
 
@@ -732,8 +732,8 @@ await query('DELETE FROM organizations WHERE id = $1', [testOrgId]);
 - [ ] TypeScript builds without errors
 - [ ] Lint passes (warnings OK)
 - [ ] Added new ResourceType to audit-logger.ts if needed
-- [ ] Added to schema-integrated.ts
-- [ ] Added to resolvers-integrated.ts
+- [ ] Added to schema.ts
+- [ ] Added to resolvers.ts
 - [ ] Comprehensive test coverage (10+ tests minimum)
 - [ ] All CRUD operations tested
 - [ ] Organization filtering verified
@@ -759,8 +759,8 @@ All Phase 2 domains have been successfully migrated:
 The migration is complete, but final cleanup is required:
 
 1. **✅ DONE:** All 7 domains migrated and tested (345 tests passing)
-2. **TODO:** Update `main.ts` to use `schema-integrated.ts` and `resolvers-integrated.ts`
-3. **TODO:** Remove legacy files (`resolvers-mvp.ts`, `schema-mvp.ts`)
+2. **✅ DONE:** Update `main.ts` to use `schema.ts` and `resolvers.ts`
+3. **✅ DONE:** Remove legacy files (`resolvers-mvp.ts`, `schema-mvp.ts`)
 4. **TODO:** Verify no breaking changes to GraphQL API
 5. **TODO:** Run integration tests with frontend
 6. **TODO:** Update documentation (CLAUDE.md, PROJECT_STATUS_AND_ROADMAP.md)

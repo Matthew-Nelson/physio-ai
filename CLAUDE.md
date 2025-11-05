@@ -129,8 +129,8 @@ npm run setup:hooks
 
 **Key Files**:
 - `src/main.ts` - Apollo Server entry point
-- `src/schema-integrated.ts` - Merged GraphQL schema from all domains
-- `src/resolvers-integrated.ts` - Merged resolvers from all domains
+- `src/schema.ts` - Merged GraphQL schema from all domains
+- `src/resolvers.ts` - Merged resolvers from all domains
 - `src/auth.ts` - Authentication middleware (JWT-based)
 - `src/database/db.ts` - PostgreSQL connection pool
 - `migrations/` - SQL migration files

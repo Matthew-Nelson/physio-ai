@@ -16,6 +16,8 @@ import { exercisePrescriptionResolvers } from './domains/exercise-prescriptions'
 import { romSessionResolvers } from './domains/rom-sessions';
 import { romKeyframeResolvers } from './domains/rom-keyframes';
 
+import { FieldResolvers } from './domains/shared/field-resolver-helpers';
+
 /**
  * Base resolvers for core types
  * Field resolvers for User.organization relationship
@@ -24,35 +26,9 @@ const baseResolvers = {
   User: {
     /**
      * Resolve organization for a user
+     * Uses DataLoader for batching and caching
      */
-    organization: async (parent: { organizationId: string }, _args: unknown, context: { dataloaders?: { organizationLoader?: { load: (id: string) => Promise<unknown> } } }) => {
-      if (!parent.organizationId) return null;
-
-      // Use DataLoader if available for batching
-      if (context.dataloaders?.organizationLoader) {
-        return context.dataloaders.organizationLoader.load(parent.organizationId);
-      }
-
-      // Fallback: direct query (will be replaced with DataLoader integration)
-      const { query } = await import('./database/db');
-      const result = await query(
-        'SELECT * FROM organizations WHERE id = $1',
-        [parent.organizationId]
-      );
-
-      if (!result.rows[0]) return null;
-
-      const row = result.rows[0];
-      return {
-        id: row.id,
-        name: row.name,
-        type: row.type,
-        hipaaAgreed: row.hipaa_agreed,
-        hipaaAgreedDate: row.hipaa_agreed_date?.toISOString(),
-        createdAt: row.created_at?.toISOString(),
-        updatedAt: row.updated_at?.toISOString(),
-      };
-    },
+    organization: FieldResolvers.organization('organizationId'),
   },
 };
 
