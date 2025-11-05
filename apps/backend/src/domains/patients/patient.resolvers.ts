@@ -159,10 +159,10 @@ export const patientResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      // Validate input
-      const input = CreatePatientSchema.parse(args.input);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CreatePatientSchema.parse(args.input);
 
-      const patient = await patientRepository.create(input, orgId, userId);
+      const patient = await patientRepository.create(validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
@@ -170,7 +170,7 @@ export const patientResolvers = {
           user,
           ResourceType.PATIENT,
           patient.id,
-          { firstName: input.firstName, lastName: input.lastName }
+          { firstName: validatedInput.firstName, lastName: validatedInput.lastName }
         );
       }
 
@@ -191,18 +191,18 @@ export const patientResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      // Validate input
-      const input = UpdatePatientSchema.parse(args.input);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdatePatientSchema.parse(args.input);
 
-      const patient = await patientRepository.update(args.id, input, orgId, userId);
+      const patient = await patientRepository.update(args.id, validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
         await AuditLogger.logUpdate(
           user,
           ResourceType.PATIENT,
-          id,
-          { updatedFields: Object.keys(input) }
+          args.id,
+          { updatedFields: Object.keys(validatedInput) }
         );
       }
 

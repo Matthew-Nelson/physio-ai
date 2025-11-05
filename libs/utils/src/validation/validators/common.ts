@@ -10,9 +10,12 @@ import { z } from 'zod';
 /**
  * Validates email format
  * Max length 255 characters (standard database limit)
+ * Automatically normalized to lowercase
  */
 export const email = z
   .string()
+  .trim()
+  .toLowerCase()
   .email('Invalid email format')
   .max(255, 'Email must be 255 characters or less');
 
@@ -23,32 +26,53 @@ export const email = z
 export const uuid = z.string().uuid('Invalid ID format');
 
 /**
- * Validates phone number format
- * Supports international format (E.164): +[country code][number]
- * Minimum 7 digits, maximum 15 digits (E.164 standard)
+ * Validates phone number format (strict E.164)
+ * Format: +[country code][number]
+ * Country code: 1-3 digits
+ * Total length: 8-15 characters (including +)
+ * Example: +12025551234, +442071234567
  * Optional field
  */
 export const phone = z
   .string()
-  .regex(/^\+?[1-9]\d{6,14}$/, 'Invalid phone number format')
+  .trim()
+  .regex(/^\+[1-9]\d{6,14}$/, 'Phone number must be in E.164 format (e.g., +12025551234)')
   .optional();
 
 /**
- * Validates ISO 8601 date-time string
- * Used for timestamp fields
+ * Validates ISO 8601 date string (date only, no time)
+ * Format: YYYY-MM-DD
+ * Used for dates like birth dates where time is not relevant
+ * Example: 1990-01-15
  */
-export const dateString = z
+export const date = z
   .string()
-  .datetime({ message: 'Invalid date format. Use ISO 8601 format' });
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format. Use YYYY-MM-DD format (e.g., 1990-01-15)')
+  .refine((val) => {
+    const parsed = new Date(val);
+    return !isNaN(parsed.getTime());
+  }, 'Invalid date value');
+
+/**
+ * Validates ISO 8601 date-time string with timezone
+ * Format: YYYY-MM-DDTHH:mm:ss.sssZ or with timezone offset
+ * Used for timestamps where time is relevant
+ * Example: 2024-01-15T14:30:00Z
+ */
+export const dateTime = z
+  .string()
+  .datetime({ message: 'Invalid datetime format. Use ISO 8601 format (e.g., 2024-01-15T14:30:00Z)' });
 
 /**
  * Creates a non-empty string validator with custom field name
+ * Automatically trims whitespace
  * @param fieldName - Name of the field for error messages
  * @param max - Maximum length (default: 255)
  */
 export const nonEmptyString = (fieldName: string, max = 255) =>
   z
     .string()
+    .trim()
     .min(1, `${fieldName} is required`)
     .max(max, `${fieldName} must be ${max} characters or less`);
 
@@ -63,6 +87,7 @@ export const positiveInt = (fieldName: string) =>
  * Validates password strength
  * Requirements:
  * - Minimum 8 characters
+ * - Maximum 128 characters (prevents DoS attacks)
  * - At least one uppercase letter
  * - At least one lowercase letter
  * - At least one number
@@ -70,6 +95,7 @@ export const positiveInt = (fieldName: string) =>
 export const password = z
   .string()
   .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be 128 characters or less')
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number');

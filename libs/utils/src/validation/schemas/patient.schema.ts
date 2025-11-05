@@ -6,7 +6,21 @@
  */
 
 import { z } from 'zod';
-import { dateString, nonEmptyString } from '../validators/common.js';
+import { date, nonEmptyString, email as emailValidator, phone as phoneValidator, uuid } from '../validators/common.js';
+
+/**
+ * Medical History Schema
+ * Explicit structure for medical history PHI data
+ * All fields are optional to accommodate varying patient records
+ */
+export const MedicalHistorySchema = z.object({
+  conditions: z.array(z.string()).optional(),
+  allergies: z.array(z.string()).optional(),
+  medications: z.array(z.string()).optional(),
+  surgeries: z.array(z.string()).optional(),
+  familyHistory: z.string().optional(),
+  notes: z.string().optional(),
+}).optional();
 
 /**
  * Schema for createPatient mutation
@@ -15,13 +29,13 @@ import { dateString, nonEmptyString } from '../validators/common.js';
 export const CreatePatientSchema = z.object({
   firstName: nonEmptyString('First name', 100),
   lastName: nonEmptyString('Last name', 100),
-  dateOfBirth: dateString,
-  gender: z.string().max(50).optional(),
-  email: z.string().email('Invalid email format').max(255).optional(),
-  phone: z.string().regex(/^\+?[1-9]\d{6,14}$/, 'Invalid phone number format').optional(),
-  medicalRecordNumber: z.string().max(50).optional(),
-  assignedClinicianId: z.string().uuid('Invalid ID format').optional(),
-  medicalHistory: z.record(z.string(), z.unknown()).optional(),
+  dateOfBirth: date,
+  gender: z.string().trim().max(50).optional(),
+  email: emailValidator.optional(),
+  phone: phoneValidator,
+  medicalRecordNumber: z.string().trim().max(50).optional(),
+  assignedClinicianId: uuid.optional(),
+  medicalHistory: MedicalHistorySchema,
 });
 
 /**
@@ -33,5 +47,6 @@ export const UpdatePatientSchema = CreatePatientSchema.partial().extend({
 });
 
 // Export inferred types
+export type MedicalHistory = z.infer<typeof MedicalHistorySchema>;
 export type CreatePatientInput = z.infer<typeof CreatePatientSchema>;
 export type UpdatePatientInput = z.infer<typeof UpdatePatientSchema>;

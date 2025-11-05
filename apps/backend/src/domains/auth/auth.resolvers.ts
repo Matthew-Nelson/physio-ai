@@ -181,12 +181,12 @@ export const authResolvers = {
      */
     authenticate: async (
       _parent: ResolverParent,
-      args: { email: string; password: string }
+      args: AuthenticateInput
     ) => {
-      // Validate input
-      const { email, password } = AuthenticateSchema.parse(args);
+      // Validate input with Zod (runtime validation)
+      const validated = AuthenticateSchema.parse(args);
 
-      const result = await HIPAAAuthService.authenticate(email, password);
+      const result = await HIPAAAuthService.authenticate(validated.email, validated.password);
       if (!result) {
         throw new Error('Invalid credentials');
       }
@@ -198,12 +198,12 @@ export const authResolvers = {
      */
     refreshToken: async (
       _parent: ResolverParent,
-      args: { refreshToken: string }
+      args: RefreshTokenInput
     ) => {
-      // Validate input
-      const { refreshToken } = RefreshTokenSchema.parse(args);
+      // Validate input with Zod (runtime validation)
+      const validated = RefreshTokenSchema.parse(args);
 
-      const result = await HIPAAAuthService.refreshToken(refreshToken);
+      const result = await HIPAAAuthService.refreshToken(validated.refreshToken);
       if (!result) {
         throw new Error('Invalid refresh token');
       }
@@ -230,20 +230,20 @@ export const authResolvers = {
      */
     changePassword: async (
       _parent: ResolverParent,
-      args: { currentPassword: string; newPassword: string },
+      args: ChangePasswordInput,
       context: AuthContext
     ) => {
       if (!context.user) {
         throw new Error('Authentication required');
       }
 
-      // Validate input
-      const { currentPassword, newPassword } = ChangePasswordSchema.parse(args);
+      // Validate input with Zod (runtime validation)
+      const validated = ChangePasswordSchema.parse(args);
 
       await HIPAAAuthService.changePassword(
         context.user.id,
-        currentPassword,
-        newPassword
+        validated.currentPassword,
+        validated.newPassword
       );
       return true;
     },

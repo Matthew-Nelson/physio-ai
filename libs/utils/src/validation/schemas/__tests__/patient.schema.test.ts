@@ -17,7 +17,7 @@ describe('Patient Schemas', () => {
       const validInput = {
         firstName: 'John',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(validInput)).not.toThrow();
@@ -27,7 +27,7 @@ describe('Patient Schemas', () => {
       const validInput = {
         firstName: 'Jane',
         lastName: 'Smith',
-        dateOfBirth: '1985-05-20T00:00:00Z',
+        dateOfBirth: '1985-05-20',
         gender: 'Female',
         email: 'jane.smith@example.com',
         phone: '+12025551234',
@@ -42,7 +42,7 @@ describe('Patient Schemas', () => {
     it('should reject missing firstName', () => {
       const input = {
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -52,7 +52,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: '',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -61,7 +61,7 @@ describe('Patient Schemas', () => {
     it('should reject missing lastName', () => {
       const input = {
         firstName: 'John',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -71,7 +71,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: '',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -88,7 +88,7 @@ describe('Patient Schemas', () => {
 
     it('should reject invalid dateOfBirth format', () => {
       const invalidDates = [
-        { firstName: 'John', lastName: 'Doe', dateOfBirth: '1990-01-15' }, // Date only
+        { firstName: 'John', lastName: 'Doe', dateOfBirth: '1990-01-15T00:00:00Z' }, // Has time (should be date-only)
         { firstName: 'John', lastName: 'Doe', dateOfBirth: '01/15/1990' }, // US format
         { firstName: 'John', lastName: 'Doe', dateOfBirth: 'invalid-date' },
       ];
@@ -102,7 +102,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
         email: 'not-an-email',
       };
 
@@ -113,7 +113,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
         phone: '123', // Too short
       };
 
@@ -124,7 +124,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
         assignedClinicianId: 'not-a-uuid',
       };
 
@@ -135,7 +135,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'a'.repeat(101),
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -145,7 +145,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: 'a'.repeat(101),
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -155,7 +155,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'John',
         lastName: 'Doe',
-        dateOfBirth: '1990-01-15T00:00:00Z',
+        dateOfBirth: '1990-01-15',
         medicalRecordNumber: 'a'.repeat(51),
       };
 
@@ -167,19 +167,19 @@ describe('Patient Schemas', () => {
         {
           firstName: 'John',
           lastName: 'Doe',
-          dateOfBirth: '1990-01-15T00:00:00Z',
+          dateOfBirth: '1990-01-15',
           medicalHistory: { conditions: ['Diabetes'], medications: ['Metformin'] },
         },
         {
           firstName: 'John',
           lastName: 'Doe',
-          dateOfBirth: '1990-01-15T00:00:00Z',
+          dateOfBirth: '1990-01-15',
           medicalHistory: {},
         },
         {
           firstName: 'John',
           lastName: 'Doe',
-          dateOfBirth: '1990-01-15T00:00:00Z',
+          dateOfBirth: '1990-01-15',
           medicalHistory: { nested: { data: { here: true } } },
         },
       ];
@@ -223,8 +223,8 @@ describe('Patient Schemas', () => {
     it('should validate fields when provided', () => {
       const invalidInputs = [
         { email: 'not-an-email' },
-        { phone: '123' },
-        { dateOfBirth: '1990-01-15' },
+        { phone: '123' }, // Too short and missing + prefix
+        { dateOfBirth: '1990-01-15T00:00:00Z' }, // Has time component (should be date-only)
         { assignedClinicianId: 'not-a-uuid' },
         { firstName: '' },
         { lastName: 'a'.repeat(101) },
@@ -256,7 +256,7 @@ describe('Patient Schemas', () => {
       const input = {
         firstName: 'Jane',
         lastName: 'Smith',
-        dateOfBirth: '1985-05-20T00:00:00Z',
+        dateOfBirth: '1985-05-20',
         gender: 'Female',
         email: 'jane.smith@example.com',
         phone: '+12025551234',
