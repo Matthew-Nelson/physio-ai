@@ -72,16 +72,23 @@ npm run build:web
 ### Testing & Linting
 
 ```bash
-# Run all tests across workspaces
-npm run test
+# Run all tests across workspaces (excludes archived ml library)
+npm test -w @physio-ai/backend -w @physio-ai/clinician-web -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
 
 # Run tests for specific workspace
-npm run test --workspace=@physio-ai/backend
-npm run test --workspace=@physio-ai/clinician-web
+npm test -w @physio-ai/backend
+npm test -w @physio-ai/clinician-web
 
 # Lint all workspaces
 npm run lint
 ```
+
+**Test Suite Summary:**
+- **Backend**: 345 tests (auth, encryption, multi-tenancy, audit logging, migrations, DataLoader, domain repositories)
+- **Frontend**: 2 tests (basic setup verification)
+- **sample-lib**: 1 test (basic functionality)
+- **Other libs**: No tests (type-only or minimal utility libraries)
+- **ml library**: Archived - excluded from test runs
 
 ### Database Migrations
 
@@ -118,12 +125,36 @@ npm run setup:hooks
 **Location**: `apps/backend/`
 **Deployment**: Render (https://physio-ai-backend.onrender.com)
 
+**Architecture**: Domain-driven modular design (Phase 2 migration completed)
+
 **Key Files**:
-- `src/schema-mvp.ts` - GraphQL type definitions
-- `src/resolvers-mvp.ts` - All GraphQL resolvers
+- `src/main.ts` - Apollo Server entry point
+- `src/schema.ts` - Merged GraphQL schema from all domains
+- `src/resolvers.ts` - Merged resolvers from all domains
 - `src/auth.ts` - Authentication middleware (JWT-based)
-- `src/database/db.ts` - PostgreSQL connection
+- `src/database/db.ts` - PostgreSQL connection pool
 - `migrations/` - SQL migration files
+
+**Domain Structure** (`src/domains/`):
+Each domain follows a consistent 5-file pattern:
+- `{domain}.types.ts` - TypeScript types (entity and DB row types)
+- `{domain}.schema.ts` - GraphQL type definitions
+- `{domain}.repository.ts` - Data access layer (extends BaseRepository)
+- `{domain}.resolvers.ts` - GraphQL resolvers with auth guards
+- `__tests__/{domain}.repository.test.ts` - Comprehensive tests
+
+**Domains**:
+- `organizations/` - Multi-tenant organization management
+- `appointments/` - Scheduling and appointment tracking
+- `audit/` - HIPAA audit logging
+- `auth/` - Authentication and session management
+- `patients/` - Patient demographics and medical history
+- `cases/` - Episodes of care with insurance tracking
+- `exercises/` - Exercise library
+- `exercise-prescriptions/` - Treatment plans and compliance
+- `rom-sessions/` - Range of motion assessments with SOAP notes
+- `rom-keyframes/` - Encrypted pose data (zero-knowledge architecture)
+- `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
 
 **Database**: 10-table MVP schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
 
@@ -170,11 +201,77 @@ npm run setup:hooks
 - Encrypts pose keyframes before sending to backend
 - Backend stores encrypted (never decrypts)
 
+### Input Validation (Zod)
+
+**Location**: `libs/utils/src/validation/`
+**Status**: ✅ **P0 Complete (Auth + Patients)** - Frontend + Backend + Error Handling
+
+**Architecture**:
+- Common validators: `validators/common.ts` (email, uuid, phone, dateString, password)
+- Domain schemas: `schemas/{domain}.schema.ts` (auth, patient, case, rom, etc.)
+- Custom error classes: `libs/utils/src/errors/` (AppError, ValidationError, NotFoundError, AuthenticationError, AuthorizationError)
+- Error formatting: `apps/backend/src/error-formatter.ts`
+
+**Usage in Backend Resolvers**:
+```typescript
+import { CreatePatientSchema } from '@physio-ai/utils';
+
+// In resolver
+const input = CreatePatientSchema.parse(args.input); // Throws ZodError if invalid
+```
+
+**Usage in Frontend Forms**:
+```typescript
+import { CreatePatientSchema } from '@physio-ai/utils';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+} = useForm({
+  resolver: zodResolver(CreatePatientSchema),
+  mode: 'onBlur',
+});
+```
+
+**P0 Validated Forms (Frontend)**:
+- Login: `apps/clinician-web/src/app/login/page.tsx`
+- Change Password: `apps/clinician-web/src/components/auth/ChangePasswordModal.tsx`
+- Create Patient: `apps/clinician-web/src/components/patients/CreatePatientModal.tsx`
+- Edit Patient: `apps/clinician-web/src/components/patients/EditPatientModal.tsx`
+
+**P0 Validated Mutations (Backend)**:
+- Auth: `authenticate`, `refreshToken`, `changePassword`
+- Patients: `createPatient`, `updatePatient`
+
+**Error Handling**:
+- ErrorBoundary: `apps/clinician-web/src/components/error/ErrorBoundary.tsx`
+  - "Report Error" button (UI only - not hooked up)
+  - "Go Home" button (navigates to /dashboard)
+  - Development/production modes with stack traces
+  - HIPAA compliance notice
+- Custom error classes in `libs/utils/src/errors/`:
+  - `AppError` - Base class for all app errors
+  - `ValidationError` - Zod validation failures with field-level errors
+  - `NotFoundError` - Resource not found (404-equivalent)
+  - `AuthenticationError` - Authentication failures (401-equivalent)
+  - `AuthorizationError` - Permission denied (403-equivalent)
+
+**Test Coverage**: 82 tests passing
+- 26 common validator tests
+- 21 auth schema tests
+- 22 patient schema tests
+- 13 repository integration tests
+
+**Testing**: See `TESTING_VALIDATION.md` for manual testing guide
+
 ### Shared Libraries
 
 **@physio-ai/ui**: shadcn/ui-based component library (21 components)
 **@physio-ai/types**: Shared TypeScript type definitions
-**@physio-ai/utils**: Utility functions
+**@physio-ai/utils**: Utility functions + Zod validation schemas
 **@physio-ai/auth**: Authentication and RBAC utilities
 **@physio-ai/ml**: ML utilities (minimal usage)
 
@@ -283,6 +380,33 @@ When making changes to libraries, rebuild dependent libraries too:
 ### Feature Gating
 Organizations can enable/disable features via `feature-gating-service.ts`. Check feature flags before rendering UI or executing logic.
 
+### Backend Domain Architecture Patterns
+
+**BaseRepository Pattern** (`src/domains/shared/base-repository.ts`):
+- Abstract base class providing common CRUD operations
+- Enforces multi-tenancy (organization_id filtering)
+- Handles entity mapping between DB rows (snake_case) and domain entities (camelCase)
+- Each domain repository extends BaseRepository and overrides protected methods:
+  - `tableName`: Database table name
+  - `mapToEntity()`: Maps database row to domain entity
+  - Custom methods for domain-specific queries (e.g., `findByPatient`, `findByClinician`)
+
+**FieldResolvers Helper** (`src/domains/shared/field-resolver-helpers.ts`):
+- Provides DataLoader integration for N+1 query prevention
+- `FieldResolvers.generic(fieldName, tableName)`: Generic resolver for foreign key relationships
+- Automatically handles optional fields (returns null if field is undefined)
+- Used in field resolvers to resolve nested relationships (e.g., Patient.assignedClinician, Case.patient)
+
+**Organization Guard** (`src/domains/shared/organization-guard.ts`):
+- Auth utilities for resolvers: `requireAuth()`, `requireStaff()`, `getOrganizationId()`, `getUserId()`
+- Enforces authentication and authorization
+- Ensures multi-tenancy isolation in all resolvers
+
+**Audit Logger** (`src/domains/shared/audit-logger.ts`):
+- Centralized HIPAA audit logging
+- Methods: `logAccess()`, `logCreate()`, `logUpdate()`, `logDelete()`
+- Used in resolvers to log all PHI access and mutations
+
 ## Documentation
 
 - **Main Reference**: [PROJECT_STATUS_AND_ROADMAP.md](PROJECT_STATUS_AND_ROADMAP.md)
@@ -298,4 +422,8 @@ Organizations can enable/disable features via `feature-gating-service.ts`. Check
 3. **ML service is archived** - ROM now runs client-side with MediaPipe
 4. **HIPAA matters** - Always consider audit logging and encryption for PHI
 5. **Multi-tenancy is critical** - Never query across organizations
-6. **Read PROJECT_STATUS_AND_ROADMAP.md** - Most comprehensive project overview
+6. **Modular architecture** - Backend uses domain-driven design; each domain has types, schema, repository, resolvers, and tests
+7. **Use BaseRepository** - All new repositories should extend BaseRepository for consistency
+8. **Use FieldResolvers.generic()** - For N+1 prevention in nested field resolvers
+9. **Read PROJECT_STATUS_AND_ROADMAP.md** - Most comprehensive project overview
+10. **Read apps/backend/PHASE_2_MIGRATION_STATUS.md** - Details on modular architecture migration

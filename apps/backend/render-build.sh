@@ -97,8 +97,13 @@ node apps/backend/migrate-database.js || {
 echo ""
 
 # Optional: Generate mock data (controlled by env var)
+# ⚠️  WARNING: Do NOT set GENERATE_MOCK_DATA=true in production!
+# ⚠️  Mock data is for LOCAL/STAGING environments only.
+# ⚠️  The script is now idempotent (skips if data exists), but it's still not recommended for production.
 if [ "$GENERATE_MOCK_DATA" = "true" ]; then
   echo "🎭 Generating mock data for demo/testing..."
+  echo "   ⚠️  GENERATE_MOCK_DATA is enabled"
+  echo "   ⚠️  This should only be used in local/staging environments"
   node scripts/generate-mvp-mock-data.js || {
     echo "   ⚠️  Mock data generation failed (non-critical)"
   }

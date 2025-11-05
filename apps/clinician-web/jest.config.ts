@@ -1,8 +1,15 @@
 import { pathsToModuleNameMapper } from 'ts-jest';
-import { join } from 'path';
+import { join, dirname } from 'path';
 import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
 
-const tsconfig = JSON.parse(readFileSync(join(process.cwd(), 'tsconfig.base.json'), 'utf8'));
+// ES module __dirname equivalent
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Read tsconfig.base.json from monorepo root (two levels up from apps/clinician-web)
+const tsconfigPath = join(__dirname, '../../tsconfig.base.json');
+const tsconfig = JSON.parse(readFileSync(tsconfigPath, 'utf8'));
 const compilerOptions = tsconfig.compilerOptions;
 
 export default {
@@ -13,6 +20,8 @@ export default {
     '^.+\\.(ts|tsx)$': ['ts-jest', {
       tsconfig: '<rootDir>/tsconfig.spec.json',
       useESM: false,
+      // Allow .js imports to resolve to .ts files
+      allowJs: true,
     }],
     '^.+\\.(js|jsx)$': ['babel-jest', { presets: ['next/babel'] }],
   },
@@ -35,6 +44,8 @@ export default {
   moduleNameMapper: {
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/../../' }),
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Map .js imports to .ts files for local imports in utils library
+    '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   transformIgnorePatterns: [
     'node_modules/(?!(.*\\.mjs$|@testing-library|@physio-ai))',

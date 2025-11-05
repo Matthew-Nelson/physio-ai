@@ -153,7 +153,7 @@ export default function ROMAnalysisPage() {
                   <Button
                     variant="outline"
                     className="flex-1"
-                    // @ts-ignore - Mock data for UI demonstration
+                    // @ts-expect-error - Mock data for UI demonstration
                     disabled={sessionStatus !== "recording"}
                   >
                     <Pause className="mr-2 h-4 w-4" />
@@ -162,7 +162,7 @@ export default function ROMAnalysisPage() {
                   <Button
                     variant="outline"
                     className="flex-1"
-                    // @ts-ignore - Mock data for UI demonstration
+                    // @ts-expect-error - Mock data for UI demonstration
                     disabled={sessionStatus !== "recording"}
                   >
                     <Square className="mr-2 h-4 w-4" />

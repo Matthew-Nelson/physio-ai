@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from 'react';
-import { useQuery } from '@apollo/client';
+import { useState, useEffect } from 'react';
+import { useQuery, useApolloClient } from '@apollo/client';
 import { useRouter } from 'next/navigation';
 import {
   Button,
@@ -15,32 +15,72 @@ import {
   Alert,
 } from '@physio-ai/ui';
 import { Search, Plus, Filter } from 'lucide-react';
-import { GET_EXERCISES, GET_SHARED_EXERCISES } from '../../lib/graphql-queries';
+import { GET_EXERCISES } from '../../lib/graphql-queries';
 import { ExerciseCard } from './ExerciseCard';
 
 export function ExerciseLibrary() {
   const router = useRouter();
+  const apolloClient = useApolloClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState<string>('');
   const [bodyPart, setBodyPart] = useState<string>('');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('');
   const [showShared, setShowShared] = useState(true);
 
+  // Clear any cached queries with invalid variables on mount
+  useEffect(() => {
+    // Clear cache for GET_EXERCISES queries that might have invalid variables
+    try {
+      apolloClient.cache.evict({ fieldName: 'exercises' });
+      apolloClient.cache.gc();
+    } catch (e) {
+      // Ignore cache errors
+      console.warn('Cache eviction warning:', e);
+    }
+  }, [apolloClient]);
+
   const { data, loading, error } = useQuery(GET_EXERCISES, {
-    variables: {
-      category: category || undefined,
-      bodyPart: bodyPart || undefined,
-      difficultyLevel: difficultyLevel || undefined,
-      includeShared: showShared,
+    fetchPolicy: 'network-only', // Always fetch fresh, ignore cache to avoid stale variables
+    notifyOnNetworkStatusChange: true,
+    onError: (err) => {
+      console.error('ExerciseLibrary query error:', err);
+      console.error('GraphQL Errors:', err.graphQLErrors);
+      console.error('Network Error:', err.networkError);
+      // Check if error is related to category enum
+      if (err.graphQLErrors?.some((e: any) => e.message?.includes('ExerciseCategory'))) {
+        console.error('⚠️ Category enum error detected. This may be due to cached query variables.');
+        console.error('Clearing cache and retrying...');
+        // Try to clear cache and retry
+        apolloClient.cache.evict({ fieldName: 'exercises' });
+        apolloClient.cache.gc();
+      }
     },
   });
 
   const exercises = data?.exercises || [];
 
-  const filteredExercises = exercises.filter((exercise: any) =>
-    exercise.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    exercise.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter exercises client-side since backend doesn't support filter arguments
+  const filteredExercises = exercises.filter((exercise: any) => {
+    // Search filter
+    const matchesSearch = searchTerm === '' ||
+      exercise.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      exercise.description?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // Category filter (ensure uppercase comparison)
+    const matchesCategory = category === '' || exercise.category === category;
+
+    // Body part filter
+    const matchesBodyPart = bodyPart === '' || exercise.bodyPart === bodyPart;
+
+    // Difficulty filter (ensure uppercase comparison)
+    const matchesDifficulty = difficultyLevel === '' || exercise.difficultyLevel === difficultyLevel;
+
+    // Shared filter - if showShared is false, only show organization-specific exercises
+    // If showShared is true, show all exercises (both shared and organization-specific)
+    const matchesShared = showShared || !exercise.isShared;
+
+    return matchesSearch && matchesCategory && matchesBodyPart && matchesDifficulty && matchesShared;
+  });
 
   return (
     <div className="space-y-6">
@@ -80,24 +120,23 @@ export function ExerciseLibrary() {
           </div>
 
           {/* Category Filter */}
-          <Select value={category} onValueChange={setCategory}>
+          <Select value={category || undefined} onValueChange={(value) => setCategory(value || '')}>
             <SelectTrigger>
-              <SelectValue placeholder="Category" />
+              <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="STRENGTH">Strength</SelectItem>
               <SelectItem value="FLEXIBILITY">Flexibility</SelectItem>
               <SelectItem value="BALANCE">Balance</SelectItem>
               <SelectItem value="CARDIO">Cardio</SelectItem>
-              <SelectItem value="ROM">Range of Motion</SelectItem>
-              <SelectItem value="STABILITY">Stability</SelectItem>
+              <SelectItem value="OTHER">Other</SelectItem>
             </SelectContent>
           </Select>
 
           {/* Body Part Filter */}
-          <Select value={bodyPart} onValueChange={setBodyPart}>
+          <Select value={bodyPart || undefined} onValueChange={(value) => setBodyPart(value || '')}>
             <SelectTrigger>
-              <SelectValue placeholder="Body Part" />
+              <SelectValue placeholder="All Body Parts" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="Upper Body">Upper Body</SelectItem>
@@ -115,9 +154,9 @@ export function ExerciseLibrary() {
           </Select>
 
           {/* Difficulty Filter */}
-          <Select value={difficultyLevel} onValueChange={setDifficultyLevel}>
+          <Select value={difficultyLevel || undefined} onValueChange={(value) => setDifficultyLevel(value || '')}>
             <SelectTrigger>
-              <SelectValue placeholder="Difficulty" />
+              <SelectValue placeholder="All Levels" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="BEGINNER">Beginner</SelectItem>
@@ -155,6 +194,22 @@ export function ExerciseLibrary() {
       {error && (
         <Alert variant="destructive">
           <p>Error loading exercises: {error.message}</p>
+          {error.graphQLErrors && error.graphQLErrors.length > 0 && (
+            <div className="mt-2 text-xs">
+              <p>GraphQL Errors:</p>
+              <pre className="mt-1 p-2 bg-red-50 rounded text-xs overflow-auto">
+                {JSON.stringify(error.graphQLErrors, null, 2)}
+              </pre>
+            </div>
+          )}
+          {process.env.NODE_ENV === 'development' && (
+            <div className="mt-2 text-xs">
+              <p>Full error:</p>
+              <pre className="mt-1 p-2 bg-red-50 rounded text-xs overflow-auto">
+                {JSON.stringify(error, null, 2)}
+              </pre>
+            </div>
+          )}
         </Alert>
       )}
 

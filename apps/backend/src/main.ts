@@ -3,11 +3,12 @@ import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHt
 import { expressMiddleware } from '@as-integrations/express4';
 import express from 'express';
 import http from 'http';
-// MVP Schema and Resolvers (simplified 3-role, 10-table architecture)
-import { typeDefs } from './schema-mvp';
-import { resolvers } from './resolvers-mvp';
+// Integrated modular schema and resolvers (Phase 2 architecture)
+import { typeDefs } from './schema';
+import { resolvers } from './resolvers';
 import { createAuthMiddleware, createGraphQLContext } from './auth';
 import { testConnection } from './database/db';
+import { formatError } from './error-formatter';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { getCurrentTime } from '@physio-ai/sample-lib';
@@ -25,6 +26,7 @@ console.log('📝 Mutations:', Object.keys(resolvers.Mutation || {}));
 const server = new ApolloServer({
   typeDefs,
   resolvers,
+  formatError, // Format errors (including Zod validation errors)
   csrfPrevention: false, // Disable CSRF protection for development
   plugins: [ApolloServerPluginDrainHttpServer({ httpServer })],
 });

@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from 'react';
 import { Button } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Bell, Settings, LogOut } from 'lucide-react';
+import { ChangePasswordModal } from '../auth/ChangePasswordModal';
 
 interface HeaderProps {
   user?: {
@@ -16,9 +18,12 @@ interface HeaderProps {
 }
 
 export function Header({ user, onLogout }: HeaderProps) {
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex justify-center">
-      <div className="container flex h-16 items-center justify-between px-4">
+    <>
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex justify-center">
+        <div className="container flex h-16 items-center justify-between px-4">
         {/* Logo and Title */}
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-2">
@@ -62,7 +67,12 @@ export function Header({ user, onLogout }: HeaderProps) {
           </Button>
 
           {/* Settings */}
-          <Button variant="ghost" size="icon">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setChangePasswordOpen(true)}
+            title="Change Password"
+          >
             <Settings className="h-4 w-4" />
           </Button>
 
@@ -85,5 +95,12 @@ export function Header({ user, onLogout }: HeaderProps) {
         </div>
       </div>
     </header>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onOpenChange={setChangePasswordOpen}
+      />
+    </>
   );
 }

@@ -91,7 +91,21 @@ cd libs/auth && npm run build
 # Test a library (from within library directory)
 npm test                  # Run tests
 npm test -- --watch       # Watch mode
+
+# Test specific library (from monorepo root)
+npm test -w @physio-ai/sample-lib
+npm test -w @physio-ai/auth
+
+# Run all library tests (from monorepo root, excludes archived ml)
+npm test -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
 ```
+
+**Testing Notes:**
+- Most libraries have `passWithNoTests: true` configured (type-only or minimal libraries)
+- sample-lib has 1 test demonstrating basic functionality
+- ml library is excluded from test runs (archived)
+- All libraries use ts-jest for TypeScript compilation
+- ESM imports with `.js` extensions are handled via `moduleNameMapper`
 
 ## Dependency Graph
 

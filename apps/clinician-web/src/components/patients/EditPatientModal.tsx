@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useMutation } from '@apollo/client';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { UpdatePatientSchema, type UpdatePatientInput } from '@physio-ai/utils';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +13,6 @@ import {
   DialogTitle,
   Button,
   Input,
-  Textarea,
   Label,
   Select,
   SelectContent,
@@ -19,7 +21,7 @@ import {
   SelectValue,
   Switch,
 } from '@physio-ai/ui';
-import { Loader2, User, Mail, Phone, Calendar, FileText, Edit } from 'lucide-react';
+import { Loader2, Mail, Phone, Calendar, FileText, Edit, AlertCircle } from 'lucide-react';
 import { UPDATE_PATIENT_MUTATION, GET_PATIENTS, GET_PATIENT_DETAIL } from '../../lib/graphql-queries';
 
 interface EditPatientModalProps {
@@ -29,28 +31,27 @@ interface EditPatientModalProps {
 }
 
 export function EditPatientModal({ open, onOpenChange, patient }: EditPatientModalProps) {
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    dateOfBirth: '',
-    gender: '',
-    medicalRecordNumber: '',
-    isActive: true,
-    medicalHistory: {
-      conditions: [] as string[],
-      allergies: [] as string[],
-      medications: [] as string[],
-      surgeries: [] as string[],
-    },
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    setValue,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<UpdatePatientInput>({
+    resolver: zodResolver(UpdatePatientSchema),
+    mode: 'onBlur',
   });
+
+  // Watch medical history to convert arrays to strings for display
+  const medicalHistory = watch('medicalHistory') || {};
 
   // Populate form when patient changes
   useEffect(() => {
     if (patient) {
       const history = patient.medicalHistory || {};
-      setFormData({
+      reset({
         firstName: patient.firstName || '',
         lastName: patient.lastName || '',
         email: patient.email || '',
@@ -67,9 +68,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
         },
       });
     }
-  }, [patient]);
+  }, [patient, reset]);
 
-  const [updatePatient, { loading, error }] = useMutation(UPDATE_PATIENT_MUTATION, {
+  const [updatePatient, { error: serverError }] = useMutation(UPDATE_PATIENT_MUTATION, {
     refetchQueries: [
       { query: GET_PATIENTS },
       { query: GET_PATIENT_DETAIL, variables: { id: patient?.id } }
@@ -79,9 +80,7 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
     },
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const onSubmit = async (data: UpdatePatientInput) => {
     if (!patient?.id) return;
 
     try {
@@ -89,15 +88,15 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
         variables: {
           id: patient.id,
           input: {
-            firstName: formData.firstName,
-            lastName: formData.lastName,
-            email: formData.email || undefined,
-            phone: formData.phone || undefined,
-            dateOfBirth: formData.dateOfBirth,
-            gender: formData.gender || undefined,
-            medicalRecordNumber: formData.medicalRecordNumber || undefined,
-            isActive: formData.isActive,
-            medicalHistory: formData.medicalHistory,
+            firstName: data.firstName,
+            lastName: data.lastName,
+            email: data.email || undefined,
+            phone: data.phone || undefined,
+            dateOfBirth: data.dateOfBirth,
+            gender: data.gender || undefined,
+            medicalRecordNumber: data.medicalRecordNumber || undefined,
+            isActive: data.isActive,
+            medicalHistory: data.medicalHistory,
           },
         },
       });
@@ -106,20 +105,10 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
     }
   };
 
-  const handleChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleMedicalHistoryChange = (field: string, value: string) => {
+  const handleMedicalHistoryChange = (field: 'conditions' | 'allergies' | 'medications' | 'surgeries', value: string) => {
     // Parse comma-separated values into array
     const array = value.split(',').map(s => s.trim()).filter(Boolean);
-    setFormData(prev => ({
-      ...prev,
-      medicalHistory: {
-        ...prev.medicalHistory,
-        [field]: array,
-      },
-    }));
+    setValue(`medicalHistory.${field}`, array, { shouldValidate: true });
   };
 
   return (
@@ -135,7 +124,18 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-4">
+          {/* Server Error */}
+          {serverError && (
+            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium">Error updating patient</p>
+                <p>{serverError.message}</p>
+              </div>
+            </div>
+          )}
+
           {/* Name Fields */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -145,10 +145,15 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-firstName"
                 placeholder="John"
-                value={formData.firstName}
-                onChange={(e) => handleChange('firstName', e.target.value)}
-                required
+                {...register('firstName')}
+                disabled={isSubmitting}
+                aria-invalid={errors.firstName ? 'true' : 'false'}
               />
+              {errors.firstName && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.firstName.message}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-lastName">
@@ -157,10 +162,15 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-lastName"
                 placeholder="Doe"
-                value={formData.lastName}
-                onChange={(e) => handleChange('lastName', e.target.value)}
-                required
+                {...register('lastName')}
+                disabled={isSubmitting}
+                aria-invalid={errors.lastName ? 'true' : 'false'}
               />
+              {errors.lastName && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.lastName.message}
+                </p>
+              )}
             </div>
           </div>
 
@@ -174,24 +184,44 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-dateOfBirth"
                 type="date"
-                value={formData.dateOfBirth}
-                onChange={(e) => handleChange('dateOfBirth', e.target.value)}
-                required
+                {...register('dateOfBirth')}
+                disabled={isSubmitting}
+                aria-invalid={errors.dateOfBirth ? 'true' : 'false'}
               />
+              {errors.dateOfBirth && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.dateOfBirth.message}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-gender">Gender</Label>
-              <Select value={formData.gender} onValueChange={(value) => handleChange('gender', value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                  <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                name="gender"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger aria-invalid={errors.gender ? 'true' : 'false'}>
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.gender && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.gender.message}
+                </p>
+              )}
             </div>
           </div>
 
@@ -206,9 +236,15 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
                 id="edit-email"
                 type="email"
                 placeholder="john.doe@example.com"
-                value={formData.email}
-                onChange={(e) => handleChange('email', e.target.value)}
+                {...register('email')}
+                disabled={isSubmitting}
+                aria-invalid={errors.email ? 'true' : 'false'}
               />
+              {errors.email && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.email.message}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-phone" className="flex items-center gap-2">
@@ -218,10 +254,19 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-phone"
                 type="tel"
-                placeholder="(555) 123-4567"
-                value={formData.phone}
-                onChange={(e) => handleChange('phone', e.target.value)}
+                placeholder="+12025551234"
+                {...register('phone')}
+                disabled={isSubmitting}
+                aria-invalid={errors.phone ? 'true' : 'false'}
               />
+              {errors.phone && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.phone.message}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                E.164 format (e.g., +12025551234)
+              </p>
             </div>
           </div>
 
@@ -234,9 +279,15 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
             <Input
               id="edit-medicalRecordNumber"
               placeholder="MRN-001"
-              value={formData.medicalRecordNumber}
-              onChange={(e) => handleChange('medicalRecordNumber', e.target.value)}
+              {...register('medicalRecordNumber')}
+              disabled={isSubmitting}
+              aria-invalid={errors.medicalRecordNumber ? 'true' : 'false'}
             />
+            {errors.medicalRecordNumber && (
+              <p className="text-sm text-destructive mt-1">
+                {errors.medicalRecordNumber.message}
+              </p>
+            )}
           </div>
 
           {/* Medical History */}
@@ -248,8 +299,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-conditions"
                 placeholder="e.g., Hypertension, Diabetes Type 2"
-                value={formData.medicalHistory.conditions.join(', ')}
+                value={(medicalHistory.conditions || []).join(', ')}
                 onChange={(e) => handleMedicalHistoryChange('conditions', e.target.value)}
+                disabled={isSubmitting}
               />
             </div>
 
@@ -258,8 +310,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-allergies"
                 placeholder="e.g., Penicillin, Latex"
-                value={formData.medicalHistory.allergies.join(', ')}
+                value={(medicalHistory.allergies || []).join(', ')}
                 onChange={(e) => handleMedicalHistoryChange('allergies', e.target.value)}
+                disabled={isSubmitting}
               />
             </div>
 
@@ -268,8 +321,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-medications"
                 placeholder="e.g., Lisinopril 10mg daily, Metformin 500mg"
-                value={formData.medicalHistory.medications.join(', ')}
+                value={(medicalHistory.medications || []).join(', ')}
                 onChange={(e) => handleMedicalHistoryChange('medications', e.target.value)}
+                disabled={isSubmitting}
               />
             </div>
 
@@ -278,8 +332,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               <Input
                 id="edit-surgeries"
                 placeholder="e.g., Appendectomy 2015, Right ACL repair 2024"
-                value={formData.medicalHistory.surgeries.join(', ')}
+                value={(medicalHistory.surgeries || []).join(', ')}
                 onChange={(e) => handleMedicalHistoryChange('surgeries', e.target.value)}
+                disabled={isSubmitting}
               />
             </div>
           </div>
@@ -292,20 +347,19 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
                 Inactive patients won't appear in active lists
               </p>
             </div>
-            <Switch
-              id="edit-isActive"
-              checked={formData.isActive}
-              onCheckedChange={(checked) => handleChange('isActive', checked)}
+            <Controller
+              name="isActive"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  id="edit-isActive"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  disabled={isSubmitting}
+                />
+              )}
             />
           </div>
-
-          {/* Error Display */}
-          {error && (
-            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm">
-              <p className="font-medium">Error updating patient</p>
-              <p>{error.message}</p>
-            </div>
-          )}
 
           {/* Form Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t">
@@ -313,12 +367,12 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={loading}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save Changes
             </Button>
           </div>

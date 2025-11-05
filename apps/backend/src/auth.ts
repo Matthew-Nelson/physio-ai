@@ -9,6 +9,7 @@ import {
   AuthResult
 } from '@physio-ai/auth';
 import { userRepository, sessionRepository, auditService } from './database/auth-repositories';
+import { createDataLoaders, DataLoaders } from './dataloaders';
 // Feature gating disabled for MVP - will re-enable in Phase 2 with subscription tiers
 // import { FeatureGatingService } from './services/feature-gating-service';
 import { Pool } from 'pg';
@@ -44,14 +45,29 @@ export function createAuthMiddleware() {
 /**
  * GraphQL context function to extract user from request
  * Uses the new HIPAA-compliant context
+ *
+ * IMPORTANT: Creates fresh DataLoaders for each request to prevent data leaking
+ * between different users (security requirement for HIPAA compliance)
+ *
+ * Security Enhancement: DataLoaders now enforce organization filtering for defense-in-depth.
+ * Even if a resolver bug passes cross-org IDs, DataLoaders will reject them.
+ *
+ * For unauthenticated requests, DataLoaders will return null for all queries (defense-in-depth).
+ *
  * Note: featureGatingService is null for MVP - use role-based checks instead
  */
-export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool }> {
+export async function createGraphQLContext({ req }: { req: Request }): Promise<AuthContext & { featureGatingService: any; db: Pool; loaders: DataLoaders }> {
   const baseContext = await createHIPAAGraphQLContext({ req });
+
+  // Get organization ID for DataLoader security filtering
+  // Use null for unauthenticated requests (loaders will return null for all queries)
+  const organizationId = baseContext.user?.organization_id || null;
+
   return {
     ...baseContext,
     featureGatingService, // null for MVP
-    db
+    db,
+    loaders: createDataLoaders(organizationId), // Fresh loaders per request with org context
   };
 }
 

@@ -126,8 +126,8 @@ export const UPDATE_USER_MUTATION = gql`
 // ============================================
 
 export const GET_PATIENTS = gql`
-  query GetPatients($organizationId: ID) {
-    patients(organizationId: $organizationId) {
+  query GetPatients {
+    patients {
       id
       firstName
       lastName
@@ -271,18 +271,20 @@ export const GET_PATIENT_DETAIL = gql`
       externalRotationDegrees
       hasKeyframes
       keyframeCount
-      keyframes {
-        id
-        frameCount
-        durationMs
-        movementType
-        peakAngle
-        avgConfidence
-        qualityScore
-        encryptedPayload
-        encryptionVersion
-        createdAt
-      }
+      # NOTE: keyframes field not available as nested query
+      # Use separate romKeyframes(romSessionId: $id) query if needed
+      # keyframes {
+      #   id
+      #   frameCount
+      #   durationMs
+      #   movementType
+      #   peakAngle
+      #   avgConfidence
+      #   qualityScore
+      #   encryptedPayload
+      #   encryptionVersion
+      #   createdAt
+      # }
       subjective
       objective
       assessment
@@ -294,7 +296,7 @@ export const GET_PATIENT_DETAIL = gql`
     }
 
     # Exercise Prescriptions (treatment plans)
-    exercisePrescriptions(patientId: $id, status: active) {
+    exercisePrescriptions(patientId: $id, status: ACTIVE) {
       id
       prescriptionName
       startDate
@@ -328,15 +330,17 @@ export const GET_PATIENT_DETAIL = gql`
           difficultyLevel
         }
         customExerciseName
-        sessions {
-          id
-          sessionDate
-          completed
-          setsCompleted
-          repsCompleted
-          painLevel
-          perceivedExertion
-        }
+        # NOTE: sessions field not currently available in PrescribedExercise type
+        # Backend schema needs to be updated to include this field
+        # sessions {
+        #   id
+        #   sessionDate
+        #   completed
+        #   setsCompleted
+        #   repsCompleted
+        #   painLevel
+        #   perceivedExertion
+        # }
       }
     }
   }
@@ -480,25 +484,33 @@ export const CREATE_ROM_KEYFRAMES_MUTATION = gql`
   }
 `;
 
+export const GET_ROM_KEYFRAMES = gql`
+  query GetROMKeyframes($romSessionId: ID!) {
+    romKeyframes(romSessionId: $romSessionId) {
+      id
+      romSessionId
+      encryptedPayload
+      frameCount
+      durationMs
+      movementType
+      peakAngle
+      avgConfidence
+      qualityScore
+      encryptionVersion
+      encryptionKeyId
+      iv
+      createdAt
+    }
+  }
+`;
+
 // ============================================
 // EXERCISE QUERIES & MUTATIONS
 // ============================================
 
 export const GET_EXERCISES = gql`
-  query GetExercises(
-    $category: ExerciseCategory
-    $joint: String
-    $bodyPart: String
-    $difficultyLevel: DifficultyLevel
-    $includeShared: Boolean
-  ) {
-    exercises(
-      category: $category
-      joint: $joint
-      bodyPart: $bodyPart
-      difficultyLevel: $difficultyLevel
-      includeShared: $includeShared
-    ) {
+  query GetExercises {
+    exercises {
       id
       name
       description
@@ -523,18 +535,8 @@ export const GET_EXERCISES = gql`
 `;
 
 export const GET_SHARED_EXERCISES = gql`
-  query GetSharedExercises(
-    $category: ExerciseCategory
-    $joint: String
-    $bodyPart: String
-    $difficultyLevel: DifficultyLevel
-  ) {
-    sharedExercises(
-      category: $category
-      joint: $joint
-      bodyPart: $bodyPart
-      difficultyLevel: $difficultyLevel
-    ) {
+  query GetSharedExercises {
+    sharedExercises {
       id
       name
       description
@@ -551,6 +553,84 @@ export const GET_SHARED_EXERCISES = gql`
       durationMinutes
       isShared
       createdAt
+    }
+  }
+`;
+
+export const GET_EXERCISES_BY_CATEGORY = gql`
+  query GetExercisesByCategory($category: ExerciseCategory!) {
+    exercisesByCategory(category: $category) {
+      id
+      name
+      description
+      category
+      joint
+      movement
+      movementType
+      bodyPart
+      difficultyLevel
+      equipmentNeeded
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      organizationId
+      createdBy
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const GET_EXERCISES_BY_BODY_PART = gql`
+  query GetExercisesByBodyPart($bodyPart: String!) {
+    exercisesByBodyPart(bodyPart: $bodyPart) {
+      id
+      name
+      description
+      category
+      joint
+      movement
+      movementType
+      bodyPart
+      difficultyLevel
+      equipmentNeeded
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      organizationId
+      createdBy
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const SEARCH_EXERCISES = gql`
+  query SearchExercises($searchTerm: String!) {
+    searchExercises(searchTerm: $searchTerm) {
+      id
+      name
+      description
+      category
+      joint
+      movement
+      movementType
+      bodyPart
+      difficultyLevel
+      equipmentNeeded
+      instructions
+      precautions
+      contraindications
+      durationMinutes
+      isShared
+      organizationId
+      createdBy
+      createdAt
+      updatedAt
     }
   }
 `;
@@ -735,17 +815,19 @@ export const GET_EXERCISE_PRESCRIPTION = gql`
         customExerciseName
         customExerciseDescription
         customExerciseInstructions
-        sessions {
-          id
-          sessionDate
-          completed
-          setsCompleted
-          repsCompleted
-          durationCompletedSeconds
-          painLevel
-          perceivedExertion
-          notes
-        }
+        # NOTE: sessions field not currently available in PrescribedExercise type
+        # Backend schema needs to be updated to include this field
+        # sessions {
+        #   id
+        #   sessionDate
+        #   completed
+        #   setsCompleted
+        #   repsCompleted
+        #   durationCompletedSeconds
+        #   painLevel
+        #   perceivedExertion
+        #   notes
+        # }
       }
     }
   }
@@ -940,18 +1022,20 @@ export const GET_MY_EXERCISE_PRESCRIPTIONS = gql`
         customExerciseName
         customExerciseDescription
         customExerciseInstructions
-        sessions {
-          id
-          sessionDate
-          completed
-          setsCompleted
-          repsCompleted
-          durationCompletedSeconds
-          painLevel
-          perceivedExertion
-          notes
-          createdAt
-        }
+        # NOTE: sessions field not currently available in PrescribedExercise type
+        # Backend schema needs to be updated to include this field
+        # sessions {
+        #   id
+        #   sessionDate
+        #   completed
+        #   setsCompleted
+        #   repsCompleted
+        #   durationCompletedSeconds
+        #   painLevel
+        #   perceivedExertion
+        #   notes
+        #   createdAt
+        # }
       }
     }
   }
