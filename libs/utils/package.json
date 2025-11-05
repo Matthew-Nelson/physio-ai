@@ -19,5 +19,8 @@
     "build": "tsc --build tsconfig.lib.json",
     "test": "jest",
     "lint": "eslint src"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
   }
 }

@@ -8,6 +8,13 @@
 import { HIPAAAuthService } from '../../auth';
 import { query } from '../../database/db';
 import { AuthResult, AuthenticateInput, RefreshTokenInput, ChangePasswordInput } from './auth.types';
+import {
+  AuthenticateSchema,
+  RefreshTokenSchema,
+  ChangePasswordSchema,
+  AuthenticationError,
+  NotFoundError,
+} from '@physio-ai/utils';
 
 /**
  * Auth context passed to resolvers
@@ -153,7 +160,7 @@ export const authResolvers = {
       context: AuthContext
     ) => {
       if (!context.user) {
-        throw new Error('Authentication required');
+        throw AuthenticationError.missingToken();
       }
 
       // Fetch fresh user data from database
@@ -163,7 +170,7 @@ export const authResolvers = {
       );
 
       if (!result.rows[0]) {
-        throw new Error('User not found');
+        throw new NotFoundError('User', context.user.id);
       }
 
       return mapUser(result.rows[0]);
@@ -176,11 +183,14 @@ export const authResolvers = {
      */
     authenticate: async (
       _parent: ResolverParent,
-      { email, password }: AuthenticateInput
+      args: AuthenticateInput
     ) => {
-      const result = await HIPAAAuthService.authenticate(email, password);
+      // Validate input with Zod (runtime validation)
+      const validated = AuthenticateSchema.parse(args);
+
+      const result = await HIPAAAuthService.authenticate(validated.email, validated.password);
       if (!result) {
-        throw new Error('Invalid credentials');
+        throw AuthenticationError.invalidCredentials();
       }
       return mapAuthResult(result);
     },
@@ -190,11 +200,14 @@ export const authResolvers = {
      */
     refreshToken: async (
       _parent: ResolverParent,
-      { refreshToken }: RefreshTokenInput
+      args: RefreshTokenInput
     ) => {
-      const result = await HIPAAAuthService.refreshToken(refreshToken);
+      // Validate input with Zod (runtime validation)
+      const validated = RefreshTokenSchema.parse(args);
+
+      const result = await HIPAAAuthService.refreshToken(validated.refreshToken);
       if (!result) {
-        throw new Error('Invalid refresh token');
+        throw new AuthenticationError('Invalid refresh token');
       }
       return mapAuthResult(result);
     },
@@ -208,7 +221,7 @@ export const authResolvers = {
       context: AuthContext
     ) => {
       if (!context.session?.token) {
-        throw new Error('No active session');
+        throw new AuthenticationError('No active session');
       }
       await HIPAAAuthService.logout(context.session.token);
       return true;
@@ -219,16 +232,20 @@ export const authResolvers = {
      */
     changePassword: async (
       _parent: ResolverParent,
-      { currentPassword, newPassword }: ChangePasswordInput,
+      args: ChangePasswordInput,
       context: AuthContext
     ) => {
       if (!context.user) {
-        throw new Error('Authentication required');
+        throw AuthenticationError.missingToken();
       }
+
+      // Validate input with Zod (runtime validation)
+      const validated = ChangePasswordSchema.parse(args);
+
       await HIPAAAuthService.changePassword(
         context.user.id,
-        currentPassword,
-        newPassword
+        validated.currentPassword,
+        validated.newPassword
       );
       return true;
     },

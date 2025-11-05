@@ -16,6 +16,7 @@ import {
   GuardContext,
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
+import { NotFoundError } from '@physio-ai/utils';
 
 type ResolverParent = unknown;
 
@@ -38,7 +39,7 @@ export const romKeyframeQueries = {
     // Verify ROM session exists and user has access
     const session = await romSessionRepository.findById(romSessionId, orgId);
     if (!session) {
-      throw new Error('ROM session not found or access denied');
+      throw new NotFoundError('ROM Session', romSessionId);
     }
 
     // Get latest keyframe
@@ -82,7 +83,7 @@ export const romKeyframeMutations = {
     // Verify ROM session exists and belongs to this organization
     const session = await romSessionRepository.findById(input.romSessionId, orgId);
     if (!session) {
-      throw new Error('ROM session not found or access denied');
+      throw new NotFoundError('ROM Session', input.romSessionId);
     }
 
     // Create keyframe record

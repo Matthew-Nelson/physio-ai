@@ -16,6 +16,7 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import { NotFoundError } from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -78,7 +79,7 @@ export const exerciseResolvers = {
       const exercise = await exerciseRepository.findByIdForOrganization(id, orgId);
 
       if (!exercise) {
-        throw new Error('Exercise not found');
+        throw new NotFoundError('Exercise', id);
       }
 
       // Audit log

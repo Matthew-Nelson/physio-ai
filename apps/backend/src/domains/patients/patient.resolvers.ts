@@ -16,6 +16,10 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import {
+  CreatePatientSchema,
+  UpdatePatientSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -147,7 +151,7 @@ export const patientResolvers = {
      */
     createPatient: async (
       _parent: ResolverParent,
-      { input }: { input: CreatePatientInput },
+      args: { input: CreatePatientInput },
       context: GuardContext
     ) => {
       requireStaff(context);
@@ -155,7 +159,10 @@ export const patientResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      const patient = await patientRepository.create(input, orgId, userId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CreatePatientSchema.parse(args.input);
+
+      const patient = await patientRepository.create(validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
@@ -163,7 +170,7 @@ export const patientResolvers = {
           user,
           ResourceType.PATIENT,
           patient.id,
-          { firstName: input.firstName, lastName: input.lastName }
+          { firstName: validatedInput.firstName, lastName: validatedInput.lastName }
         );
       }
 
@@ -176,7 +183,7 @@ export const patientResolvers = {
      */
     updatePatient: async (
       _parent: ResolverParent,
-      { id, input }: { id: string; input: UpdatePatientInput },
+      args: { id: string; input: UpdatePatientInput },
       context: GuardContext
     ) => {
       requireStaff(context);
@@ -184,15 +191,18 @@ export const patientResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      const patient = await patientRepository.update(id, input, orgId, userId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdatePatientSchema.parse(args.input);
+
+      const patient = await patientRepository.update(args.id, validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
         await AuditLogger.logUpdate(
           user,
           ResourceType.PATIENT,
-          id,
-          { updatedFields: Object.keys(input) }
+          args.id,
+          { updatedFields: Object.keys(validatedInput) }
         );
       }
 

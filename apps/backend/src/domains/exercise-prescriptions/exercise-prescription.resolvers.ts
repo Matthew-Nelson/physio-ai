@@ -23,6 +23,7 @@ import {
   GuardContext,
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType } from '../shared/audit-logger';
+import { NotFoundError, AuthorizationError } from '@physio-ai/utils';
 import { FieldResolvers, createRelatedResolver } from '../shared/field-resolver-helpers';
 import { query } from '../../database/db';
 
@@ -47,7 +48,7 @@ export const exercisePrescriptionQueries = {
     const prescription = await exercisePrescriptionRepository.findById(id, orgId);
 
     if (!prescription) {
-      throw new Error('Exercise prescription not found or access denied');
+      throw new NotFoundError('Exercise Prescription', id);
     }
 
     if (context.user) {
@@ -97,7 +98,7 @@ export const exercisePrescriptionQueries = {
     requireAuth(context);
 
     if (context.user?.role !== 'PATIENT') {
-      throw new Error('Only patients can access this query');
+      throw new AuthorizationError('Only patients can access this query');
     }
 
     const userId = getUserId(context);
@@ -133,7 +134,7 @@ export const exercisePrescriptionQueries = {
       await prescribedExerciseRepository.findByIdWithOrgCheck(id, orgId);
 
     if (!prescribedExercise) {
-      throw new Error('Prescribed exercise not found or access denied');
+      throw new NotFoundError('Prescribed Exercise', id);
     }
 
     return prescribedExercise;
@@ -153,7 +154,7 @@ export const exercisePrescriptionQueries = {
       orgId
     );
     if (!prescription) {
-      throw new Error('Exercise prescription not found or access denied');
+      throw new NotFoundError('Exercise Prescription', prescriptionId);
     }
 
     return prescribedExerciseRepository.findByPrescription(prescriptionId);
@@ -303,7 +304,7 @@ export const exercisePrescriptionMutations = {
       orgId
     );
     if (!prescription) {
-      throw new Error('Exercise prescription not found or access denied');
+      throw new NotFoundError('Exercise Prescription', input.prescriptionId);
     }
 
     const prescribedExercise = await prescribedExerciseRepository.create(

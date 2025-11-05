@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { AuthenticateSchema, type AuthenticateInput } from '@physio-ai/utils';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   Card,
@@ -18,33 +21,35 @@ import { Eye, EyeOff, Lock, Mail, Shield, AlertCircle } from 'lucide-react';
 import { addNumbers } from '@physio-ai/sample-lib';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState('');
 
   const { login } = useAuth();
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<AuthenticateInput>({
+    resolver: zodResolver(AuthenticateSchema),
+    mode: 'onBlur', // Validate on blur for better UX
+  });
+
+  const onSubmit = async (data: AuthenticateInput) => {
+    setServerError('');
 
     try {
-      const result = await login(email, password);
+      const result = await login(data.email, data.password);
       if (result.success) {
         router.push('/dashboard');
       } else {
-        setError(
+        setServerError(
           result.error || 'An unexpected error occurred. Please try again.'
         );
       }
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
-    } finally {
-      setIsLoading(false);
+      setServerError('An unexpected error occurred. Please try again.');
     }
   };
 
@@ -73,11 +78,11 @@ export default function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {error && (
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {serverError && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>{serverError}</AlertDescription>
                 </Alert>
               )}
 
@@ -89,13 +94,17 @@ export default function LoginPage() {
                     id="email"
                     type="email"
                     placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    {...register('email')}
                     className="pl-10"
-                    required
-                    disabled={isLoading}
+                    disabled={isSubmitting}
+                    aria-invalid={errors.email ? 'true' : 'false'}
                   />
                 </div>
+                {errors.email && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -106,17 +115,16 @@ export default function LoginPage() {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    {...register('password')}
                     className="pl-10 pr-10"
-                    required
-                    disabled={isLoading}
+                    disabled={isSubmitting}
+                    aria-invalid={errors.password ? 'true' : 'false'}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    disabled={isLoading}
+                    disabled={isSubmitting}
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -125,15 +133,20 @@ export default function LoginPage() {
                     )}
                   </button>
                 </div>
+                {errors.password && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.password.message}
+                  </p>
+                )}
               </div>
 
               <AIActionButton
                 type="submit"
                 effect="neural"
                 className="w-full"
-                disabled={isLoading || !email || !password}
+                disabled={isSubmitting}
               >
-                {isLoading ? 'Signing In...' : 'Sign In'}
+                {isSubmitting ? 'Signing In...' : 'Sign In'}
               </AIActionButton>
             </form>
 

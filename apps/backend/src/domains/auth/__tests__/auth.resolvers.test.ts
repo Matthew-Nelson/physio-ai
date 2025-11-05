@@ -84,7 +84,7 @@ describe('Auth Resolvers', () => {
 
       await expect(
         authResolvers.Query.me({}, {}, context)
-      ).rejects.toThrow('User not found');
+      ).rejects.toThrow('User with id 11111111-1111-1111-1111-111111111111 not found');
     });
   });
 
@@ -131,7 +131,7 @@ describe('Auth Resolvers', () => {
           {},
           { email: 'nonexistent@example.com', password: 'wrongpassword' }
         )
-      ).rejects.toThrow('Invalid credentials');
+      ).rejects.toThrow('Invalid email or password');
 
       expect(HIPAAAuthService.authenticate).toHaveBeenCalledWith(
         'nonexistent@example.com',
@@ -226,14 +226,14 @@ describe('Auth Resolvers', () => {
 
       const result = await authResolvers.Mutation.changePassword(
         {},
-        { currentPassword: 'oldpassword', newPassword: 'newpassword123' },
+        { currentPassword: 'OldPassword1', newPassword: 'NewPassword123' },
         context
       );
 
       expect(HIPAAAuthService.changePassword).toHaveBeenCalledWith(
         'user-123',
-        'oldpassword',
-        'newpassword123'
+        'OldPassword1',
+        'NewPassword123'
       );
       expect(result).toBe(true);
     });
@@ -244,7 +244,7 @@ describe('Auth Resolvers', () => {
       await expect(
         authResolvers.Mutation.changePassword(
           {},
-          { currentPassword: 'old', newPassword: 'new' },
+          { currentPassword: 'OldPass1', newPassword: 'NewPass1' },
           context
         )
       ).rejects.toThrow('Authentication required');
@@ -269,15 +269,15 @@ describe('Auth Resolvers', () => {
       await expect(
         authResolvers.Mutation.changePassword(
           {},
-          { currentPassword: 'wrongpassword', newPassword: 'newpassword' },
+          { currentPassword: 'WrongPassword1', newPassword: 'NewPassword1' },
           context
         )
       ).rejects.toThrow('Current password incorrect');
 
       expect(HIPAAAuthService.changePassword).toHaveBeenCalledWith(
         'user-123',
-        'wrongpassword',
-        'newpassword'
+        'WrongPassword1',
+        'NewPassword1'
       );
     });
   });

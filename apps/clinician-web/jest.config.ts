@@ -20,6 +20,8 @@ export default {
     '^.+\\.(ts|tsx)$': ['ts-jest', {
       tsconfig: '<rootDir>/tsconfig.spec.json',
       useESM: false,
+      // Allow .js imports to resolve to .ts files
+      allowJs: true,
     }],
     '^.+\\.(js|jsx)$': ['babel-jest', { presets: ['next/babel'] }],
   },
@@ -42,6 +44,8 @@ export default {
   moduleNameMapper: {
     ...pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/../../' }),
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Map .js imports to .ts files for local imports in utils library
+    '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   transformIgnorePatterns: [
     'node_modules/(?!(.*\\.mjs$|@testing-library|@physio-ai))',

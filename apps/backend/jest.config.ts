@@ -25,5 +25,7 @@ export default {
   setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
   moduleNameMapper: {
     '^@physio-ai/(.*)$': '<rootDir>/../../libs/$1/src',
+    // Strip .js extensions from imports so Jest can find .ts files
+    '^(\\.{1,2}/.*)\\.js$': '$1',
   },
 };

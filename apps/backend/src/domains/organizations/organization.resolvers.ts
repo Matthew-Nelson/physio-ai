@@ -14,6 +14,7 @@ import {
 import { AuditLogger, AuditAction, ResourceType } from '../shared/audit-logger';
 import { organizationRepository } from './organization.repository';
 import { UpdateOrganizationInput } from './organization.types';
+import { AuthorizationError } from '@physio-ai/utils';
 
 /**
  * GraphQL resolver parent (unused in these resolvers)
@@ -106,7 +107,7 @@ export const organizationResolvers = {
 
       // Ensure user is updating their own organization
       if (user.organization_id !== id) {
-        throw new Error('You can only update your own organization');
+        throw AuthorizationError.organizationAccess();
       }
 
       const organization = await organizationRepository.update(
@@ -139,7 +140,7 @@ export const organizationResolvers = {
 
       // Ensure user is accepting for their own organization
       if (user.organization_id !== organizationId) {
-        throw new Error('You can only accept HIPAA agreement for your own organization');
+        throw AuthorizationError.organizationAccess();
       }
 
       const organization = await organizationRepository.acceptHipaaAgreement(

@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
+import { AuthenticationError, NotFoundError } from '@physio-ai/utils';
 
 // Types
 export interface User {
@@ -654,13 +655,13 @@ export class HIPAAAuthService {
     try {
       const dbUser = await this.userRepository.findById(userId);
       if (!dbUser) {
-        throw new Error('User not found');
+        throw new NotFoundError('User', userId);
       }
 
       // Verify current password
       const isValidPassword = await bcrypt.compare(currentPassword, dbUser.password_hash);
       if (!isValidPassword) {
-        throw new Error('Current password is incorrect');
+        throw new AuthenticationError('Current password is incorrect');
       }
 
       // Validate new password strength

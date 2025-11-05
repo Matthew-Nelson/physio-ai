@@ -8,6 +8,7 @@ import { typeDefs } from './schema';
 import { resolvers } from './resolvers';
 import { createAuthMiddleware, createGraphQLContext } from './auth';
 import { testConnection } from './database/db';
+import { formatError } from './error-formatter';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { getCurrentTime } from '@physio-ai/sample-lib';
@@ -25,6 +26,7 @@ console.log('📝 Mutations:', Object.keys(resolvers.Mutation || {}));
 const server = new ApolloServer({
   typeDefs,
   resolvers,
+  formatError, // Format errors (including Zod validation errors)
   csrfPrevention: false, // Disable CSRF protection for development
   plugins: [ApolloServerPluginDrainHttpServer({ httpServer })],
 });
