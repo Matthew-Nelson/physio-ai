@@ -46,13 +46,7 @@
 
 import { GraphQLError, GraphQLFormattedError } from 'graphql';
 import { ZodError } from 'zod';
-import {
-  AppError,
-  ValidationError,
-  NotFoundError,
-  AuthenticationError,
-  AuthorizationError,
-} from '@physio-ai/utils';
+import { AppError, ValidationError } from '@physio-ai/utils';
 
 /**
  * Format GraphQL errors for client responses
