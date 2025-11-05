@@ -1,4 +1,4 @@
-import { PlatformFeatures, OnboardingData } from '../services/feature-gating-service';
+import { PlatformFeatures, OnboardingData } from '../services-archive/feature-gating-service';
 
 export const featureGatingResolvers = {
   Query: {
