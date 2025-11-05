@@ -4,8 +4,8 @@ import { expressMiddleware } from '@as-integrations/express4';
 import express from 'express';
 import http from 'http';
 // Integrated modular schema and resolvers (Phase 2 architecture)
-import { typeDefs } from './schema-integrated';
-import { resolvers } from './resolvers-integrated';
+import { typeDefs } from './schema';
+import { resolvers } from './resolvers';
 import { createAuthMiddleware, createGraphQLContext } from './auth';
 import { testConnection } from './database/db';
 import cors from 'cors';

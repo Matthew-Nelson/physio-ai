@@ -127,6 +127,9 @@ export function getTestClient(): Client {
  * Seed helper functions for tests
  */
 
+// System UUID constant for test data
+const SYSTEM_UUID = '12000000-1200-1200-1200-120000000000';
+
 export async function seedOrganization(org: any): Promise<any> {
   const client = getTestClient();
   const result = await client.query(
@@ -137,11 +140,11 @@ export async function seedOrganization(org: any): Promise<any> {
     [
       org.id,
       org.name || 'Test Organization',
-      org.type || 'CLINIC',
+      org.type || 'SMALL_CLINIC', // Valid values: 'SOLO', 'SMALL_CLINIC', 'LARGE_CLINIC'
       org.email || 'test@example.com',
       org.phone || '+1234567890',
       org.hipaa_agreed !== undefined ? org.hipaa_agreed : true,
-      org.hipaa_agreed_by || 'system'
+      org.hipaa_agreed_by || SYSTEM_UUID
     ]
   );
   return result.rows[0];
@@ -182,7 +185,7 @@ export async function seedPatient(patient: any): Promise<any> {
       patient.date_of_birth || '1990-01-01',
       patient.assigned_clinician_id || null,
       patient.is_active !== undefined ? patient.is_active : true,
-      patient.created_by || 'system'
+      patient.created_by || SYSTEM_UUID
     ]
   );
   return result.rows[0];
@@ -204,7 +207,7 @@ export async function seedCase(caseData: any): Promise<any> {
       caseData.status || 'ACTIVE',
       caseData.start_date || new Date().toISOString(),
       caseData.assigned_clinician_id || null,
-      caseData.created_by || 'system'
+      caseData.created_by || SYSTEM_UUID
     ]
   );
   return result.rows[0];
