@@ -204,14 +204,15 @@ Each domain follows a consistent 5-file pattern:
 ### Input Validation (Zod)
 
 **Location**: `libs/utils/src/validation/`
-**Status**: ✅ P0 Complete (Auth + Patients) - P1/P2 in progress
+**Status**: ✅ **P0 Complete (Auth + Patients)** - Frontend + Backend + Error Handling
 
 **Architecture**:
 - Common validators: `validators/common.ts` (email, uuid, phone, dateString, password)
 - Domain schemas: `schemas/{domain}.schema.ts` (auth, patient, case, rom, etc.)
+- Custom error classes: `libs/utils/src/errors/` (AppError, ValidationError, NotFoundError, AuthenticationError, AuthorizationError)
 - Error formatting: `apps/backend/src/error-formatter.ts`
 
-**Usage in Resolvers**:
+**Usage in Backend Resolvers**:
 ```typescript
 import { CreatePatientSchema } from '@physio-ai/utils';
 
@@ -219,24 +220,52 @@ import { CreatePatientSchema } from '@physio-ai/utils';
 const input = CreatePatientSchema.parse(args.input); // Throws ZodError if invalid
 ```
 
-**Usage in Frontend**:
+**Usage in Frontend Forms**:
 ```typescript
 import { CreatePatientSchema } from '@physio-ai/utils';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 
-const form = useForm({
-  resolver: zodResolver(CreatePatientSchema)
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+} = useForm({
+  resolver: zodResolver(CreatePatientSchema),
+  mode: 'onBlur',
 });
 ```
 
-**P0 Validated Mutations**:
+**P0 Validated Forms (Frontend)**:
+- Login: `apps/clinician-web/src/app/login/page.tsx`
+- Change Password: `apps/clinician-web/src/components/auth/ChangePasswordModal.tsx`
+- Create Patient: `apps/clinician-web/src/components/patients/CreatePatientModal.tsx`
+- Edit Patient: `apps/clinician-web/src/components/patients/EditPatientModal.tsx`
+
+**P0 Validated Mutations (Backend)**:
 - Auth: `authenticate`, `refreshToken`, `changePassword`
 - Patients: `createPatient`, `updatePatient`
 
-**Test Coverage**: 69 tests passing
+**Error Handling**:
+- ErrorBoundary: `apps/clinician-web/src/components/error/ErrorBoundary.tsx`
+  - "Report Error" button (UI only - not hooked up)
+  - "Go Home" button (navigates to /dashboard)
+  - Development/production modes with stack traces
+  - HIPAA compliance notice
+- Custom error classes in `libs/utils/src/errors/`:
+  - `AppError` - Base class for all app errors
+  - `ValidationError` - Zod validation failures with field-level errors
+  - `NotFoundError` - Resource not found (404-equivalent)
+  - `AuthenticationError` - Authentication failures (401-equivalent)
+  - `AuthorizationError` - Permission denied (403-equivalent)
+
+**Test Coverage**: 82 tests passing
 - 26 common validator tests
 - 21 auth schema tests
 - 22 patient schema tests
+- 13 repository integration tests
+
+**Testing**: See `TESTING_VALIDATION.md` for manual testing guide
 
 ### Shared Libraries
 

@@ -807,9 +807,26 @@ physio-ai/
 - No migration tracking table
 - **Fix**: Implement proper migration framework
 
-### **5. Error Handling**
-- Some API errors not user-friendly
-- **Fix**: Improve error messages and logging
+### **5. Error Handling** ✅ P0 COMPLETE
+
+**Status**: Structured error handling implemented for P0 domains (Auth + Patients)
+
+**Completed:**
+- ✅ Custom error classes (`AppError`, `ValidationError`, `NotFoundError`, `AuthenticationError`, `AuthorizationError`)
+- ✅ GraphQL error formatter with structured error codes and field-level validation errors
+- ✅ Frontend ErrorBoundary component with "Report Error" and "Go Home" buttons
+- ✅ Field-level validation errors in all P0 forms
+- ✅ Server error display in forms (login, change password, patient CRUD)
+
+**Location**:
+- Backend: `apps/backend/src/error-formatter.ts`
+- Error classes: `libs/utils/src/errors/`
+- Frontend: `apps/clinician-web/src/components/error/ErrorBoundary.tsx`
+
+**Remaining Work**:
+- [ ] Hook up "Report Error" button to error reporting service (Sentry/LogRocket)
+- [ ] Extend error handling to P1/P2 domains
+- [ ] Add toast notifications for non-blocking errors (sonner library)
 
 ---
 

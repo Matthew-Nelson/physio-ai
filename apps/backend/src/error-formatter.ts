@@ -46,6 +46,13 @@
 
 import { GraphQLError, GraphQLFormattedError } from 'graphql';
 import { ZodError } from 'zod';
+import {
+  AppError,
+  ValidationError,
+  NotFoundError,
+  AuthenticationError,
+  AuthorizationError,
+} from '@physio-ai/utils';
 
 /**
  * Format GraphQL errors for client responses
@@ -66,7 +73,32 @@ export function formatError(
 
   const originalError = error.originalError;
 
-  // Format Zod validation errors
+  // Handle custom AppError classes
+  if (originalError instanceof AppError) {
+    const extensions: Record<string, unknown> = {
+      code: originalError.code,
+      statusCode: originalError.statusCode,
+    };
+
+    // Add field errors for ValidationError
+    if (originalError instanceof ValidationError && originalError.fieldErrors) {
+      extensions.fieldErrors = originalError.fieldErrors;
+    }
+
+    // Add additional data if present
+    if (originalError.data) {
+      extensions.data = originalError.data;
+    }
+
+    return {
+      message: originalError.message,
+      extensions,
+      locations: error.locations,
+      path: error.path,
+    };
+  }
+
+  // Handle Zod validation errors (convert to ValidationError format)
   if (originalError instanceof ZodError) {
     const fieldErrors = originalError.flatten().fieldErrors;
 
@@ -74,6 +106,7 @@ export function formatError(
       message: 'Validation failed',
       extensions: {
         code: 'VALIDATION_ERROR',
+        statusCode: 400,
         fieldErrors,
       },
       locations: error.locations,
@@ -81,47 +114,50 @@ export function formatError(
     };
   }
 
-  // Authentication errors
+  // Fallback: String-based error detection (for legacy errors)
   if (error.message.includes('Authentication required') || error.message.includes('Unauthorized')) {
     return {
       message: error.message,
       extensions: {
         code: 'UNAUTHENTICATED',
+        statusCode: 401,
       },
       locations: error.locations,
       path: error.path,
     };
   }
 
-  // Authorization errors (permission denied)
   if (error.message.includes('permission') || error.message.includes('Forbidden')) {
     return {
       message: error.message,
       extensions: {
         code: 'FORBIDDEN',
+        statusCode: 403,
       },
       locations: error.locations,
       path: error.path,
     };
   }
 
-  // Not found errors
   if (error.message.includes('not found') || error.message.includes('does not exist')) {
     return {
       message: error.message,
       extensions: {
         code: 'NOT_FOUND',
+        statusCode: 404,
       },
       locations: error.locations,
       path: error.path,
     };
   }
 
-  // Default error format
+  // Default error format (unexpected errors)
+  // Note: In production, log these to error tracking service
   return {
-    message: error.message,
+    message: 'An unexpected error occurred',
     extensions: {
       code: error.extensions?.code || 'INTERNAL_SERVER_ERROR',
+      statusCode: 500,
     },
     locations: error.locations,
     path: error.path,

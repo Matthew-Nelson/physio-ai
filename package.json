@@ -23,6 +23,7 @@
     "@apollo/client": "^3.9.0",
     "@apollo/server": "^5.0.0",
     "@as-integrations/express4": "^1.1.2",
+    "@hookform/resolvers": "^3.10.0",
     "@mediapipe/camera_utils": "^0.3.1675466862",
     "@mediapipe/drawing_utils": "^0.3.1675466124",
     "@mediapipe/pose": "^0.5.1675469404",
@@ -39,6 +40,7 @@
     "pg": "^8.16.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-hook-form": "^7.66.0",
     "three": "^0.180.0",
     "tslib": "^2.3.0"
   },
