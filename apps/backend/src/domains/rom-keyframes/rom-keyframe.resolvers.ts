@@ -16,7 +16,7 @@ import {
   GuardContext,
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
-import { NotFoundError } from '@physio-ai/utils';
+import { NotFoundError, CreateROMKeyframesSchema } from '@physio-ai/utils';
 
 type ResolverParent = unknown;
 
@@ -80,21 +80,24 @@ export const romKeyframeMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
+    // Validate input with Zod (runtime validation)
+    const validatedInput = CreateROMKeyframesSchema.parse(input) as CreateROMKeyframeInput;
+
     // Verify ROM session exists and belongs to this organization
-    const session = await romSessionRepository.findById(input.romSessionId, orgId);
+    const session = await romSessionRepository.findById(validatedInput.romSessionId, orgId);
     if (!session) {
-      throw new NotFoundError('ROM Session', input.romSessionId);
+      throw new NotFoundError('ROM Session', validatedInput.romSessionId);
     }
 
     // Create keyframe record
     // CRITICAL: Backend stores encrypted payload as-is, never decrypts
-    const keyframe = await romKeyframeRepository.create(input, orgId, userId);
+    const keyframe = await romKeyframeRepository.create(validatedInput, orgId, userId);
 
     // Update ROM session keyframe metadata
     await romSessionRepository.updateKeyframeMetadata(
-      input.romSessionId,
+      validatedInput.romSessionId,
       orgId,
-      input.frameCount
+      validatedInput.frameCount
     );
 
     // Audit logging
@@ -104,10 +107,10 @@ export const romKeyframeMutations = {
         ResourceType.ROM_KEYFRAMES,
         keyframe.id,
         {
-          romSessionId: input.romSessionId,
-          frameCount: input.frameCount,
-          movementType: input.movementType,
-          encryptionVersion: input.encryptionVersion || 'AES-256-GCM-v1',
+          romSessionId: validatedInput.romSessionId,
+          frameCount: validatedInput.frameCount,
+          movementType: validatedInput.movementType,
+          encryptionVersion: validatedInput.encryptionVersion || 'AES-256-GCM-v1',
         }
       );
     }

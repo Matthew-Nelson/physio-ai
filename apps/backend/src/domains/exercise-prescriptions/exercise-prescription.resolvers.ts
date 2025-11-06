@@ -23,7 +23,14 @@ import {
   GuardContext,
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType } from '../shared/audit-logger';
-import { NotFoundError, AuthorizationError } from '@physio-ai/utils';
+import {
+  NotFoundError,
+  AuthorizationError,
+  CreateExercisePrescriptionSchema,
+  UpdateExercisePrescriptionSchema,
+  AddPrescribedExerciseSchema,
+  UpdatePrescribedExerciseSchema,
+} from '@physio-ai/utils';
 import { FieldResolvers, createRelatedResolver } from '../shared/field-resolver-helpers';
 import { query } from '../../database/db';
 
@@ -174,8 +181,11 @@ export const exercisePrescriptionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
+    // Validate input with Zod (runtime validation)
+    const validatedInput = CreateExercisePrescriptionSchema.parse(input);
+
     const prescription = await exercisePrescriptionRepository.create(
-      input,
+      validatedInput,
       orgId,
       userId
     );
@@ -203,9 +213,12 @@ export const exercisePrescriptionMutations = {
     requireStaff(context);
     const orgId = getOrganizationId(context);
 
+    // Validate input with Zod (runtime validation)
+    const validatedInput = UpdateExercisePrescriptionSchema.parse(input) as UpdateExercisePrescriptionInput;
+
     const prescription = await exercisePrescriptionRepository.update(
       id,
-      input,
+      validatedInput,
       orgId
     );
 
@@ -298,17 +311,20 @@ export const exercisePrescriptionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
+    // Validate input with Zod (runtime validation)
+    const validatedInput = AddPrescribedExerciseSchema.parse(input) as AddPrescribedExerciseInput;
+
     // Verify prescription access
     const prescription = await exercisePrescriptionRepository.findById(
-      input.prescriptionId,
+      validatedInput.prescriptionId,
       orgId
     );
     if (!prescription) {
-      throw new NotFoundError('Exercise Prescription', input.prescriptionId);
+      throw new NotFoundError('Exercise Prescription', validatedInput.prescriptionId);
     }
 
     const prescribedExercise = await prescribedExerciseRepository.create(
-      input,
+      validatedInput,
       userId
     );
 
@@ -337,9 +353,12 @@ export const exercisePrescriptionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
+    // Validate input with Zod (runtime validation)
+    const validatedInput = UpdatePrescribedExerciseSchema.parse(input) as UpdatePrescribedExerciseInput;
+
     const prescribedExercise = await prescribedExerciseRepository.update(
       id,
-      input,
+      validatedInput,
       userId,
       orgId
     );

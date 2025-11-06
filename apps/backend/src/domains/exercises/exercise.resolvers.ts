@@ -16,7 +16,12 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
-import { NotFoundError } from '@physio-ai/utils';
+import {
+  NotFoundError,
+  CreateExerciseSchema,
+  UpdateExerciseSchema,
+  DeleteExerciseSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -233,10 +238,13 @@ export const exerciseResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      // If isShared is true, organizationId should be null
-      const exerciseOrgId = input.isShared ? null : orgId;
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CreateExerciseSchema.parse(input) as CreateExerciseInput;
 
-      const exercise = await exerciseRepository.create(input, exerciseOrgId, userId);
+      // If isShared is true, organizationId should be null
+      const exerciseOrgId = validatedInput.isShared ? null : orgId;
+
+      const exercise = await exerciseRepository.create(validatedInput, exerciseOrgId, userId);
 
       // Audit log
       if (user) {
@@ -244,7 +252,7 @@ export const exerciseResolvers = {
           user,
           ResourceType.EXERCISE,
           exercise.id,
-          { name: input.name, category: input.category, isShared: input.isShared }
+          { name: validatedInput.name, category: validatedInput.category, isShared: validatedInput.isShared }
         );
       }
 
@@ -264,7 +272,10 @@ export const exerciseResolvers = {
       const orgId = getOrganizationId(context);
       const user = context.user;
 
-      const exercise = await exerciseRepository.update(id, input, orgId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdateExerciseSchema.parse(input) as UpdateExerciseInput;
+
+      const exercise = await exerciseRepository.update(id, validatedInput, orgId);
 
       // Audit log
       if (user) {
@@ -292,11 +303,14 @@ export const exerciseResolvers = {
       const orgId = getOrganizationId(context);
       const user = context.user;
 
-      await exerciseRepository.delete(id, orgId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = DeleteExerciseSchema.parse({ id });
+
+      await exerciseRepository.delete(validatedInput.id, orgId);
 
       // Audit log
       if (user) {
-        await AuditLogger.logUpdate(user, ResourceType.EXERCISE, id, { action: 'deleted' });
+        await AuditLogger.logUpdate(user, ResourceType.EXERCISE, validatedInput.id, { action: 'deleted' });
       }
 
       return true;

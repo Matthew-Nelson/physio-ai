@@ -16,7 +16,11 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
-import { NotFoundError } from '@physio-ai/utils';
+import {
+  NotFoundError,
+  CreateROMSessionSchema,
+  UpdateROMSessionSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = unknown;
 
@@ -97,7 +101,10 @@ export const romSessionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
-    const session = await romSessionRepository.create(input, orgId, userId);
+    // Validate input with Zod (runtime validation)
+    const validatedInput = CreateROMSessionSchema.parse(input) as CreateROMSessionInput;
+
+    const session = await romSessionRepository.create(validatedInput, orgId, userId);
 
     // Audit logging
     if (context.user) {
@@ -106,9 +113,9 @@ export const romSessionMutations = {
         ResourceType.ROM_SESSION,
         session.id,
         {
-          patientId: input.patientId,
-          jointType: input.jointType,
-          caseId: input.caseId,
+          patientId: validatedInput.patientId,
+          jointType: validatedInput.jointType,
+          caseId: validatedInput.caseId,
         }
       );
     }
@@ -128,7 +135,10 @@ export const romSessionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
-    const session = await romSessionRepository.update(id, input, orgId, userId);
+    // Validate input with Zod (runtime validation)
+    const validatedInput = UpdateROMSessionSchema.parse(input) as UpdateROMSessionInput;
+
+    const session = await romSessionRepository.update(id, validatedInput, orgId, userId);
 
     // Audit logging
     if (context.user) {
