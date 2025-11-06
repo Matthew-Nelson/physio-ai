@@ -103,6 +103,7 @@ npm run lint
 - Tests run with `maxWorkers: 1` (serial execution) to prevent database conflicts
 - Backend tests share a PostgreSQL test database and must run serially
 - PostgreSQL test database required: `physio_ai_test` (see `apps/backend/scripts/setup-test-db.sh`)
+- Uses `--forceExit` flag to handle async operations (database connections) that don't close immediately
 
 **Test Reporting:**
 - Tests now use Jest's multi-project runner for consolidated output
