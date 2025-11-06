@@ -72,10 +72,19 @@ npm run build:web
 ### Testing & Linting
 
 ```bash
-# Run all tests across workspaces (excludes archived ml library)
-npm test -w @physio-ai/backend -w @physio-ai/clinician-web -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
+# Run all tests (recommended - uses root Jest config)
+npm run test:all
 
-# Run tests for specific workspace
+# Run tests with coverage
+npm run test:coverage
+
+# Run tests in watch mode for development
+npm run test:watch
+
+# Run tests in CI mode (optimized for CI/CD)
+npm run test:ci
+
+# Run tests for specific workspace (if needed)
 npm test -w @physio-ai/backend
 npm test -w @physio-ai/clinician-web
 
@@ -89,6 +98,19 @@ npm run lint
 - **sample-lib**: 1 test (basic functionality)
 - **Other libs**: No tests (type-only or minimal utility libraries)
 - **ml library**: Archived - excluded from test runs
+
+**Test Configuration:**
+- Tests run with `maxWorkers: 1` (serial execution) to prevent database conflicts
+- Backend tests share a PostgreSQL test database and must run serially
+- PostgreSQL test database required: `physio_ai_test` (see `apps/backend/scripts/setup-test-db.sh`)
+- Uses `--forceExit` flag to handle async operations (database connections) that don't close immediately
+
+**Test Reporting:**
+- Tests now use Jest's multi-project runner for consolidated output
+- HTML test report: `test-results/test-report.html` (visual summary with failures)
+- JUnit XML report: `test-results/junit.xml` (CI/CD integration)
+- Coverage report: `coverage-merged/` (merged coverage across all projects)
+- All test reports are in `.gitignore` and generated on each test run
 
 ### Database Migrations
 

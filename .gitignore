@@ -93,6 +93,10 @@ DerivedData/
 
 test-output
 
+# Jest test results and coverage
+test-results/
+coverage-merged/
+
 # Next.js
 .next
 out
