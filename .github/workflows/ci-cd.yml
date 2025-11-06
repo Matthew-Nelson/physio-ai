@@ -161,7 +161,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
 
       - name: 🧪 Run all tests
-        run: npm test -w @physio-ai/backend -w @physio-ai/clinician-web -w @physio-ai/auth -w @physio-ai/types -w @physio-ai/utils -w @physio-ai/ui -w @physio-ai/sample-lib
+        run: npm run test:ci
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
           NODE_ENV: test
@@ -171,19 +171,40 @@ jobs:
         if: always()
         with:
           name: coverage-reports
-          path: coverage/
+          path: coverage-merged/
           retention-days: 30
+
+      - name: 📊 Upload test reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: test-results/
+          retention-days: 30
+
+      - name: 📊 Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: test-results/junit.xml
+          check_name: Test Results
+          comment_mode: off
 
       - name: 📈 Generate test summary
         if: always()
         run: |
           echo "## 🧪 Test Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "✅ All tests passed successfully!" >> $GITHUB_STEP_SUMMARY
+          if [ -f "test-results/junit.xml" ]; then
+            echo "📊 Detailed test reports available in artifacts:" >> $GITHUB_STEP_SUMMARY
+            echo "- HTML Report: test-report.html" >> $GITHUB_STEP_SUMMARY
+            echo "- JUnit XML: junit.xml" >> $GITHUB_STEP_SUMMARY
+            echo "- Coverage: coverage-merged/" >> $GITHUB_STEP_SUMMARY
+          fi
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- Test Database: PostgreSQL 17" >> $GITHUB_STEP_SUMMARY
           echo "- Migrations: ✅ Applied" >> $GITHUB_STEP_SUMMARY
-          echo "- HIPAA Compliance Tests: ✅ Passing" >> $GITHUB_STEP_SUMMARY
+          echo "- HIPAA Compliance Tests: ✅ Included" >> $GITHUB_STEP_SUMMARY
 
   # ============================================================================
   # JOB 5: BUILD - Verify Production Builds
