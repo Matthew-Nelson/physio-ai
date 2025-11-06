@@ -113,6 +113,12 @@ jobs:
     name: 🧪 Test Suite (PostgreSQL)
     runs-on: ubuntu-latest
 
+    # Required permissions for publish-unit-test-result-action
+    permissions:
+      checks: write        # Create check runs for test results
+      contents: read       # Checkout code
+      pull-requests: write # (Optional) Comment on PRs if needed
+
     # PostgreSQL service container
     services:
       postgres:
