@@ -48,7 +48,7 @@ export const phone = z
 export const date = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format. Use YYYY-MM-DD format (e.g., 1990-01-15)')
-  .refine((val) => {
+  .refine((val: string) => {
     const parsed = new Date(val);
     return !isNaN(parsed.getTime());
   }, 'Invalid date value');
@@ -99,3 +99,39 @@ export const password = z
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number');
+
+/**
+ * Validates non-negative integer (0 or positive)
+ * @param fieldName - Name of the field for error messages
+ */
+export const nonNegativeInt = (fieldName: string) =>
+  z.number().int().min(0, `${fieldName} must be 0 or greater`);
+
+/**
+ * Validates positive number (decimals allowed)
+ * @param fieldName - Name of the field for error messages
+ */
+export const positiveNumber = (fieldName: string) =>
+  z.number().positive(`${fieldName} must be a positive number`);
+
+/**
+ * Validates optional positive integer
+ * @param fieldName - Name of the field for error messages
+ */
+export const optionalPositiveInt = (fieldName: string) =>
+  z.number().int().positive(`${fieldName} must be a positive integer`).optional();
+
+/**
+ * Validates angle in degrees (0-360)
+ * Used for range of motion measurements
+ */
+export const degreesAngle = z
+  .number()
+  .min(0, 'Angle must be between 0 and 360 degrees')
+  .max(360, 'Angle must be between 0 and 360 degrees');
+
+/**
+ * Validates optional angle in degrees (0-360)
+ * Used for range of motion measurements
+ */
+export const optionalDegreesAngle = degreesAngle.optional();

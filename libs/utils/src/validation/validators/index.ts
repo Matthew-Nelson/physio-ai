@@ -13,4 +13,9 @@ export {
   nonEmptyString,
   positiveInt,
   password,
+  nonNegativeInt,
+  positiveNumber,
+  optionalPositiveInt,
+  degreesAngle,
+  optionalDegreesAngle,
 } from './common.js';
