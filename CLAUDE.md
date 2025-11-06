@@ -99,6 +99,11 @@ npm run lint
 - **Other libs**: No tests (type-only or minimal utility libraries)
 - **ml library**: Archived - excluded from test runs
 
+**Test Configuration:**
+- Tests run with `maxWorkers: 1` (serial execution) to prevent database conflicts
+- Backend tests share a PostgreSQL test database and must run serially
+- PostgreSQL test database required: `physio_ai_test` (see `apps/backend/scripts/setup-test-db.sh`)
+
 **Test Reporting:**
 - Tests now use Jest's multi-project runner for consolidated output
 - HTML test report: `test-results/test-report.html` (visual summary with failures)

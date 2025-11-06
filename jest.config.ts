@@ -12,6 +12,8 @@ const config: Config = {
     '<rootDir>/libs/ml',
     '<rootDir>/libs/sample-lib',
   ],
+  // Run tests serially to prevent database conflicts
+  maxWorkers: 1,
   reporters: [
     'default',
     [

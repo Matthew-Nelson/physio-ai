@@ -11,5 +11,4 @@ export default {
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   coverageDirectory: '../../coverage/libs/sample-lib',
-  passWithNoTests: true,
 };

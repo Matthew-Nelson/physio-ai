@@ -18,7 +18,7 @@
     "test:all": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:ci": "jest --ci --maxWorkers=2 --coverage",
+    "test:ci": "jest --ci --coverage",
     "setup:hooks": "bash scripts/setup-git-hooks.sh"
   },
   "private": true,
