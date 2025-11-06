@@ -19,5 +19,8 @@
     "build": "tsc --build tsconfig.lib.json",
     "test": "jest",
     "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2"
   }
 }

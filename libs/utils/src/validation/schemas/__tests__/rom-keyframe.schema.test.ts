@@ -8,7 +8,12 @@ import { CreateROMKeyframesSchema } from '../rom-keyframe.schema';
 describe('CreateROMKeyframesSchema', () => {
   const validInput = {
     romSessionId: '123e4567-e89b-12d3-a456-426614174000',
-    encryptedPayload: { data: 'encrypted-data', salt: 'abc123' },
+    encryptedPayload: {
+      encryptedData: 'base64-encrypted-data-here',
+      iv: 'initialization-vector-base64',
+      salt: 'salt-base64',
+      version: 'v1.0',
+    },
     frameCount: 120,
     durationMs: 5000,
     movementType: 'shoulder-flexion',
@@ -137,5 +142,70 @@ describe('CreateROMKeyframesSchema', () => {
     expect(() =>
       CreateROMKeyframesSchema.parse({ ...validInput, qualityScore: 'a'.repeat(51) })
     ).toThrow();
+  });
+
+  // Tests for encrypted payload structure validation
+  it('should reject encryptedPayload missing encryptedData', () => {
+    const { encryptedData, ...payload } = validInput.encryptedPayload;
+    expect(() =>
+      CreateROMKeyframesSchema.parse({ ...validInput, encryptedPayload: payload })
+    ).toThrow(); // Zod will throw "expected string, received undefined"
+  });
+
+  it('should reject encryptedPayload missing iv', () => {
+    const { iv, ...payload } = validInput.encryptedPayload;
+    expect(() =>
+      CreateROMKeyframesSchema.parse({ ...validInput, encryptedPayload: payload })
+    ).toThrow(); // Zod will throw "expected string, received undefined"
+  });
+
+  it('should reject encryptedPayload missing salt', () => {
+    const { salt, ...payload } = validInput.encryptedPayload;
+    expect(() =>
+      CreateROMKeyframesSchema.parse({ ...validInput, encryptedPayload: payload })
+    ).toThrow(); // Zod will throw "expected string, received undefined"
+  });
+
+  it('should reject encryptedPayload missing version', () => {
+    const { version, ...payload } = validInput.encryptedPayload;
+    expect(() =>
+      CreateROMKeyframesSchema.parse({ ...validInput, encryptedPayload: payload })
+    ).toThrow(); // Zod will throw "expected string, received undefined"
+  });
+
+  it('should reject encryptedPayload with empty encryptedData', () => {
+    expect(() =>
+      CreateROMKeyframesSchema.parse({
+        ...validInput,
+        encryptedPayload: { ...validInput.encryptedPayload, encryptedData: '' },
+      })
+    ).toThrow('Encrypted data is required');
+  });
+
+  it('should reject encryptedPayload with empty iv', () => {
+    expect(() =>
+      CreateROMKeyframesSchema.parse({
+        ...validInput,
+        encryptedPayload: { ...validInput.encryptedPayload, iv: '' },
+      })
+    ).toThrow('Initialization vector is required');
+  });
+
+  it('should reject encryptedPayload with empty salt', () => {
+    expect(() =>
+      CreateROMKeyframesSchema.parse({
+        ...validInput,
+        encryptedPayload: { ...validInput.encryptedPayload, salt: '' },
+      })
+    ).toThrow('Salt is required');
+  });
+
+  it('should reject encryptedPayload with empty version', () => {
+    expect(() =>
+      CreateROMKeyframesSchema.parse({
+        ...validInput,
+        encryptedPayload: { ...validInput.encryptedPayload, version: '' },
+      })
+    ).toThrow('Encryption version is required');
   });
 });
