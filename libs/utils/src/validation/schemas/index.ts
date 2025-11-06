@@ -57,8 +57,10 @@ export {
   DifficultyLevelEnum,
   CreateExerciseSchema,
   UpdateExerciseSchema,
+  DeleteExerciseSchema,
   type CreateExerciseInput,
   type UpdateExerciseInput,
+  type DeleteExerciseInput,
 } from './exercise.schema.js';
 
 // Appointment schemas

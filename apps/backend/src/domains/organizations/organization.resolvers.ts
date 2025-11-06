@@ -14,7 +14,11 @@ import {
 import { AuditLogger, AuditAction, ResourceType } from '../shared/audit-logger';
 import { organizationRepository } from './organization.repository';
 import { UpdateOrganizationInput } from './organization.types';
-import { AuthorizationError } from '@physio-ai/utils';
+import {
+  AuthorizationError,
+  UpdateOrganizationSchema,
+  AcceptHipaaAgreementSchema,
+} from '@physio-ai/utils';
 
 /**
  * GraphQL resolver parent (unused in these resolvers)
@@ -110,9 +114,12 @@ export const organizationResolvers = {
         throw AuthorizationError.organizationAccess();
       }
 
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdateOrganizationSchema.parse(input) as UpdateOrganizationInput;
+
       const organization = await organizationRepository.update(
         id,
-        input,
+        validatedInput,
         user.id
       );
 
@@ -121,7 +128,7 @@ export const organizationResolvers = {
         user,
         ResourceType.ORGANIZATION,
         id,
-        { updatedFields: Object.keys(input) }
+        { updatedFields: Object.keys(validatedInput) }
       );
 
       return organization;
@@ -138,13 +145,16 @@ export const organizationResolvers = {
     ) => {
       const user = requireAdmin(context);
 
+      // Validate input with Zod (runtime validation)
+      const validatedInput = AcceptHipaaAgreementSchema.parse({ organizationId });
+
       // Ensure user is accepting for their own organization
-      if (user.organization_id !== organizationId) {
+      if (user.organization_id !== validatedInput.organizationId) {
         throw AuthorizationError.organizationAccess();
       }
 
       const organization = await organizationRepository.acceptHipaaAgreement(
-        organizationId,
+        validatedInput.organizationId,
         user.id
       );
 
@@ -153,7 +163,7 @@ export const organizationResolvers = {
         user,
         action: 'HIPAA_AGREEMENT_ACCEPTED',
         resourceType: ResourceType.ORGANIZATION,
-        resourceId: organizationId,
+        resourceId: validatedInput.organizationId,
         containsPHI: false,
         riskLevel: 'HIGH',
         details: {

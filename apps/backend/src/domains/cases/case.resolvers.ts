@@ -16,6 +16,11 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import {
+  CreateCaseSchema,
+  UpdateCaseSchema,
+  CloseCaseSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -198,7 +203,10 @@ export const caseResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      const caseRecord = await caseRepository.create(input, orgId, userId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CreateCaseSchema.parse(input) as CreateCaseInput;
+
+      const caseRecord = await caseRepository.create(validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
@@ -206,7 +214,7 @@ export const caseResolvers = {
           user,
           ResourceType.CASE,
           caseRecord.id,
-          { patientId: input.patientId, diagnosis: input.diagnosis }
+          { patientId: validatedInput.patientId, diagnosis: validatedInput.diagnosis }
         );
       }
 
@@ -227,7 +235,10 @@ export const caseResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
-      const caseRecord = await caseRepository.update(id, input, orgId, userId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdateCaseSchema.parse(input) as UpdateCaseInput;
+
+      const caseRecord = await caseRepository.update(id, validatedInput, orgId, userId);
 
       // Audit log
       if (user) {
@@ -235,7 +246,7 @@ export const caseResolvers = {
           user,
           ResourceType.CASE,
           id,
-          { updatedFields: Object.keys(input) }
+          { updatedFields: Object.keys(validatedInput) }
         );
       }
 
@@ -260,19 +271,22 @@ export const caseResolvers = {
       const userId = getUserId(context);
       const user = context.user;
 
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CloseCaseSchema.parse({ id, dischargeSummary, outcomeStatus });
+
       const caseRecord = await caseRepository.close(
-        id,
+        validatedInput.id,
         orgId,
         userId,
-        dischargeSummary,
-        outcomeStatus
+        validatedInput.dischargeSummary,
+        validatedInput.outcomeStatus
       );
 
       // Audit log
       if (user) {
-        await AuditLogger.logUpdate(user, ResourceType.CASE, id, {
+        await AuditLogger.logUpdate(user, ResourceType.CASE, validatedInput.id, {
           action: 'closed',
-          outcomeStatus,
+          outcomeStatus: validatedInput.outcomeStatus,
         });
       }
 

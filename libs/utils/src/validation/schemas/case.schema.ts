@@ -11,7 +11,7 @@ import { uuid, date, nonEmptyString, nonNegativeInt, optionalPositiveInt } from 
 /**
  * Enum for case status
  */
-export const CaseStatusEnum = z.enum(['ACTIVE', 'INACTIVE', 'DISCHARGED']);
+export const CaseStatusEnum = z.enum(['ACTIVE', 'CLOSED', 'ON_HOLD']);
 
 /**
  * Enum for case outcome status

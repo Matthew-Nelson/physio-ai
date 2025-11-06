@@ -6,22 +6,22 @@
  */
 
 import { z } from 'zod';
-import { nonEmptyString, optionalPositiveInt } from '../validators/common.js';
+import { nonEmptyString, optionalPositiveInt, uuid } from '../validators/common.js';
 
 /**
  * Enum for exercise categories
  */
-export const ExerciseCategoryEnum = z.enum(['STRENGTH', 'FLEXIBILITY', 'BALANCE', 'CARDIO', 'OTHER']);
+export const ExerciseCategoryEnum = z.enum(['strength', 'flexibility', 'balance', 'cardio', 'other']);
 
 /**
  * Enum for movement complexity types
  */
-export const MovementTypeEnum = z.enum(['SINGLE_JOINT', 'COMPOUND', 'FUNCTIONAL']);
+export const MovementTypeEnum = z.enum(['single_joint', 'compound', 'functional']);
 
 /**
  * Enum for exercise difficulty levels
  */
-export const DifficultyLevelEnum = z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']);
+export const DifficultyLevelEnum = z.enum(['beginner', 'intermediate', 'advanced']);
 
 /**
  * Schema for createExercise mutation
@@ -50,6 +50,15 @@ export const CreateExerciseSchema = z.object({
  */
 export const UpdateExerciseSchema = CreateExerciseSchema.partial();
 
+/**
+ * Schema for deleteExercise mutation
+ * Validates exercise deletion by ID
+ */
+export const DeleteExerciseSchema = z.object({
+  id: uuid,
+});
+
 // Export inferred types
 export type CreateExerciseInput = z.infer<typeof CreateExerciseSchema>;
 export type UpdateExerciseInput = z.infer<typeof UpdateExerciseSchema>;
+export type DeleteExerciseInput = z.infer<typeof DeleteExerciseSchema>;

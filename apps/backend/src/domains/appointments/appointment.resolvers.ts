@@ -15,6 +15,11 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import {
+  CreateAppointmentSchema,
+  UpdateAppointmentSchema,
+  CancelAppointmentSchema,
+} from '@physio-ai/utils';
 
 type ResolverParent = Record<string, never>;
 
@@ -146,9 +151,12 @@ export const appointmentResolvers = {
       const user = requireStaff(context);
       const orgId = getOrganizationId(context);
 
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CreateAppointmentSchema.parse(input) as CreateAppointmentInput;
+
       // Use the context user as the clinician (or could be from input if needed)
       const appointment = await appointmentRepository.create(
-        input,
+        validatedInput,
         orgId,
         user.id, // clinician creating the appointment
         user.id  // created_by
@@ -158,7 +166,7 @@ export const appointmentResolvers = {
         user,
         ResourceType.APPOINTMENT,
         appointment.id,
-        { patientId: input.patientId, appointmentType: input.appointmentType }
+        { patientId: validatedInput.patientId, appointmentType: validatedInput.appointmentType }
       );
 
       return appointment;
@@ -176,16 +184,19 @@ export const appointmentResolvers = {
       const user = requireStaff(context);
       const orgId = getOrganizationId(context);
 
+      // Validate input with Zod (runtime validation)
+      const validatedInput = UpdateAppointmentSchema.parse(input) as UpdateAppointmentInput;
+
       // Verify appointment exists and belongs to org
       await appointmentRepository.findByIdOrFail(id, orgId);
 
-      const appointment = await appointmentRepository.update(id, input, orgId, user.id);
+      const appointment = await appointmentRepository.update(id, validatedInput, orgId, user.id);
 
       await AuditLogger.logUpdate(
         user,
         ResourceType.APPOINTMENT,
         id,
-        { updatedFields: Object.keys(input) }
+        { updatedFields: Object.keys(validatedInput) }
       );
 
       return appointment;
@@ -203,16 +214,24 @@ export const appointmentResolvers = {
       const user = requireStaff(context);
       const orgId = getOrganizationId(context);
 
-      // Verify appointment exists and belongs to org
-      await appointmentRepository.findByIdOrFail(id, orgId);
+      // Validate input with Zod (runtime validation)
+      const validatedInput = CancelAppointmentSchema.parse({ id, reason });
 
-      const appointment = await appointmentRepository.cancel(id, reason, orgId, user.id);
+      // Verify appointment exists and belongs to org
+      await appointmentRepository.findByIdOrFail(validatedInput.id, orgId);
+
+      const appointment = await appointmentRepository.cancel(
+        validatedInput.id,
+        validatedInput.reason,
+        orgId,
+        user.id
+      );
 
       await AuditLogger.logUpdate(
         user,
         ResourceType.APPOINTMENT,
-        id,
-        { action: 'cancelled', reason }
+        validatedInput.id,
+        { action: 'cancelled', reason: validatedInput.reason }
       );
 
       return appointment;

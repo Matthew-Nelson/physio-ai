@@ -16,12 +16,12 @@ describe('CaseStatusEnum', () => {
     expect(() => CaseStatusEnum.parse('ACTIVE')).not.toThrow();
   });
 
-  it('should accept INACTIVE status', () => {
-    expect(() => CaseStatusEnum.parse('INACTIVE')).not.toThrow();
+  it('should accept CLOSED status', () => {
+    expect(() => CaseStatusEnum.parse('CLOSED')).not.toThrow();
   });
 
-  it('should accept DISCHARGED status', () => {
-    expect(() => CaseStatusEnum.parse('DISCHARGED')).not.toThrow();
+  it('should accept ON_HOLD status', () => {
+    expect(() => CaseStatusEnum.parse('ON_HOLD')).not.toThrow();
   });
 
   it('should reject invalid status', () => {
@@ -179,7 +179,7 @@ describe('UpdateCaseSchema', () => {
 
   it('should accept valid status update', () => {
     expect(() =>
-      UpdateCaseSchema.parse({ status: 'DISCHARGED' })
+      UpdateCaseSchema.parse({ status: 'CLOSED' })
     ).not.toThrow();
   });
 
