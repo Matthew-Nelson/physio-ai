@@ -14,37 +14,37 @@ import {
 
 describe('IntensityEnum', () => {
   it('should accept LOW intensity', () => {
-    expect(() => IntensityEnum.parse('LOW')).not.toThrow();
+    expect(() => IntensityEnum.parse('low')).not.toThrow();
   });
 
   it('should accept MODERATE intensity', () => {
-    expect(() => IntensityEnum.parse('MODERATE')).not.toThrow();
+    expect(() => IntensityEnum.parse('moderate')).not.toThrow();
   });
 
   it('should accept HIGH intensity', () => {
-    expect(() => IntensityEnum.parse('HIGH')).not.toThrow();
+    expect(() => IntensityEnum.parse('high')).not.toThrow();
   });
 
   it('should reject invalid intensity value', () => {
     expect(() => IntensityEnum.parse('EXTREME')).toThrow();
   });
 
-  it('should enforce case sensitivity', () => {
-    expect(() => IntensityEnum.parse('low')).toThrow();
+  it('should reject uppercase values', () => {
+    expect(() => IntensityEnum.parse('LOW')).toThrow();
   });
 });
 
 describe('PrescriptionStatusEnum', () => {
   it('should accept ACTIVE status', () => {
-    expect(() => PrescriptionStatusEnum.parse('ACTIVE')).not.toThrow();
+    expect(() => PrescriptionStatusEnum.parse('active')).not.toThrow();
   });
 
   it('should accept COMPLETED status', () => {
-    expect(() => PrescriptionStatusEnum.parse('COMPLETED')).not.toThrow();
+    expect(() => PrescriptionStatusEnum.parse('completed')).not.toThrow();
   });
 
   it('should accept CANCELLED status', () => {
-    expect(() => PrescriptionStatusEnum.parse('CANCELLED')).not.toThrow();
+    expect(() => PrescriptionStatusEnum.parse('cancelled')).not.toThrow();
   });
 
   it('should reject invalid status value', () => {
@@ -173,7 +173,7 @@ describe('UpdateExercisePrescriptionSchema', () => {
 
   it('should accept valid status update', () => {
     expect(() =>
-      UpdateExercisePrescriptionSchema.parse({ status: 'COMPLETED' })
+      UpdateExercisePrescriptionSchema.parse({ status: 'completed' })
     ).not.toThrow();
   });
 
@@ -305,19 +305,19 @@ describe('AddPrescribedExerciseSchema', () => {
 
   it('should accept valid intensity LOW', () => {
     expect(() =>
-      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'LOW' })
+      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'low' })
     ).not.toThrow();
   });
 
   it('should accept valid intensity MODERATE', () => {
     expect(() =>
-      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'MODERATE' })
+      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'moderate' })
     ).not.toThrow();
   });
 
   it('should accept valid intensity HIGH', () => {
     expect(() =>
-      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'HIGH' })
+      AddPrescribedExerciseSchema.parse({ ...validInputWithExerciseId, intensity: 'high' })
     ).not.toThrow();
   });
 
@@ -328,7 +328,7 @@ describe('AddPrescribedExerciseSchema', () => {
       reps: 10,
       durationSeconds: 60,
       restSeconds: 30,
-      intensity: 'MODERATE' as const,
+      intensity: 'moderate' as const,
       clinicianNotes: 'Focus on form',
       progressionNotes: 'Increase reps next week',
     };

@@ -10,13 +10,15 @@ import { date, uuid, nonEmptyString, nonNegativeInt, optionalPositiveInt } from 
 
 /**
  * Enum for exercise intensity levels
+ * Values match database storage (lowercase)
  */
-export const IntensityEnum = z.enum(['LOW', 'MODERATE', 'HIGH']);
+export const IntensityEnum = z.enum(['low', 'moderate', 'high']);
 
 /**
  * Enum for prescription status
+ * Values match database storage (lowercase)
  */
-export const PrescriptionStatusEnum = z.enum(['ACTIVE', 'COMPLETED', 'CANCELLED']);
+export const PrescriptionStatusEnum = z.enum(['active', 'completed', 'cancelled']);
 
 /**
  * Schema for createExercisePrescription mutation
