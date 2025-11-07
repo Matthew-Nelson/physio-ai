@@ -1,0 +1,6 @@
+# Generated files (regenerate with npm scripts)
+dashboard.html
+STATUS.md
+
+# Raw CSV imports (keep in raw/ but don't track changes)
+raw/*.csv

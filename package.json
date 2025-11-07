@@ -19,7 +19,11 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage --forceExit",
     "test:ci": "jest --ci --coverage --forceExit",
-    "setup:hooks": "bash scripts/setup-git-hooks.sh"
+    "setup:hooks": "bash scripts/setup-git-hooks.sh",
+    "epic:import": "node scripts/epic/csv-to-json.js",
+    "epic:list": "node scripts/epic/list-epics.js",
+    "epic:dashboard": "node scripts/epic/generate-dashboard.js && open epics/dashboard.html",
+    "epic:report": "node scripts/epic/generate-report.js"
   },
   "private": true,
   "dependencies": {
