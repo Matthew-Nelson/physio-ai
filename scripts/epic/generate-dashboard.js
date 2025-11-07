@@ -1,0 +1,705 @@
+#!/usr/bin/env node
+
+/**
+ * Generate HTML Dashboard for Epics
+ *
+ * Creates a dense, information-rich HTML dashboard with collapsible stories
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const EPICS_DIR = path.join(__dirname, '../../epics');
+const ACTIVE_DIR = path.join(EPICS_DIR, 'active');
+const OUTPUT_FILE = path.join(EPICS_DIR, 'dashboard.html');
+
+function readEpics() {
+  if (!fs.existsSync(ACTIVE_DIR)) {
+    console.error('❌ No active directory found. Run npm run epic:import first.');
+    process.exit(1);
+  }
+
+  const files = fs.readdirSync(ACTIVE_DIR).filter(f => f.endsWith('.json'));
+
+  if (files.length === 0) {
+    console.error('❌ No epic JSON files found.');
+    process.exit(1);
+  }
+
+  const epics = files.map(file => {
+    const filePath = path.join(ACTIVE_DIR, file);
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  });
+
+  // Sort by priority
+  epics.sort((a, b) => {
+    const priorityOrder = { P0: 0, P1: 1, P2: 2, P3: 3 };
+    return priorityOrder[a.epic.priority] - priorityOrder[b.epic.priority];
+  });
+
+  return epics;
+}
+
+function generateHTML(epics) {
+  const epicData = JSON.stringify(epics);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Physio AI - Product Roadmap</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #f5f5f5;
+      padding: 1rem;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    select, input {
+      padding: 0.4rem 0.75rem;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 4px;
+      font-size: 0.875rem;
+      background: rgba(255,255,255,0.95);
+      min-width: 120px;
+    }
+
+    input {
+      min-width: 200px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 1.5rem;
+      padding: 1rem 1.5rem;
+      background: #fafafa;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 0.875rem;
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stat-label {
+      color: #666;
+    }
+
+    .stat-value {
+      font-weight: 700;
+      color: #333;
+    }
+
+    .epic-container {
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .epic-header {
+      display: flex;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background: #fafafa;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.2s;
+      gap: 1rem;
+    }
+
+    .epic-header:hover {
+      background: #f0f0f0;
+    }
+
+    .epic-toggle {
+      font-size: 1.2rem;
+      color: #666;
+      width: 20px;
+      transition: transform 0.2s;
+    }
+
+    .epic-container.collapsed .epic-toggle {
+      transform: rotate(-90deg);
+    }
+
+    .epic-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .epic-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #333;
+    }
+
+    .epic-meta {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .badge {
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-p0 { background: #ffebee; color: #c62828; }
+    .badge-p1 { background: #fff3e0; color: #e65100; }
+    .badge-p2 { background: #fff9c4; color: #f57f17; }
+    .badge-p3 { background: #f5f5f5; color: #616161; }
+
+    .progress-bar {
+      width: 100px;
+      height: 6px;
+      background: #e0e0e0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .stories-container {
+      display: none;
+    }
+
+    .epic-container:not(.collapsed) .stories-container {
+      display: block;
+    }
+
+    .story-row {
+      display: grid;
+      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      border-bottom: 1px solid #f0f0f0;
+      align-items: center;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .story-row:hover {
+      background: #fafafa;
+    }
+
+    .story-row.expanded {
+      background: #f5f5ff;
+    }
+
+    .story-priority {
+      font-weight: 700;
+      color: #667eea;
+      text-align: center;
+    }
+
+    .story-status {
+      font-size: 1.2rem;
+      text-align: center;
+    }
+
+    .story-effort {
+      text-align: center;
+      font-weight: 600;
+      color: #666;
+    }
+
+    .story-name {
+      font-weight: 500;
+      color: #333;
+    }
+
+    .story-agent {
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .story-vertical {
+      font-size: 0.8rem;
+      color: #666;
+      text-align: center;
+    }
+
+    .story-blockers {
+      font-size: 0.75rem;
+      color: #d32f2f;
+    }
+
+    .story-details {
+      display: none;
+      grid-column: 1 / -1;
+      padding: 1rem 1.5rem;
+      background: #f9f9ff;
+      border-top: 1px solid #e8e8ff;
+      font-size: 0.85rem;
+    }
+
+    .story-row.expanded .story-details {
+      display: block;
+    }
+
+    .detail-section {
+      margin-bottom: 1rem;
+    }
+
+    .detail-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-label {
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 0.25rem;
+    }
+
+    .detail-content {
+      color: #666;
+      white-space: pre-wrap;
+    }
+
+    .ai-note {
+      padding: 0.5rem;
+      background: white;
+      border-left: 3px solid #667eea;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .ai-note-meta {
+      color: #999;
+      font-size: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .local-change {
+      padding: 0.5rem;
+      background: white;
+      border-left: 3px solid #ff9800;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .story-headers {
+      display: grid;
+      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px;
+      gap: 1rem;
+      padding: 0.5rem 1.5rem;
+      background: #fafafa;
+      border-bottom: 2px solid #e0e0e0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .header-priority { text-align: center; }
+    .header-status { text-align: center; }
+    .header-effort { text-align: center; }
+    .header-vertical { text-align: center; }
+
+    .empty-state {
+      padding: 3rem;
+      text-align: center;
+      color: #999;
+    }
+
+    footer {
+      padding: 1rem 1.5rem;
+      text-align: center;
+      color: #999;
+      font-size: 0.8rem;
+      background: #fafafa;
+      border-top: 1px solid #e0e0e0;
+    }
+
+    @media (max-width: 1200px) {
+      .story-row {
+        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px;
+      }
+
+      .story-agent,
+      .story-blockers {
+        display: none;
+      }
+
+      .story-headers {
+        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px;
+      }
+
+      .header-agent,
+      .header-blockers {
+        display: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 0;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .stats {
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .story-row {
+        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 0.8rem;
+      }
+
+      .story-effort,
+      .story-vertical {
+        display: none;
+      }
+
+      .story-headers {
+        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px;
+        gap: 0.5rem;
+        padding: 0.5rem;
+      }
+
+      .header-effort,
+      .header-vertical {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏥 Physio AI Roadmap</h1>
+      <div class="filters">
+        <select id="epicFilter">
+          <option value="">All Epics</option>
+        </select>
+        <select id="statusFilter">
+          <option value="">All Statuses</option>
+          <option value="To Do">To Do</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Review">Review</option>
+          <option value="Done">Done</option>
+          <option value="Blocked">Blocked</option>
+        </select>
+        <select id="agentFilter">
+          <option value="">All Agents</option>
+          <option value="backend-architect">backend-architect</option>
+          <option value="frontend-architect">frontend-architect</option>
+          <option value="code-reviewer">code-reviewer</option>
+          <option value="general-purpose">general-purpose</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="Search stories...">
+      </div>
+    </header>
+
+    <div class="stats" id="stats"></div>
+    <div id="epics-container"></div>
+
+    <footer>
+      Generated: ${new Date().toLocaleString()} | Physio AI Platform
+    </footer>
+  </div>
+
+  <script>
+    const EPICS_DATA = ${epicData};
+
+    function getStatusEmoji(status) {
+      const emojis = {
+        'To Do': '⬜',
+        'In Progress': '🔵',
+        'Review': '🟡',
+        'Done': '✅',
+        'Blocked': '🔴',
+        'Closed': '⚫',
+      };
+      return emojis[status] || '◻️';
+    }
+
+    function renderStats() {
+      let totalStories = 0;
+      let completedStories = 0;
+      let inProgressStories = 0;
+      let blockedStories = 0;
+      let todoStories = 0;
+
+      EPICS_DATA.forEach(epicData => {
+        epicData.epic.stories.forEach(story => {
+          totalStories++;
+          if (story.status === 'Done' || story.status === 'Closed') completedStories++;
+          else if (story.status === 'In Progress') inProgressStories++;
+          else if (story.status === 'Blocked') blockedStories++;
+          else if (story.status === 'To Do') todoStories++;
+        });
+      });
+
+      const completionRate = totalStories > 0 ? Math.round((completedStories / totalStories) * 100) : 0;
+
+      document.getElementById('stats').innerHTML = \`
+        <div class="stat">
+          <span class="stat-label">Epics:</span>
+          <span class="stat-value">\${EPICS_DATA.length}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Total Stories:</span>
+          <span class="stat-value">\${totalStories}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">To Do:</span>
+          <span class="stat-value">\${todoStories}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">In Progress:</span>
+          <span class="stat-value">\${inProgressStories}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Done:</span>
+          <span class="stat-value">\${completedStories} (\${completionRate}%)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Blocked:</span>
+          <span class="stat-value">\${blockedStories}</span>
+        </div>
+      \`;
+    }
+
+    function toggleEpic(epicIndex) {
+      const epicEl = document.querySelector(\`[data-epic-index="\${epicIndex}"]\`);
+      if (epicEl) {
+        epicEl.classList.toggle('collapsed');
+      }
+    }
+
+    function toggleStory(epicIndex, storyIndex) {
+      const storyEl = document.querySelector(\`[data-epic-index="\${epicIndex}"][data-story-index="\${storyIndex}"]\`);
+      if (storyEl) {
+        storyEl.classList.toggle('expanded');
+      }
+      event.stopPropagation();
+    }
+
+    function renderEpics() {
+      const container = document.getElementById('epics-container');
+      const epicFilter = document.getElementById('epicFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+      const agentFilter = document.getElementById('agentFilter').value;
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+      let html = '';
+
+      EPICS_DATA.forEach((epicData, epicIndex) => {
+        const epic = epicData.epic;
+
+        if (epicFilter && epic.name !== epicFilter) return;
+
+        // Filter and sort stories
+        let filteredStories = epic.stories.filter(story => {
+          if (statusFilter && story.status !== statusFilter) return false;
+          if (agentFilter && story.assignedAgent !== agentFilter) return false;
+          if (searchTerm && !story.name.toLowerCase().includes(searchTerm) && !story.description.toLowerCase().includes(searchTerm)) return false;
+          return true;
+        });
+
+        // Sort by priority order
+        filteredStories.sort((a, b) => a.priorityOrder - b.priorityOrder);
+
+        if (filteredStories.length === 0 && (statusFilter || agentFilter || searchTerm)) return;
+
+        const priorityClass = \`badge-\${epic.priority.toLowerCase()}\`;
+        const progressPercent = Math.round(epic.progress * 100);
+
+        html += \`
+          <div class="epic-container" data-epic-index="\${epicIndex}">
+            <div class="epic-header" onclick="toggleEpic(\${epicIndex})">
+              <span class="epic-toggle">▼</span>
+              <div class="epic-info">
+                <span class="epic-name">\${epic.name}</span>
+                <span class="badge \${priorityClass}">\${epic.priority}</span>
+                <span class="epic-meta">
+                  <span>\${epic.status}</span>
+                  <span>•</span>
+                  <span>Target: \${epic.targetRelease || 'TBD'}</span>
+                  <span>•</span>
+                  <span>\${filteredStories.length} stories</span>
+                </span>
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width: \${progressPercent}%"></div>
+                </div>
+                <span style="font-size: 0.8rem; color: #666;">\${progressPercent}%</span>
+              </div>
+            </div>
+            <div class="stories-container">
+              <div class="story-headers">
+                <div class="header-priority">P#</div>
+                <div class="header-status">Status</div>
+                <div class="header-effort">Effort</div>
+                <div>Story</div>
+                <div>Agent</div>
+                <div class="header-vertical">Vertical</div>
+                <div>Blockers</div>
+              </div>
+              \${filteredStories.map((story, storyIndex) => {
+                const statusEmoji = getStatusEmoji(story.status);
+                const hasBlockers = story.blockers && story.blockers.length > 0 && story.blockers[0] !== 'None';
+                const blockerText = hasBlockers ? story.blockers.join(', ') : '';
+
+                return \`
+                  <div class="story-row" data-epic-index="\${epicIndex}" data-story-index="\${storyIndex}" onclick="toggleStory(\${epicIndex}, \${storyIndex})">
+                    <div class="story-priority">\${story.priorityOrder}</div>
+                    <div class="story-status">\${statusEmoji}</div>
+                    <div class="story-effort">\${story.effort || '-'}</div>
+                    <div class="story-name">\${story.name}</div>
+                    <div class="story-agent">\${story.assignedAgent || 'unassigned'}</div>
+                    <div class="story-vertical">\${story.vertical}</div>
+                    <div class="story-blockers">\${blockerText}</div>
+                    <div class="story-details">
+                      \${story.description ? \`
+                        <div class="detail-section">
+                          <div class="detail-label">Description</div>
+                          <div class="detail-content">\${story.description}</div>
+                        </div>
+                      \` : ''}
+                      \${story.aiNotes && story.aiNotes.length > 0 ? \`
+                        <div class="detail-section">
+                          <div class="detail-label">AI Notes (\${story.aiNotes.length})</div>
+                          \${story.aiNotes.map(note => \`
+                            <div class="ai-note">
+                              <div class="ai-note-meta">\${note.agent} • \${new Date(note.timestamp).toLocaleString()}</div>
+                              <div>\${note.note}</div>
+                            </div>
+                          \`).join('')}
+                        </div>
+                      \` : ''}
+                      \${story.localChanges && story.localChanges.length > 0 ? \`
+                        <div class="detail-section">
+                          <div class="detail-label">Recent Changes (\${story.localChanges.length})</div>
+                          \${story.localChanges.slice(-3).map(change => \`
+                            <div class="local-change">
+                              <div class="ai-note-meta">\${change.agent} • \${new Date(change.timestamp).toLocaleString()}</div>
+                              <div><strong>\${change.field}:</strong> \${JSON.stringify(change.oldValue)} → \${JSON.stringify(change.newValue)}</div>
+                              \${change.notes ? \`<div style="margin-top: 0.25rem; color: #666;">\${change.notes}</div>\` : ''}
+                            </div>
+                          \`).join('')}
+                        </div>
+                      \` : ''}
+                      <div class="detail-section">
+                        <div class="detail-label">Metadata</div>
+                        <div class="detail-content" style="font-size: 0.75rem;">
+                          ID: \${story.id}<br>
+                          Last Modified: \${new Date(story.lastModified).toLocaleString()}<br>
+                          Sync Status: \${story.syncStatus}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                \`;
+              }).join('')}
+            </div>
+          </div>
+        \`;
+      });
+
+      if (!html) {
+        html = '<div class="empty-state">No stories match the current filters.</div>';
+      }
+
+      container.innerHTML = html;
+    }
+
+    function initFilters() {
+      const epicFilter = document.getElementById('epicFilter');
+      EPICS_DATA.forEach(epicData => {
+        const option = document.createElement('option');
+        option.value = epicData.epic.name;
+        option.textContent = epicData.epic.name;
+        epicFilter.appendChild(option);
+      });
+
+      document.getElementById('epicFilter').addEventListener('change', renderEpics);
+      document.getElementById('statusFilter').addEventListener('change', renderEpics);
+      document.getElementById('agentFilter').addEventListener('change', renderEpics);
+      document.getElementById('searchInput').addEventListener('input', renderEpics);
+    }
+
+    // Initialize
+    renderStats();
+    renderEpics();
+    initFilters();
+  </script>
+</body>
+</html>`;
+}
+
+function main() {
+  console.log('🎨 Generating HTML dashboard...\n');
+
+  const epics = readEpics();
+  const html = generateHTML(epics);
+
+  fs.writeFileSync(OUTPUT_FILE, html, 'utf-8');
+
+  console.log('✅ Dashboard generated!');
+  console.log(`   File: ${OUTPUT_FILE}`);
+  console.log(`   Epics: ${epics.length}`);
+  console.log(`   Stories: ${epics.reduce((sum, e) => sum + e.epic.stories.length, 0)}\n`);
+  console.log('💡 Open with: npm run epic:dashboard\n');
+}
+
+main();

@@ -1,0 +1,344 @@
+{
+  "epic": {
+    "name": "Architecture Improvement & Production Readiness",
+    "description": "Complete the 6-7 week architecture roadmap: finish validation (P1-P3), add production features (caching, jobs, storage), implement security (rate limiting, monitoring). Currently at 65% completion (Weeks 1-3 complete, Week 4 partial).",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P0",
+    "progress": 0.65,
+    "status": "In Progress",
+    "targetRelease": "2025-02-15",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-07T22:39:23.899Z",
+    "stories": [
+      {
+        "name": "Analyze frontend forms for validation coverage",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "",
+        "effort": "S",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 1,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "9e661849-7dd3-4fbb-b9cf-6cdf00174302",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P1 Validation: Cases domain (Backend)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Create Zod schemas for Cases domain mutations: createCase, updateCase, closeCase. Add schemas to libs/utils/src/validation/schemas/case.schema.ts. Write comprehensive tests. Integrate into case resolvers.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "8860a056-fc9e-4550-bf36-2941530743b7",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P1 Frontend Validation: Cases domain",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE",
+          "Waiting on Decision"
+        ],
+        "description": "",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "49d6be9c-b258-4528-9bae-43726d8d043e",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P1 Validation: ROM domain (Backend)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Create Zod schemas for ROM domain mutations: createROMSession, createROMKeyframes. Complex validation for joint types, movement types, angle ranges, and encrypted keyframe payloads.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "e09c23f4-c60f-42c1-8911-37e910719213",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P1 Frontend Validation: ROM domain",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE",
+          "Waiting on Decision"
+        ],
+        "description": "",
+        "effort": "S",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "aaf4b447-01d4-4404-af3b-4a5926ca7055",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P2 Validation: Exercises domain (Backend)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE"
+        ],
+        "description": "Create Zod schemas for Exercise domain (largest): createExercise, createPrescription, addPrescribedExercise, updatePrescription, logExerciseSession. 12-15 schemas total.",
+        "effort": "L",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "8a967737-0021-48da-8faa-04dde6ec24d1",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P2 Frontend Validation: Exercises & Prescriptions",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE",
+          "Waiting on Decision"
+        ],
+        "description": "",
+        "effort": "L",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 7,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "a256a8d6-5550-488c-8f43-a2034231cd1b",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Implement caching layer (LRU cache)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Add LRU cache for users, organizations, and sessions to reduce database load by 50-80%. Implement cache invalidation on updates. Week 5 task.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 9,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "76d97c76-53c6-4ad0-9b4d-998f17d5f1c3",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Implement background job queue",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on Decision"
+        ],
+        "description": "Add job queue (BullMQ or in-memory) for async tasks: password reset emails, appointment reminders, report generation. Week 5 task. Decide between BullMQ (Redis) or simple in-memory queue.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "bfdfb6e5-d499-4ee7-a431-543eea194f8e",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Plan file storage strategy (S3)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on Decision"
+        ],
+        "description": "Research S3-compatible HIPAA storage options (AWS S3, Wasabi, Backblaze). Create database schema for file metadata. Document BAA requirements. Week 5 task (planning only).",
+        "effort": "S",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Architecture",
+        "id": "0bcc227f-956f-4c11-9072-3554ebba1d70",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Add rate limiting (security)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Implement express-rate-limit for API protection and GraphQL query complexity limiting. Prevent brute force attacks and DDoS. Week 6 task.",
+        "effort": "S",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "a3d7a922-0e6a-4b8d-a982-8dc6cf1d69f1",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Add structured logging & monitoring",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Implement structured logging with pino, HIPAA-compliant log filtering (no PHI), and optional Sentry error tracking. Week 6 task.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "DevOps",
+        "id": "a8b38629-4b46-4cd5-a949-e5ac6fb52493",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P3 Validation: Appointments domain",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Create Zod schemas for Appointments domain: createAppointment, updateAppointment, cancelAppointment. Lower priority, simpler validation.",
+        "effort": "S",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 14,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "fcc3ff2d-f672-4d9b-bf77-82ff0f01b505",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "P3 Frontend Validation: Appointments domain",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE",
+          "Waiting on Decision"
+        ],
+        "description": "",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 15,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "560a0ec4-ed87-4359-92bb-ac1e6485f2cc",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Expand test coverage to 60%+",
+        "assignedAgent": "code-reviewer",
+        "blockers": [
+          "None"
+        ],
+        "description": "Add tests for resolvers, error cases, validation. Generate coverage report. Target 60%+ code coverage across backend. Week 4 task.",
+        "effort": "L",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 16,
+        "status": "To Do",
+        "vertical": "Testing",
+        "id": "f0e3e881-f4f4-4ca5-aa67-1ec7d4e5dad1",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Update architecture documentation",
+        "assignedAgent": "general-purpose",
+        "blockers": [
+          "None"
+        ],
+        "description": "Update http://CLAUDE.md, PROJECT_STATUS_AND_http://ROADMAP.md, and create developer onboarding guide to reflect new architecture, validation, and production features. Week 6 task.",
+        "effort": "M",
+        "epic": "Architecture Improvement & Production Readiness",
+        "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
+        "priorityOrder": 17,
+        "status": "To Do",
+        "vertical": "Documentation",
+        "id": "a279bdc5-cdaa-4446-8883-1eb88d8e4bf9",
+        "importedAt": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-07T22:39:23.898Z",
+        "syncStatus": "synced",
+        "localChanges": [],
+        "aiNotes": []
+      }
+    ]
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastImportedAt": "2025-11-07T22:39:23.899Z",
+    "lastExportedAt": null
+  }
+}
