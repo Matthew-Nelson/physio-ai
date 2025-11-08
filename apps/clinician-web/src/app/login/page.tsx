@@ -18,7 +18,6 @@ import { Label } from '@physio-ai/ui';
 import { Alert, AlertDescription } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
 import { Eye, EyeOff, Lock, Mail, Shield, AlertCircle } from 'lucide-react';
-import { addNumbers } from '@physio-ai/sample-lib';
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +32,8 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<AuthenticateInput>({
     resolver: zodResolver(AuthenticateSchema),
-    mode: 'onBlur', // Validate on blur for better UX
+    mode: 'onSubmit',            // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
   });
 
   const onSubmit = async (data: AuthenticateInput) => {
@@ -65,7 +65,7 @@ export default function LoginPage() {
           </div>
           <h1 className="text-3xl font-bold text-gray-900">PhysioAI</h1>
           <p className="text-gray-600 mt-2">
-            HIPAA-Compliant Clinical Platform {addNumbers(1, 2).toString()}
+            HIPAA-Compliant Clinical Platform
           </p>
         </div>
 
