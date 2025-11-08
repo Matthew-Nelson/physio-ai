@@ -23,10 +23,31 @@ import {
 import { Loader2, Briefcase, AlertCircle } from 'lucide-react';
 import { UPDATE_CASE_MUTATION, GET_PATIENT_DETAIL } from '../../lib/graphql-queries';
 
+// Case type definition based on GraphQL schema
+interface Case {
+  id: string;
+  diagnosis?: string;
+  icd10Code?: string;
+  chiefComplaint?: string;
+  caseNumber?: string;
+  injuryDate?: string;
+  status?: 'ACTIVE' | 'CLOSED' | 'ON_HOLD';
+  endDate?: string;
+  expectedDurationWeeks?: number;
+  patientGoals?: string;
+  functionalGoals?: string;
+  dischargeSummary?: string;
+  outcomeStatus?: 'GOALS_MET' | 'PARTIAL' | 'REFERRED' | 'DISCHARGED' | 'PATIENT_DISCONTINUED';
+  insuranceAuthorization?: string;
+  authorizedVisits?: number;
+  visitsUsed?: number;
+  insuranceCaseId?: string;
+}
+
 interface EditCaseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  caseData: any;
+  caseData: Case;
   patientId: string;
 }
 
@@ -74,39 +95,32 @@ export function EditCaseModal({
   });
 
   const onSubmit = async (data: UpdateCaseInput) => {
-    try {
-      await updateCase({
-        variables: {
-          id: caseData.id,
-          input: {
-            caseNumber: data.caseNumber || undefined,
-            diagnosis: data.diagnosis || undefined,
-            icd10Code: data.icd10Code || undefined,
-            chiefComplaint: data.chiefComplaint || undefined,
-            injuryDate: data.injuryDate || undefined,
-            status: data.status || undefined,
-            endDate: data.endDate || undefined,
-            expectedDurationWeeks: data.expectedDurationWeeks || undefined,
-            patientGoals: data.patientGoals || undefined,
-            functionalGoals: data.functionalGoals || undefined,
-            dischargeSummary: data.dischargeSummary || undefined,
-            outcomeStatus: data.outcomeStatus || undefined,
-            insuranceAuthorization: data.insuranceAuthorization || undefined,
-            authorizedVisits: data.authorizedVisits || undefined,
-            visitsUsed: data.visitsUsed || undefined,
-            insuranceCaseId: data.insuranceCaseId || undefined,
-          },
+    await updateCase({
+      variables: {
+        id: caseData.id,
+        input: {
+          caseNumber: data.caseNumber || undefined,
+          diagnosis: data.diagnosis || undefined,
+          icd10Code: data.icd10Code || undefined,
+          chiefComplaint: data.chiefComplaint || undefined,
+          injuryDate: data.injuryDate || undefined,
+          status: data.status || undefined,
+          endDate: data.endDate || undefined,
+          expectedDurationWeeks: data.expectedDurationWeeks || undefined,
+          patientGoals: data.patientGoals || undefined,
+          functionalGoals: data.functionalGoals || undefined,
+          dischargeSummary: data.dischargeSummary || undefined,
+          outcomeStatus: data.outcomeStatus || undefined,
+          insuranceAuthorization: data.insuranceAuthorization || undefined,
+          authorizedVisits: data.authorizedVisits || undefined,
+          visitsUsed: data.visitsUsed || undefined,
+          insuranceCaseId: data.insuranceCaseId || undefined,
         },
-      });
-    } catch (err) {
-      console.error('Error updating case:', err);
-    }
+      },
+    });
   };
 
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      reset();
-    }
     onOpenChange(newOpen);
   };
 

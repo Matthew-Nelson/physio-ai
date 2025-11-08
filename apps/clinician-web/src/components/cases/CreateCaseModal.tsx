@@ -76,36 +76,29 @@ export function CreateCaseModal({
   });
 
   const onSubmit = async (data: CreateCaseInput) => {
-    try {
-      await createCase({
-        variables: {
-          input: {
-            patientId: data.patientId,
-            assignedClinicianId: data.assignedClinicianId || undefined,
-            caseNumber: data.caseNumber || undefined,
-            diagnosis: data.diagnosis,
-            icd10Code: data.icd10Code || undefined,
-            chiefComplaint: data.chiefComplaint || undefined,
-            injuryDate: data.injuryDate || undefined,
-            startDate: data.startDate,
-            expectedDurationWeeks: data.expectedDurationWeeks || undefined,
-            patientGoals: data.patientGoals || undefined,
-            functionalGoals: data.functionalGoals || undefined,
-            insuranceAuthorization: data.insuranceAuthorization || undefined,
-            authorizedVisits: data.authorizedVisits || undefined,
-            insuranceCaseId: data.insuranceCaseId || undefined,
-          },
+    await createCase({
+      variables: {
+        input: {
+          patientId: data.patientId,
+          assignedClinicianId: data.assignedClinicianId || undefined,
+          caseNumber: data.caseNumber || undefined,
+          diagnosis: data.diagnosis,
+          icd10Code: data.icd10Code || undefined,
+          chiefComplaint: data.chiefComplaint || undefined,
+          injuryDate: data.injuryDate || undefined,
+          startDate: data.startDate,
+          expectedDurationWeeks: data.expectedDurationWeeks || undefined,
+          patientGoals: data.patientGoals || undefined,
+          functionalGoals: data.functionalGoals || undefined,
+          insuranceAuthorization: data.insuranceAuthorization || undefined,
+          authorizedVisits: data.authorizedVisits || undefined,
+          insuranceCaseId: data.insuranceCaseId || undefined,
         },
-      });
-    } catch (err) {
-      console.error('Error creating case:', err);
-    }
+      },
+    });
   };
 
   const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      reset();
-    }
     onOpenChange(newOpen);
   };
 
