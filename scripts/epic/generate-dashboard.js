@@ -219,7 +219,7 @@ function generateHTML(epics) {
 
     .story-row {
       display: grid;
-      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px;
+      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px 40px;
       gap: 1rem;
       padding: 0.75rem 1.5rem;
       border-bottom: 1px solid #f0f0f0;
@@ -273,6 +273,32 @@ function generateHTML(epics) {
     .story-blockers {
       font-size: 0.75rem;
       color: #d32f2f;
+    }
+
+    .copy-button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.2rem;
+      color: #667eea;
+      padding: 0.25rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .copy-button:hover {
+      color: #764ba2;
+      transform: scale(1.1);
+    }
+
+    .copy-button:active {
+      transform: scale(0.95);
+    }
+
+    .copy-button.copied {
+      color: #4caf50;
     }
 
     .story-details {
@@ -331,7 +357,7 @@ function generateHTML(epics) {
 
     .story-headers {
       display: grid;
-      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px;
+      grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px 40px;
       gap: 1rem;
       padding: 0.5rem 1.5rem;
       background: #fafafa;
@@ -365,7 +391,7 @@ function generateHTML(epics) {
 
     @media (max-width: 1200px) {
       .story-row {
-        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px;
+        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px 40px;
       }
 
       .story-agent,
@@ -374,7 +400,7 @@ function generateHTML(epics) {
       }
 
       .story-headers {
-        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px;
+        grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px 40px;
       }
 
       .header-agent,
@@ -399,7 +425,7 @@ function generateHTML(epics) {
       }
 
       .story-row {
-        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px;
+        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px 30px;
         gap: 0.5rem;
         padding: 0.5rem;
         font-size: 0.8rem;
@@ -411,7 +437,7 @@ function generateHTML(epics) {
       }
 
       .story-headers {
-        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px;
+        grid-template-columns: 30px 30px minmax(150px, 1fr) 60px 30px;
         gap: 0.5rem;
         padding: 0.5rem;
       }
@@ -535,6 +561,35 @@ function generateHTML(epics) {
       event.stopPropagation();
     }
 
+    async function copyStory(event, epicIndex, storyIndex) {
+      event.stopPropagation();
+
+      const epicData = EPICS_DATA[epicIndex];
+      const story = epicData.epic.stories[storyIndex];
+      const epicName = epicData.epic.name;
+
+      // Minimal format for AI agent delegation
+      const storyText = \`Story: \${story.name}\\nEpic: \${epicName}\\nID: \${story.id}\`;
+
+      try {
+        await navigator.clipboard.writeText(storyText);
+
+        // Visual feedback
+        const button = event.target;
+        const originalText = button.textContent;
+        button.classList.add('copied');
+        button.textContent = '✓';
+
+        setTimeout(() => {
+          button.classList.remove('copied');
+          button.textContent = originalText;
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy:', err);
+        alert('Failed to copy to clipboard. Please try again.');
+      }
+    }
+
     function renderEpics() {
       const container = document.getElementById('epics-container');
       const epicFilter = document.getElementById('epicFilter').value;
@@ -594,6 +649,7 @@ function generateHTML(epics) {
                 <div>Agent</div>
                 <div class="header-vertical">Vertical</div>
                 <div>Blockers</div>
+                <div></div>
               </div>
               \${filteredStories.map((story, storyIndex) => {
                 const statusEmoji = getStatusEmoji(story.status);
@@ -609,6 +665,7 @@ function generateHTML(epics) {
                     <div class="story-agent">\${story.assignedAgent || 'unassigned'}</div>
                     <div class="story-vertical">\${story.vertical}</div>
                     <div class="story-blockers">\${blockerText}</div>
+                    <button class="copy-button" onclick="copyStory(event, \${epicIndex}, \${storyIndex})" title="Copy story to clipboard">📋</button>
                     <div class="story-details">
                       \${story.description ? \`
                         <div class="detail-section">
