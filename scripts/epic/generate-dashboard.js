@@ -561,12 +561,27 @@ function generateHTML(epics) {
       event.stopPropagation();
     }
 
-    async function copyStory(event, epicIndex, storyIndex) {
+    async function copyStory(event, storyId) {
       event.stopPropagation();
 
-      const epicData = EPICS_DATA[epicIndex];
-      const story = epicData.epic.stories[storyIndex];
-      const epicName = epicData.epic.name;
+      // Find the story by ID across all epics
+      let story = null;
+      let epicName = null;
+
+      for (const epicData of EPICS_DATA) {
+        const foundStory = epicData.epic.stories.find(s => s.id === storyId);
+        if (foundStory) {
+          story = foundStory;
+          epicName = epicData.epic.name;
+          break;
+        }
+      }
+
+      if (!story) {
+        console.error('Story not found:', storyId);
+        alert('Failed to find story. Please try again.');
+        return;
+      }
 
       // Minimal format for AI agent delegation
       const storyText = \`Story: \${story.name}\\nEpic: \${epicName}\\nID: \${story.id}\`;
@@ -665,7 +680,7 @@ function generateHTML(epics) {
                     <div class="story-agent">\${story.assignedAgent || 'unassigned'}</div>
                     <div class="story-vertical">\${story.vertical}</div>
                     <div class="story-blockers">\${blockerText}</div>
-                    <button class="copy-button" onclick="copyStory(event, \${epicIndex}, \${storyIndex})" title="Copy story to clipboard">📋</button>
+                    <button class="copy-button" onclick="copyStory(event, '\${story.id}')" title="Copy story to clipboard">📋</button>
                     <div class="story-details">
                       \${story.description ? \`
                         <div class="detail-section">
