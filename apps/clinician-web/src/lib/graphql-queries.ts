@@ -377,6 +377,106 @@ export const UPDATE_PATIENT_MUTATION = gql`
 `;
 
 // ============================================
+// CASE QUERIES & MUTATIONS
+// ============================================
+
+export const CREATE_CASE_MUTATION = gql`
+  mutation CreateCase($input: CreateCaseInput!) {
+    createCase(input: $input) {
+      id
+      patientId
+      assignedClinicianId
+      caseNumber
+      diagnosis
+      icd10Code
+      chiefComplaint
+      injuryDate
+      status
+      startDate
+      endDate
+      expectedDurationWeeks
+      patientGoals
+      functionalGoals
+      dischargeSummary
+      outcomeStatus
+      insuranceAuthorization
+      authorizedVisits
+      visitsUsed
+      insuranceCaseId
+      createdAt
+      updatedAt
+      createdBy
+      closedBy
+      closedAt
+    }
+  }
+`;
+
+export const UPDATE_CASE_MUTATION = gql`
+  mutation UpdateCase($id: ID!, $input: UpdateCaseInput!) {
+    updateCase(id: $id, input: $input) {
+      id
+      patientId
+      assignedClinicianId
+      caseNumber
+      diagnosis
+      icd10Code
+      chiefComplaint
+      injuryDate
+      status
+      startDate
+      endDate
+      expectedDurationWeeks
+      patientGoals
+      functionalGoals
+      dischargeSummary
+      outcomeStatus
+      insuranceAuthorization
+      authorizedVisits
+      visitsUsed
+      insuranceCaseId
+      createdAt
+      updatedAt
+      createdBy
+      closedBy
+      closedAt
+    }
+  }
+`;
+
+export const CLOSE_CASE_MUTATION = gql`
+  mutation CloseCase($id: ID!, $dischargeSummary: String, $outcomeStatus: CaseOutcomeStatus) {
+    closeCase(id: $id, dischargeSummary: $dischargeSummary, outcomeStatus: $outcomeStatus) {
+      id
+      patientId
+      assignedClinicianId
+      caseNumber
+      diagnosis
+      icd10Code
+      chiefComplaint
+      injuryDate
+      status
+      startDate
+      endDate
+      expectedDurationWeeks
+      patientGoals
+      functionalGoals
+      dischargeSummary
+      outcomeStatus
+      insuranceAuthorization
+      authorizedVisits
+      visitsUsed
+      insuranceCaseId
+      createdAt
+      updatedAt
+      createdBy
+      closedBy
+      closedAt
+    }
+  }
+`;
+
+// ============================================
 // ROM SESSION QUERIES & MUTATIONS
 // ============================================
 
