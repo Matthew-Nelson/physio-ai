@@ -4,18 +4,25 @@ This document describes how AI agents (backend-architect, frontend-architect, pr
 
 ## Overview
 
-The Physio AI Platform uses a local-first epic management system to track product initiatives, stories, and progress. All epic and story data is stored in JSON files under `epics/active/` and `epics/archived/`.
+The Physio AI Platform uses a local-first epic management system to track product initiatives, stories, and progress. All epic and story data is stored in JSON files with a dual directory structure for active vs. backlog work.
 
 ## File Structure
 
 ```
 epics/
 ├── active/
-│   └── {epic-name}.json          # Active epics with stories
-├── archived/
-│   └── {epic-name}.json          # Completed or cancelled epics
+│   └── {epic-name}.json          # Active epics (current roadmap)
+├── backlog/
+│   └── {epic-name}.json          # Backlog epics (future roadmap)
+├── docs/
+│   ├── {epic-name}/              # Supporting documents organized by epic
+│   │   ├── *.md                  # PRDs, specs, notes
+│   │   └── *.pdf                 # Other documents
+│   └── ...
 └── types.ts                      # TypeScript type definitions
 ```
+
+**Important**: Agents should ONLY work on stories in `epics/active/` unless explicitly instructed to work on backlog items.
 
 ## Epic JSON Structure
 
@@ -74,18 +81,23 @@ Each story within an epic contains:
 
 When planning new initiatives:
 
-1. **Create epic JSON file** in `epics/active/` with semantic naming:
+1. **Choose directory** based on timeline:
+   - `epics/active/` - For current/next sprint work (committed)
+   - `epics/backlog/` - For future quarters (planned but not committed)
+
+2. **Create epic JSON file** with semantic naming:
    ```bash
    # Example: epics/active/billing-integration.json
+   # Or: epics/backlog/patient-mobile-app.json
    ```
 
-2. **Define epic metadata**:
+3. **Define epic metadata**:
    - Clear name and description
    - Owner (usually "Matthew (AI-assisted)")
    - Priority (P0=critical, P1=high, P2=medium, P3=low)
    - Status and target release date
 
-3. **Break down into stories**:
+4. **Break down into stories**:
    - Assign stories to appropriate agents
    - Set realistic effort estimates
    - Order by priority (priorityOrder field)
@@ -102,6 +114,59 @@ When refining or adjusting priorities:
 4. Update `lastModified` timestamp
 5. Set `syncStatus` to "modified"
 6. Write updated JSON back to file
+
+### Adding Supporting Documents
+
+For complex epics, create supporting documents (PRDs, specs, mockups):
+
+1. **Create document file**:
+   ```bash
+   mkdir -p epics/docs/patient-mobile-app
+   # Create markdown document with PRD, spec, or design content
+   ```
+
+2. **Add document reference to epic JSON**:
+
+   **Epic-Level Documents** (PRDs, architecture docs):
+   ```json
+   {
+     "epic": {
+       "documents": [
+         {
+           "title": "Product Requirements Document",
+           "path": "patient-mobile-app/prd.md",
+           "description": "Detailed MVP requirements",
+           "addedAt": "2025-11-08T22:50:00.000Z",
+           "addedBy": "product-strategy-architect"
+         }
+       ]
+     }
+   }
+   ```
+
+   **Story-Level Documents** (mockups, technical specs):
+   ```json
+   {
+     "stories": [
+       {
+         "name": "Design exercise prescription view",
+         "documents": [
+           {
+             "title": "UI Mockups",
+             "path": "patient-mobile-app/exercise-mockups.md",
+             "description": "Wireframes for exercise screens",
+             "addedAt": "2025-11-08T22:50:00.000Z",
+             "addedBy": "frontend-architect"
+           }
+         ]
+       }
+     ]
+   }
+   ```
+
+3. **Documents appear in dashboard**: Clickable links in epic/story details
+
+**Document Path Convention**: Relative to `epics/docs/`, organized by epic name.
 
 ### Story Assignment Guidelines
 

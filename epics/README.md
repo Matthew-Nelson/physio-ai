@@ -12,8 +12,15 @@ This directory contains the **local-first epic management system** that replaces
 epics/
 ├── README.md              # This file
 ├── types.ts               # TypeScript type definitions
-├── active/                # Active epic JSON files (source of truth)
+├── active/                # Active epics (current roadmap - committed work)
 │   └── *.json            # One file per epic
+├── backlog/               # Backlog epics (future roadmap - planned work)
+│   └── *.json            # One file per epic
+├── docs/                  # Supporting documents (PRDs, specs, mockups)
+│   ├── {epic-name}/       # Documents organized by epic
+│   │   ├── *.md          # Markdown documents
+│   │   └── *.pdf         # Other supporting files
+│   └── ...
 ├── raw/                   # Original Notion CSV exports (archived)
 │   ├── Stories_*.csv
 │   └── Epics_*.csv
@@ -26,8 +33,9 @@ epics/
 ### View Current Epics & Stories
 
 ```bash
-# Open visual dashboard
+# Open visual dashboard (with in-browser view toggle)
 npm run epic:dashboard
+# Click "Active" to see current work, "Backlog" for future work, or "All" for everything
 
 # View in terminal
 npm run epic:list
@@ -35,6 +43,12 @@ npm run epic:list
 # Generate markdown report
 npm run epic:report
 ```
+
+**Dashboard Features:**
+- **View Toggle**: Switch between Active/Backlog/All epics instantly (no reload needed)
+- **Document Links**: Click to view PRDs, specs, and mockups linked to epics/stories
+- **Filters**: Filter by epic, status, agent, or search term
+- **Live Stats**: Automatically update based on selected view
 
 ### One-Time Import from Notion
 
@@ -47,9 +61,27 @@ npm run epic:import
 
 ## For Product Managers
 
+### Managing Active vs. Backlog Epics
+
+**Active Epics** (`epics/active/`):
+- Committed work for current sprint/quarter
+- Resourced and scheduled for delivery
+- Agents should work on these stories
+
+**Backlog Epics** (`epics/backlog/`):
+- Future work for next 2-3 quarters
+- Validated but not yet resourced
+- Used for roadmap planning
+
+**Promoting from Backlog to Active:**
+```bash
+# When ready to commit resources to a backlog epic
+mv epics/backlog/patient-mobile-app.json epics/active/
+```
+
 ### Creating a New Epic
 
-Create a new JSON file in `epics/active/` with this structure:
+Create a new JSON file in `epics/active/` (or `epics/backlog/` for future work) with this structure:
 
 ```json
 {
@@ -118,6 +150,58 @@ Add stories to the `stories` array in the epic JSON:
 - `"Waiting on FE"` - Frontend work required
 - `"Waiting on Decision"` - Product/design decision needed
 - `"Blocked"` - General blocker
+
+### Adding Supporting Documents
+
+Link PRDs, specs, mockups, and other documents to epics or stories:
+
+**1. Create document in `epics/docs/`:**
+```bash
+# Organize by epic name
+mkdir -p epics/docs/patient-mobile-app
+echo "# PRD content..." > epics/docs/patient-mobile-app/prd.md
+```
+
+**2. Add document reference to epic JSON:**
+
+**Epic-Level Documents** (PRDs, architecture docs):
+```json
+{
+  "epic": {
+    "name": "Patient Mobile App",
+    "documents": [
+      {
+        "title": "Product Requirements Document",
+        "path": "patient-mobile-app/prd.md",
+        "description": "MVP requirements and success metrics",
+        "addedAt": "2025-11-08T22:50:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ],
+    "stories": [...]
+  }
+}
+```
+
+**Story-Level Documents** (mockups, technical specs):
+```json
+{
+  "name": "Design exercise prescription view",
+  "documents": [
+    {
+      "title": "UI Mockups",
+      "path": "patient-mobile-app/exercise-mockups.md",
+      "description": "Wireframes for mobile exercise screens",
+      "addedAt": "2025-11-08T22:50:00.000Z",
+      "addedBy": "frontend-architect"
+    }
+  ]
+}
+```
+
+**3. View in dashboard:**
+- Documents appear as clickable links in the epic/story details
+- Click "View →" to open the document
 
 ### Using the Product-Strategy-Architect Agent
 
