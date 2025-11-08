@@ -41,7 +41,8 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
     formState: { errors, isSubmitting },
   } = useForm<UpdatePatientInput>({
     resolver: zodResolver(UpdatePatientSchema),
-    mode: 'onBlur',
+    mode: 'onSubmit',           // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
   });
 
   // Watch medical history to convert arrays to strings for display

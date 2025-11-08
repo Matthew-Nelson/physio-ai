@@ -38,7 +38,8 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordInput>({
     resolver: zodResolver(ChangePasswordSchema),
-    mode: 'onBlur',
+    mode: 'onSubmit',            // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
   });
 
   const [changePassword] = useMutation(CHANGE_PASSWORD_MUTATION, {

@@ -7,6 +7,7 @@
 
 import { patientRepository } from './patient.repository';
 import { CreatePatientInput, UpdatePatientInput } from './patient.types';
+import { CaseRepository } from '../cases/case.repository';
 import {
   requireAuth,
   requireStaff,
@@ -20,6 +21,9 @@ import {
   CreatePatientSchema,
   UpdatePatientSchema,
 } from '@physio-ai/utils';
+
+// Initialize case repository for field resolvers
+const caseRepository = new CaseRepository();
 
 type ResolverParent = Record<string, never>;
 
@@ -49,11 +53,16 @@ export const patientResolvers = {
     },
 
     /**
-     * Resolve active cases only (stub - will be implemented when Cases domain is migrated)
+     * Resolve active cases only
      */
-    activeCases: async () => {
-      // TODO: Implement when Cases domain is migrated
-      return [];
+    activeCases: async (parent: any, _args: any, context: GuardContext) => {
+      if (!parent.id || !context.user?.organization_id) {
+        return [];
+      }
+      return await caseRepository.findActiveByPatient(
+        parent.id,
+        context.user.organization_id
+      );
     },
 
     /**

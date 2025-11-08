@@ -34,6 +34,8 @@ import { EditPatientModal } from '../../../components/patients/EditPatientModal'
 import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
 import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
+import { CreateCaseModal } from '../../../components/cases/CreateCaseModal';
+import { EditCaseModal } from '../../../components/cases/EditCaseModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -44,6 +46,9 @@ export default function PatientDetailPage() {
   const [replayModalOpen, setReplayModalOpen] = useState(false);
   const [selectedKeyframeData, setSelectedKeyframeData] = useState<any>(null);
   const [prescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
+  const [createCaseModalOpen, setCreateCaseModalOpen] = useState(false);
+  const [editCaseModalOpen, setEditCaseModalOpen] = useState(false);
+  const [selectedCase, setSelectedCase] = useState<any>(null);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -338,7 +343,7 @@ export default function PatientDetailPage() {
                   <Briefcase className="mr-2 h-5 w-5" />
                   Active Cases
                 </CardTitle>
-                <Button size="sm">
+                <Button size="sm" onClick={() => setCreateCaseModalOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   New Case
                 </Button>
@@ -385,9 +390,21 @@ export default function PatientDetailPage() {
                               </p>
                             )}
                           </div>
-                          <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
-                            {caseItem.status}
-                          </Badge>
+                          <div className="flex items-center gap-2">
+                            <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">
+                              {caseItem.status}
+                            </Badge>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSelectedCase(caseItem);
+                                setEditCaseModalOpen(true);
+                              }}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
 
                         {/* Progress Bars */}
@@ -492,7 +509,7 @@ export default function PatientDetailPage() {
                 <div className="text-center py-8 text-muted-foreground">
                   <Briefcase className="mx-auto h-12 w-12 opacity-20 mb-3" />
                   <p className="text-sm">No active cases</p>
-                  <Button className="mt-4" size="sm">
+                  <Button className="mt-4" size="sm" onClick={() => setCreateCaseModalOpen(true)}>
                     <Plus className="mr-2 h-4 w-4" />
                     Create First Case
                   </Button>
@@ -901,6 +918,20 @@ export default function PatientDetailPage() {
             onOpenChange={setPrescriptionModalOpen}
             patientId={patientId}
           />
+          <CreateCaseModal
+            open={createCaseModalOpen}
+            onOpenChange={setCreateCaseModalOpen}
+            patientId={patientId}
+            patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
+          />
+          {selectedCase && (
+            <EditCaseModal
+              open={editCaseModalOpen}
+              onOpenChange={setEditCaseModalOpen}
+              caseData={selectedCase}
+              patientId={patientId}
+            />
+          )}
         </>
       )}
     </ProtectedRoute>

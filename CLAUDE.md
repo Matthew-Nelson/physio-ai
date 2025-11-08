@@ -437,6 +437,167 @@ Organizations can enable/disable features via `feature-gating-service.ts`. Check
 - **ROM Implementation**: [documentation/current/features/rom-analysis/](documentation/current/features/rom-analysis/)
 - **Future Roadmap**: [documentation/roadmap/](documentation/roadmap/)
 
+## Epic Management Requirements (REQUIRED FOR ALL AGENTS)
+
+**CRITICAL**: When working on assigned stories from the epic system, agents MUST update epic status. Epic updates are NOT optional - they are part of completing the work.
+
+**Epic Files Location**: `epics/active/*.json`
+
+### Before Starting Work (REQUIRED)
+
+1. **Find your assigned stories**:
+   ```bash
+   # Read epic JSON to find stories assigned to you
+   cat epics/active/*.json
+   ```
+
+2. **Verify story is unblocked**:
+   - Check `blockers` array - if not `["None"]`, STOP and alert user
+
+3. **Update story status to "In Progress"**:
+   ```json
+   {
+     "status": "In Progress",  // Changed from "To Do"
+     "lastModified": "2025-11-08T12:00:00.000Z",  // Current ISO timestamp
+     "syncStatus": "modified"
+   }
+   ```
+
+4. **Add AI note documenting what you're starting**:
+   ```json
+   {
+     "aiNotes": [
+       {
+         "timestamp": "2025-11-08T12:00:00.000Z",
+         "agent": "backend-architect",
+         "note": "Starting [Story Name]. Plan: [your specific approach and tasks]."
+       }
+     ]
+   }
+   ```
+
+5. **Regenerate dashboard**:
+   ```bash
+   node scripts/epic/generate-dashboard.js
+   ```
+
+### During Work (RECOMMENDED)
+
+Add progress notes to `aiNotes` as you complete sub-tasks:
+
+```json
+{
+  "timestamp": "2025-11-08T14:30:00.000Z",
+  "agent": "backend-architect",
+  "note": "Completed [sub-task]. Tests: [results]. Next: [next sub-task]."
+}
+```
+
+### After Completing Work (REQUIRED)
+
+1. **Update story status to "Done"**:
+   ```json
+   {
+     "status": "Done",  // Changed from "In Progress"
+     "lastModified": "2025-11-08T16:00:00.000Z",
+     "syncStatus": "modified"
+   }
+   ```
+
+2. **Add comprehensive completion note to `aiNotes`**:
+   ```json
+   {
+     "timestamp": "2025-11-08T16:00:00.000Z",
+     "agent": "backend-architect",
+     "note": "Completed [Story Name]. Implemented: [specific deliverables]. Tests: [number of tests, all passing?]. Lint/compile: [status]. Commits: [git hashes]."
+   }
+   ```
+
+3. **Log the change to `localChanges` array**:
+   ```json
+   {
+     "localChanges": [
+       {
+         "timestamp": "2025-11-08T16:00:00.000Z",
+         "agent": "backend-architect",
+         "field": "status",
+         "oldValue": "In Progress",
+         "newValue": "Done",
+         "notes": "Completed [brief description]. Commit: [git hash]"
+       }
+     ]
+   }
+   ```
+
+4. **Regenerate dashboard**:
+   ```bash
+   node scripts/epic/generate-dashboard.js
+   ```
+
+### If You Encounter a Blocker (REQUIRED)
+
+1. **Update status to "Blocked"**
+2. **Update blockers array** with specific blocker(s):
+   - `"Waiting on BE"` - Backend work needed first
+   - `"Waiting on FE"` - Frontend work needed first
+   - `"Waiting on Decision"` - Product/architectural decision required
+   - Custom description - Be specific
+
+3. **Add detailed AI note**:
+   ```json
+   {
+     "timestamp": "2025-11-08T15:00:00.000Z",
+     "agent": "frontend-architect",
+     "note": "BLOCKED: [Detailed description of blocker and what's needed to unblock]."
+   }
+   ```
+
+4. **Alert the user** to the blocker immediately
+
+### Required Response Template After Completing Epic Work
+
+When completing work on an epic story, you MUST respond with this structure:
+
+```
+✅ **Completed: [Story Name]**
+
+**Work Summary**:
+- [What was implemented]
+- [Key deliverables]
+- [Commits: git hashes]
+
+**Epic Update**:
+- ✅ Updated `epics/active/[epic-name].json`
+- ✅ Changed status: "In Progress" → "Done"
+- ✅ Added completion AI note with details
+- ✅ Logged to localChanges array
+- ✅ Regenerated dashboard
+
+**Test Results**:
+```
+Tests: [X] passed
+Linting: [Clean/Issues]
+TypeScript: [Compiled successfully/Errors]
+```
+
+**Next Steps**:
+[What's next, if anything]
+```
+
+### What Happens If You Don't Update Epic Status?
+
+- ❌ User loses visibility into progress
+- ❌ Other agents may duplicate work
+- ❌ Blockers aren't communicated
+- ❌ Dashboard shows incorrect status
+- ❌ Work appears incomplete even though it's done
+
+**Bottom line: If you completed a story but didn't update the epic, you didn't actually complete the story.**
+
+### Epic Management Workflow Reference
+
+For detailed instructions on epic management, see [.claude/epic-workflow.md](.claude/epic-workflow.md).
+
 ## Notes for AI Assistants
 
 1. **Always build libs before apps** - Apps depend on compiled library outputs

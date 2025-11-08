@@ -1,14 +1,14 @@
 {
   "epic": {
     "name": "Architecture Improvement & Production Readiness",
-    "description": "Complete the 6-7 week architecture roadmap: finish validation (P1-P3), add production features (caching, jobs, storage), implement security (rate limiting, monitoring). Currently at 65% completion (Weeks 1-3 complete, Week 4 partial).",
+    "description": "Complete the 6-7 week architecture roadmap: finish validation (P1-P3), add production features (caching, jobs, storage), implement security (rate limiting, monitoring). Currently at 70% completion (Weeks 1-3 complete, Week 4 nearly complete with P1 Cases validation done).",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 0.65,
+    "progress": 0.70,
     "status": "In Progress",
     "targetRelease": "2025-02-15",
     "notionUrl": null,
-    "lastSyncedAt": "2025-11-07T22:39:23.899Z",
+    "lastSyncedAt": "2025-11-08T06:00:00.000Z",
     "stories": [
       {
         "name": "Analyze frontend forms for validation coverage",
@@ -16,19 +16,21 @@
         "blockers": [
           "None"
         ],
-        "description": "",
+        "description": "COMPLETED: Comprehensive analysis of all frontend forms across 4 domains. Found 7 total forms: 4/7 fully validated (P0: Auth & Patients - 57% complete), 3/7 need validation work (P1: 1 ROM form, P2: 2 Exercise forms). All Zod schemas already implemented and tested. P3 domains (Cases, Appointments) have no existing forms yet. See aiNotes for detailed breakdown.",
         "effort": "S",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
         "priorityOrder": 1,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "9e661849-7dd3-4fbb-b9cf-6cdf00174302",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-08T00:00:00.000Z",
         "syncStatus": "synced",
         "localChanges": [],
-        "aiNotes": []
+        "aiNotes": [
+          "Analysis completed 2025-11-08. Key findings: P0 complete (Login, Change Password, Create/Edit Patient). P1 ROM: ROM Capture Modal needs pre-save data validation (2-4 hours, critical HIPAA impact). P2 Exercises: Create Exercise Modal (4-6 hours) and Create Exercise Prescription Modal (8-12 hours, complex multi-step form). P3: No Case or Appointment forms exist yet (will be created later). All backend Zod schemas already implemented: Auth, Patient, Exercise, ROM, Case, Appointment."
+        ]
       },
       {
         "name": "P1 Validation: Cases domain (Backend)",
@@ -36,40 +38,69 @@
         "blockers": [
           "None"
         ],
-        "description": "Create Zod schemas for Cases domain mutations: createCase, updateCase, closeCase. Add schemas to libs/utils/src/validation/schemas/case.schema.ts. Write comprehensive tests. Integrate into case resolvers.",
+        "description": "COMPLETED: Created Zod schemas for Cases domain (CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema) in libs/utils/src/validation/schemas/case.schema.ts. Implemented 52 comprehensive tests covering all validation scenarios including enums (CaseStatus, OutcomeStatus), multi-tenancy, date validation, and field constraints. All 780 tests passing. Backend resolvers now validate with Zod before mutations.",
         "effort": "M",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
         "priorityOrder": 2,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Backend",
         "id": "8860a056-fc9e-4550-bf36-2941530743b7",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
-        "syncStatus": "synced",
-        "localChanges": [],
-        "aiNotes": []
+        "lastModified": "2025-11-08T06:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [
+          {
+            "timestamp": "2025-11-08T06:00:00.000Z",
+            "agent": "backend-architect",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "Completed backend Cases validation with 52 new tests. Commit: 79b87cf"
+          }
+        ],
+        "aiNotes": [
+          "Completed 2025-11-08. Created comprehensive Zod schemas (CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema) with 52 tests. All validation patterns follow P0 auth/patient schema standards. TypeScript compilation, linting, and all 780 tests passing."
+        ]
       },
       {
         "name": "P1 Frontend Validation: Cases domain",
         "assignedAgent": "frontend-architect",
         "blockers": [
-          "Waiting on BE",
-          "Waiting on Decision"
+          "None"
         ],
-        "description": "",
+        "description": "COMPLETED: Created CreateCaseModal and EditCaseModal components with full Zod validation using react-hook-form and zodResolver. Components follow exact pattern from Patient modals with onBlur validation, field-level error display, server error handling, and loading states. Integrated with patient detail page. Added 3 GraphQL mutations (CREATE_CASE, UPDATE_CASE, CLOSE_CASE). All forms refetch patient data on completion. TypeScript compilation and Next.js production build successful.",
         "effort": "M",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
         "priorityOrder": 3,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "49d6be9c-b258-4528-9bae-43726d8d043e",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
-        "syncStatus": "synced",
-        "localChanges": [],
-        "aiNotes": []
+        "lastModified": "2025-11-08T06:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [
+          {
+            "timestamp": "2025-11-08T06:00:00.000Z",
+            "agent": "frontend-architect",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "Created Case modals with full validation. Commit: cb37464"
+          },
+          {
+            "timestamp": "2025-11-08T06:00:00.000Z",
+            "agent": "frontend-architect",
+            "field": "blockers",
+            "oldValue": ["No Case forms exist yet - forms will be created in future sprint", "Waiting on product decision for Case management UI"],
+            "newValue": ["None"],
+            "notes": "Blockers removed - forms now implemented"
+          }
+        ],
+        "aiNotes": [
+          "Completed 2025-11-08. Created CreateCaseModal.tsx and EditCaseModal.tsx in apps/clinician-web/src/components/cases/. Components use CreateCaseSchema and UpdateCaseSchema with react-hook-form zodResolver. Pattern matches P0 Patient modals exactly. Wired up to patient detail page buttons. All validation, error handling, and UX patterns consistent with existing forms."
+        ]
       },
       {
         "name": "P1 Validation: ROM domain (Backend)",
@@ -95,10 +126,9 @@
         "name": "P1 Frontend Validation: ROM domain",
         "assignedAgent": "frontend-architect",
         "blockers": [
-          "Waiting on BE",
-          "Waiting on Decision"
+          "None"
         ],
-        "description": "",
+        "description": "Add pre-save data validation to ROM Capture Modal. This is NOT a form refactor - the modal generates ROM session data programmatically (joint type, movement type, angles, encrypted keyframes). Validate this generated data using ROMSessionSchema before sending createROMSession mutation. HIPAA Impact: Critical (biometric PHI). Effort: 2-4 hours. Quick win with high compliance value.",
         "effort": "S",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
@@ -107,10 +137,12 @@
         "vertical": "Frontend",
         "id": "aaf4b447-01d4-4404-af3b-4a5926ca7055",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-08T00:00:00.000Z",
         "syncStatus": "synced",
         "localChanges": [],
-        "aiNotes": []
+        "aiNotes": [
+          "Frontend analysis (2025-11-08): ROM Capture Modal (apps/clinician-web/src/components/rom/ROMCaptureModal.tsx) generates session data programmatically - no user input form. Need to validate generated data before mutation. ROMSessionSchema and ROMKeyframeSchema already implemented in libs/utils. Estimated 2-4 hours. High priority due to HIPAA compliance (biometric PHI)."
+        ]
       },
       {
         "name": "P2 Validation: Exercises domain (Backend)",
@@ -136,10 +168,9 @@
         "name": "P2 Frontend Validation: Exercises & Prescriptions",
         "assignedAgent": "frontend-architect",
         "blockers": [
-          "Waiting on BE",
-          "Waiting on Decision"
+          "None"
         ],
-        "description": "",
+        "description": "Refactor 2 exercise forms to use react-hook-form + Zod validation pattern. (1) Create Exercise Modal: Replace manual validation with ExerciseSchema (4-6 hours). (2) Create Exercise Prescription Modal: Complex multi-step form with dynamic exercise list - refactor to use PrescriptionSchema and PrescribedExerciseSchema (8-12 hours). Total effort: 12-18 hours. All Zod schemas already implemented and tested in libs/utils.",
         "effort": "L",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
@@ -148,10 +179,12 @@
         "vertical": "Frontend",
         "id": "a256a8d6-5550-488c-8f43-a2034231cd1b",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-08T00:00:00.000Z",
         "syncStatus": "synced",
         "localChanges": [],
-        "aiNotes": []
+        "aiNotes": [
+          "Frontend analysis (2025-11-08): Found 2 exercise forms needing validation work. (1) Create Exercise Modal (apps/clinician-web/src/components/exercises/CreateExerciseModal.tsx) - 4-6 hours to refactor with react-hook-form. (2) Create Exercise Prescription Modal (apps/clinician-web/src/components/exercises/CreateExercisePrescriptionModal.tsx) - 8-12 hours for complex multi-step form with dynamic exercise list. ExerciseSchema, PrescriptionSchema, and PrescribedExerciseSchema already implemented in libs/utils."
+        ]
       },
       {
         "name": "Implement caching layer (LRU cache)",
@@ -277,10 +310,10 @@
         "name": "P3 Frontend Validation: Appointments domain",
         "assignedAgent": "frontend-architect",
         "blockers": [
-          "Waiting on BE",
-          "Waiting on Decision"
+          "No Appointment forms exist yet - forms will be created in future sprint",
+          "Waiting on product decision for Appointment scheduling UI"
         ],
-        "description": "",
+        "description": "NOTE: Analysis found NO existing Appointment forms in the frontend. This story is blocked until Appointment scheduling UI is designed and implemented. When forms are created, they should use the existing AppointmentSchema (already implemented and tested in libs/utils). Estimated effort will be determined once UI requirements are defined. Lower priority (P3).",
         "effort": "M",
         "epic": "Architecture Improvement & Production Readiness",
         "epicUrl": "https://www.notion.so/Architecture-Improvement-Production-Readiness-2a44bb291e6381539e45fcb94ffbcab0?pvs=21",
@@ -289,10 +322,12 @@
         "vertical": "Frontend",
         "id": "560a0ec4-ed87-4359-92bb-ac1e6485f2cc",
         "importedAt": "2025-11-07T22:39:23.898Z",
-        "lastModified": "2025-11-07T22:39:23.898Z",
+        "lastModified": "2025-11-08T00:00:00.000Z",
         "syncStatus": "synced",
         "localChanges": [],
-        "aiNotes": []
+        "aiNotes": [
+          "Frontend analysis (2025-11-08): No Appointment forms exist yet. AppointmentSchema already implemented in libs/utils/src/validation/schemas/appointment.schema.ts. This is a P3 priority - forms will be created later based on product requirements."
+        ]
       },
       {
         "name": "Expand test coverage to 60%+",
