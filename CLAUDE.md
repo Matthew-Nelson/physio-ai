@@ -441,14 +441,96 @@ Organizations can enable/disable features via `feature-gating-service.ts`. Check
 
 **CRITICAL**: When working on assigned stories from the epic system, agents MUST update epic status. Epic updates are NOT optional - they are part of completing the work.
 
-**Epic Files Location**: `epics/active/*.json`
+### Epic Directory Structure
+
+```
+epics/
+├── active/          # Current roadmap (this quarter/release)
+│   └── *.json       # Epic JSON files for active work
+├── backlog/         # Future roadmap (next 2-3 quarters)
+│   └── *.json       # Epic JSON files for planned work
+├── docs/            # Supporting documents for epics
+│   ├── {epic-id}/   # Documents organized by epic
+│   │   ├── *.md     # Markdown documents (PRDs, specs, notes)
+│   │   └── *.pdf    # Other supporting files
+│   └── ...
+└── archive/         # Completed or cancelled epics (future)
+```
+
+**Active Epics**: `epics/active/*.json` - Committed work for current release
+**Backlog Epics**: `epics/backlog/*.json` - Planned future work, not yet committed
+
+### Supporting Documents
+
+Epics and stories can reference supporting documents stored in `epics/docs/`:
+
+**Epic-Level Documents** (e.g., PRDs, architecture docs):
+```json
+{
+  "epic": {
+    "documents": [
+      {
+        "title": "Product Requirements Document",
+        "path": "patient-mobile-app/prd.md",
+        "description": "Detailed PRD for mobile app MVP",
+        "addedAt": "2025-11-08T22:50:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ]
+  }
+}
+```
+
+**Story-Level Documents** (e.g., design mockups, technical specs):
+```json
+{
+  "stories": [
+    {
+      "documents": [
+        {
+          "title": "UI Mockups",
+          "path": "patient-mobile-app/exercise-mockups.md",
+          "description": "Wireframes for exercise prescription screens",
+          "addedAt": "2025-11-08T22:50:00.000Z",
+          "addedBy": "frontend-architect"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Document Path Convention**: Relative to `epics/docs/`, organized by epic name or ID.
+
+### Viewing Epics
+
+```bash
+# View active epics (default)
+node scripts/epic/generate-dashboard.js
+npm run epic:dashboard
+
+# View backlog epics
+node scripts/epic/generate-dashboard.js --view=backlog
+npm run epic:dashboard -- --view=backlog
+
+# View all epics (active + backlog)
+node scripts/epic/generate-dashboard.js --view=all
+npm run epic:dashboard -- --view=all
+```
+
+Dashboard displays:
+- Epic location badge (active/backlog)
+- Linked documents with view/download links
+- Filterable by epic, status, agent, or search term
 
 ### Before Starting Work (REQUIRED)
 
 1. **Find your assigned stories**:
    ```bash
-   # Read epic JSON to find stories assigned to you
+   # Read active epic JSON to find stories assigned to you
    cat epics/active/*.json
+   # Note: Agents should only work on stories in epics/active/ unless explicitly instructed
+   # Stories in epics/backlog/ are future work and not yet committed
    ```
 
 2. **Verify story is unblocked**:
@@ -610,3 +692,5 @@ For detailed instructions on epic management, see [.claude/epic-workflow.md](.cl
 8. **Use FieldResolvers.generic()** - For N+1 prevention in nested field resolvers
 9. **Read PROJECT_STATUS_AND_ROADMAP.md** - Most comprehensive project overview
 10. **Read apps/backend/PHASE_2_MIGRATION_STATUS.md** - Details on modular architecture migration
+11. **Epic management is mandatory** - Always update epic status when working on assigned stories; only work on `epics/active/` unless explicitly told otherwise
+12. **Document your work** - Add supporting documents to `epics/docs/` for complex features (PRDs, specs, mockups); reference them in epic/story JSON

@@ -73,6 +73,14 @@ export interface AINote {
   note: string;
 }
 
+export interface SupportingDocument {
+  title: string; // Human-readable title
+  path: string; // Relative path from epics/docs/ (e.g., "epic-001/technical-spec.md")
+  description?: string; // Optional description of the document
+  addedAt: string; // ISO 8601 timestamp
+  addedBy?: string; // Agent or user who added it
+}
+
 // ============================================================================
 // Story Type
 // ============================================================================
@@ -97,6 +105,7 @@ export interface Story {
   syncStatus: SyncStatus;
   localChanges: AIChange[];
   aiNotes: AINote[];
+  documents?: SupportingDocument[]; // Optional supporting documents (e.g., specs, designs, notes)
 }
 
 // ============================================================================
@@ -118,6 +127,7 @@ export interface Epic {
   notionUrl?: string; // Parsed from CSV export filename or URL column
   lastSyncedAt: string; // ISO 8601 timestamp
   stories: Story[]; // Stories belonging to this epic
+  documents?: SupportingDocument[]; // Optional supporting documents for the epic (e.g., PRDs, architecture docs)
 }
 
 // ============================================================================

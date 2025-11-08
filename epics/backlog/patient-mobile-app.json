@@ -1,0 +1,128 @@
+{
+  "epic": {
+    "name": "Patient Mobile App (React Native)",
+    "description": "Build a mobile application for patients to view exercise prescriptions, log exercise sessions, track ROM progress, and communicate with clinicians. Target Q2 2026 release pending user validation and resource allocation.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P2",
+    "progress": 0.0,
+    "status": "Planning",
+    "targetRelease": "2026-06-30",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-08T22:50:00.000Z",
+    "documents": [
+      {
+        "title": "Mobile App Product Requirements",
+        "path": "patient-mobile-app/prd.md",
+        "description": "Detailed PRD including user stories, wireframes, and technical requirements",
+        "addedAt": "2025-11-08T22:50:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ],
+    "stories": [
+      {
+        "name": "User research: Interview 10-15 patients about mobile app needs",
+        "assignedAgent": null,
+        "blockers": ["None"],
+        "description": "Conduct user interviews to validate mobile app concept and prioritize features. Key questions: What features would motivate daily use? What concerns exist about PHI on mobile devices? Preferred notification frequency?",
+        "effort": "M",
+        "epic": "Patient Mobile App (React Native)",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "To Do",
+        "vertical": "Documentation",
+        "id": "mobile-001",
+        "importedAt": "2025-11-08T22:50:00.000Z",
+        "lastModified": "2025-11-08T22:50:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Technical spike: React Native vs Flutter evaluation",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["None"],
+        "description": "Evaluate React Native vs Flutter for cross-platform mobile development. Criteria: Team expertise, HIPAA compliance libraries, performance, developer experience, third-party ecosystem.",
+        "effort": "S",
+        "epic": "Patient Mobile App (React Native)",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "mobile-002",
+        "importedAt": "2025-11-08T22:50:00.000Z",
+        "lastModified": "2025-11-08T22:50:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Design authentication flow for mobile app",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["Waiting on Decision"],
+        "description": "Design mobile authentication UX. Decisions needed: Biometric auth (Face ID/Touch ID)? Session duration? Offline mode support? Token refresh strategy?",
+        "effort": "M",
+        "epic": "Patient Mobile App (React Native)",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "Blocked",
+        "vertical": "Frontend",
+        "id": "mobile-003",
+        "importedAt": "2025-11-08T22:50:00.000Z",
+        "lastModified": "2025-11-08T22:50:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Design exercise prescription view for mobile",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["Waiting on BE"],
+        "description": "Design mobile UI for viewing assigned exercises, instructions, videos, and sets/reps. Must work offline and sync when connected.",
+        "effort": "L",
+        "epic": "Patient Mobile App (React Native)",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "mobile-004",
+        "importedAt": "2025-11-08T22:50:00.000Z",
+        "lastModified": "2025-11-08T22:50:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [],
+        "documents": [
+          {
+            "title": "Exercise Prescription Mobile Mockups",
+            "path": "patient-mobile-app/exercise-prescription-mockups.md",
+            "description": "Figma wireframes for exercise prescription screens",
+            "addedAt": "2025-11-08T22:50:00.000Z",
+            "addedBy": "frontend-architect"
+          }
+        ]
+      },
+      {
+        "name": "Implement push notifications for appointment reminders",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "Integrate with Firebase Cloud Messaging (FCM) or Apple Push Notification Service (APNS) for appointment reminders. Must be HIPAA compliant (no PHI in notification content).",
+        "effort": "M",
+        "epic": "Patient Mobile App (React Native)",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "mobile-005",
+        "importedAt": "2025-11-08T22:50:00.000Z",
+        "lastModified": "2025-11-08T22:50:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      }
+    ]
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastImportedAt": "2025-11-08T22:50:00.000Z",
+    "lastExportedAt": null
+  }
+}
