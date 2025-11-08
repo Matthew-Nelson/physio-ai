@@ -505,23 +505,19 @@ Epics and stories can reference supporting documents stored in `epics/docs/`:
 ### Viewing Epics
 
 ```bash
-# View active epics (default)
-node scripts/epic/generate-dashboard.js
+# Generate and open dashboard
 npm run epic:dashboard
 
-# View backlog epics
-node scripts/epic/generate-dashboard.js --view=backlog
-npm run epic:dashboard -- --view=backlog
-
-# View all epics (active + backlog)
-node scripts/epic/generate-dashboard.js --view=all
-npm run epic:dashboard -- --view=all
+# Or generate without opening
+node scripts/epic/generate-dashboard.js
 ```
 
-Dashboard displays:
-- Epic location badge (active/backlog)
-- Linked documents with view/download links
-- Filterable by epic, status, agent, or search term
+**Dashboard Features**:
+- **View Toggle**: Radio buttons to switch between Active/Backlog/All epics (instant filtering)
+- **Epic Location Badges**: Visual indicators showing whether epic is in active or backlog
+- **Document Links**: Clickable links to supporting documents (PRDs, specs, mockups)
+- **Filters**: Filter by epic, status, agent, or search term
+- **Live Stats**: Automatically update based on selected view
 
 ### Before Starting Work (REQUIRED)
 

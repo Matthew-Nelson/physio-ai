@@ -14,25 +14,16 @@ const ACTIVE_DIR = path.join(EPICS_DIR, 'active');
 const BACKLOG_DIR = path.join(EPICS_DIR, 'backlog');
 const OUTPUT_FILE = path.join(EPICS_DIR, 'dashboard.html');
 
-// Parse command-line arguments
-const args = process.argv.slice(2);
-const viewArg = args.find(arg => arg.startsWith('--view='));
-const VIEW_MODE = viewArg ? viewArg.split('=')[1] : 'active'; // active, backlog, or all
-
 function readEpics() {
   const directories = [];
 
-  // Determine which directories to read based on VIEW_MODE
-  if (VIEW_MODE === 'active' || VIEW_MODE === 'all') {
-    if (fs.existsSync(ACTIVE_DIR)) {
-      directories.push({ dir: ACTIVE_DIR, label: 'active' });
-    }
+  // Always read all directories (both active and backlog)
+  if (fs.existsSync(ACTIVE_DIR)) {
+    directories.push({ dir: ACTIVE_DIR, label: 'active' });
   }
 
-  if (VIEW_MODE === 'backlog' || VIEW_MODE === 'all') {
-    if (fs.existsSync(BACKLOG_DIR)) {
-      directories.push({ dir: BACKLOG_DIR, label: 'backlog' });
-    }
+  if (fs.existsSync(BACKLOG_DIR)) {
+    directories.push({ dir: BACKLOG_DIR, label: 'backlog' });
   }
 
   if (directories.length === 0) {
@@ -42,7 +33,7 @@ function readEpics() {
 
   let allEpics = [];
 
-  // Read epics from all selected directories
+  // Read epics from all directories
   directories.forEach(({ dir, label }) => {
     const files = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
 
@@ -122,13 +113,35 @@ function generateHTML(epics) {
       font-weight: 700;
     }
 
-    .view-badge {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 0.3rem 0.75rem;
+    .view-toggle {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 0.25rem;
+      border-radius: 6px;
+    }
+
+    .view-toggle label {
+      padding: 0.4rem 1rem;
       border-radius: 4px;
-      font-size: 0.9rem;
+      font-size: 0.875rem;
       font-weight: 600;
-      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .view-toggle input[type="radio"] {
+      display: none;
+    }
+
+    .view-toggle input[type="radio"]:checked + label {
+      background: rgba(255, 255, 255, 0.95);
+      color: #667eea;
+    }
+
+    .view-toggle label:hover {
+      color: white;
     }
 
     .filters {
@@ -544,7 +557,14 @@ function generateHTML(epics) {
     <header>
       <div class="header-title">
         <h1>🏥 Physio AI Roadmap</h1>
-        <span class="view-badge">${VIEW_MODE.toUpperCase()}</span>
+        <div class="view-toggle">
+          <input type="radio" id="viewActive" name="view" value="active" checked>
+          <label for="viewActive">Active</label>
+          <input type="radio" id="viewBacklog" name="view" value="backlog">
+          <label for="viewBacklog">Backlog</label>
+          <input type="radio" id="viewAll" name="view" value="all">
+          <label for="viewAll">All</label>
+        </div>
       </div>
       <div class="filters">
         <select id="epicFilter">
@@ -592,14 +612,27 @@ function generateHTML(epics) {
       return emojis[status] || '◻️';
     }
 
+    function getViewMode() {
+      const checkedRadio = document.querySelector('input[name="view"]:checked');
+      return checkedRadio ? checkedRadio.value : 'active';
+    }
+
     function renderStats() {
+      const viewMode = getViewMode();
       let totalStories = 0;
       let completedStories = 0;
       let inProgressStories = 0;
       let blockedStories = 0;
       let todoStories = 0;
+      let visibleEpics = 0;
 
       EPICS_DATA.forEach(epicData => {
+        // Filter by view mode
+        if (viewMode === 'active' && epicData._epicLocation !== 'active') return;
+        if (viewMode === 'backlog' && epicData._epicLocation !== 'backlog') return;
+
+        visibleEpics++;
+
         epicData.epic.stories.forEach(story => {
           totalStories++;
           if (story.status === 'Done' || story.status === 'Closed') completedStories++;
@@ -614,7 +647,7 @@ function generateHTML(epics) {
       document.getElementById('stats').innerHTML = \`
         <div class="stat">
           <span class="stat-label">Epics:</span>
-          <span class="stat-value">\${EPICS_DATA.length}</span>
+          <span class="stat-value">\${visibleEpics}</span>
         </div>
         <div class="stat">
           <span class="stat-label">Total Stories:</span>
@@ -700,6 +733,7 @@ function generateHTML(epics) {
 
     function renderEpics() {
       const container = document.getElementById('epics-container');
+      const viewMode = getViewMode();
       const epicFilter = document.getElementById('epicFilter').value;
       const statusFilter = document.getElementById('statusFilter').value;
       const agentFilter = document.getElementById('agentFilter').value;
@@ -709,6 +743,10 @@ function generateHTML(epics) {
 
       EPICS_DATA.forEach((epicData, epicIndex) => {
         const epic = epicData.epic;
+
+        // Filter by view mode first
+        if (viewMode === 'active' && epicData._epicLocation !== 'active') return;
+        if (viewMode === 'backlog' && epicData._epicLocation !== 'backlog') return;
 
         if (epicFilter && epic.name !== epicFilter) return;
 
@@ -873,6 +911,14 @@ function generateHTML(epics) {
         epicFilter.appendChild(option);
       });
 
+      // Add listeners for view mode radio buttons
+      document.querySelectorAll('input[name="view"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          renderStats();
+          renderEpics();
+        });
+      });
+
       document.getElementById('epicFilter').addEventListener('change', renderEpics);
       document.getElementById('statusFilter').addEventListener('change', renderEpics);
       document.getElementById('agentFilter').addEventListener('change', renderEpics);
@@ -890,22 +936,22 @@ function generateHTML(epics) {
 
 function main() {
   console.log('🎨 Generating HTML dashboard...\n');
-  console.log(`   View Mode: ${VIEW_MODE}\n`);
 
   const epics = readEpics();
   const html = generateHTML(epics);
 
   fs.writeFileSync(OUTPUT_FILE, html, 'utf-8');
 
+  const activeCount = epics.filter(e => e._epicLocation === 'active').length;
+  const backlogCount = epics.filter(e => e._epicLocation === 'backlog').length;
+
   console.log('✅ Dashboard generated!');
   console.log(`   File: ${OUTPUT_FILE}`);
-  console.log(`   View: ${VIEW_MODE}`);
-  console.log(`   Epics: ${epics.length}`);
-  console.log(`   Stories: ${epics.reduce((sum, e) => sum + e.epic.stories.length, 0)}\n`);
-  console.log('💡 Usage:');
-  console.log('   npm run epic:dashboard              # Active epics (default)');
-  console.log('   npm run epic:dashboard -- --view=backlog  # Backlog epics');
-  console.log('   npm run epic:dashboard -- --view=all      # All epics\n');
+  console.log(`   Active Epics: ${activeCount}`);
+  console.log(`   Backlog Epics: ${backlogCount}`);
+  console.log(`   Total Stories: ${epics.reduce((sum, e) => sum + e.epic.stories.length, 0)}\n`);
+  console.log('💡 Open with: npm run epic:dashboard');
+  console.log('   Use the view toggle in the dashboard to switch between Active/Backlog/All\n');
 }
 
 main();
