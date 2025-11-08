@@ -49,7 +49,8 @@ export function CreateCaseModal({
     formState: { errors, isSubmitting },
   } = useForm<CreateCaseInput>({
     resolver: zodResolver(CreateCaseSchema),
-    mode: 'onBlur',
+    mode: 'onSubmit',           // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
     defaultValues: {
       patientId,
       diagnosis: '',

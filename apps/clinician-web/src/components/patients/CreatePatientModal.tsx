@@ -36,7 +36,8 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
     formState: { errors, isSubmitting },
   } = useForm<CreatePatientInput>({
     resolver: zodResolver(CreatePatientSchema),
-    mode: 'onBlur',
+    mode: 'onSubmit',           // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
     defaultValues: {
       firstName: '',
       lastName: '',

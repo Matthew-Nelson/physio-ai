@@ -65,7 +65,8 @@ export function EditCaseModal({
     formState: { errors, isSubmitting },
   } = useForm<UpdateCaseInput>({
     resolver: zodResolver(UpdateCaseSchema),
-    mode: 'onBlur',
+    mode: 'onSubmit',           // Only validate on submit
+    reValidateMode: 'onChange',  // After first submit, real-time validation
     defaultValues: {
       diagnosis: caseData?.diagnosis || '',
       icd10Code: caseData?.icd10Code || '',
