@@ -110,7 +110,9 @@ When refining or adjusting priorities:
 - **code-reviewer**: Test coverage, code quality, security reviews, refactoring tasks
 - **general-purpose**: Documentation, research, configuration, tooling
 
-## For Work Agents (Backend/Frontend Architect)
+## For Work Agents (Backend/Frontend Architect) - REQUIRED WORKFLOW
+
+**⚠️ IMPORTANT**: These steps are MANDATORY when working on assigned stories. Epic updates are not optional - they are part of completing the work.
 
 ### Checking Your Assigned Work
 
@@ -125,94 +127,248 @@ npm run epic:list -- --agent backend-architect
 npm run epic:dashboard  # Opens HTML view
 ```
 
-### Starting Work on a Story
+### STEP 1: Starting Work on a Story (REQUIRED)
 
-1. **Read the epic JSON** containing your story
-2. **Check blockers** - ensure story is unblocked before starting
-3. **Update status** from "To Do" to "In Progress"
-4. **Add AI note** documenting what you're working on:
+**Before writing any code**, you must update the epic status:
+
+1. **Read the epic JSON** containing your story:
+   ```bash
+   cat epics/active/architecture-improvement-production-readiness.json
+   ```
+
+2. **Verify the story**:
+   - Confirm it's assigned to you (`"assignedAgent": "your-agent-name"`)
+   - Check blockers array - if not `["None"]`, **STOP** and alert user
+   - Note the story ID for tracking
+
+3. **Update story to "In Progress"** (use Edit tool on the epic JSON file):
+   - Change `"status": "To Do"` to `"status": "In Progress"`
+   - Add AI note to `aiNotes` array:
+     ```json
+     {
+       "timestamp": "2025-11-08T12:00:00.000Z",
+       "agent": "backend-architect",
+       "note": "Starting implementation of Zod schemas for Cases domain. Plan: Create case.schema.ts with CreateCaseSchema, UpdateCaseSchema, and CloseCaseSchema. Will write comprehensive tests following auth/patient schema patterns."
+     }
+     ```
+   - Update `"lastModified"` to current ISO timestamp (`new Date().toISOString()`)
+   - Set `"syncStatus": "modified"`
+
+4. **Regenerate dashboard** to reflect updated status:
+   ```bash
+   node scripts/epic/generate-dashboard.js
+   ```
+
+5. **Now begin implementation** - Only after updating epic status
+
+**Example of full epic update before starting work:**
 
 ```json
 {
-  "timestamp": "2025-11-08T12:00:00.000Z",
-  "agent": "backend-architect",
-  "note": "Starting implementation of Zod schemas for Cases domain. Creating case.schema.ts with CreateCaseSchema, UpdateCaseSchema, and CloseCaseSchema."
+  "name": "P1 Validation: Cases domain (Backend)",
+  "status": "In Progress",  // ← Changed from "To Do"
+  "lastModified": "2025-11-08T12:00:00.000Z",  // ← Updated timestamp
+  "syncStatus": "modified",  // ← Changed from "synced"
+  "aiNotes": [
+    {
+      "timestamp": "2025-11-08T12:00:00.000Z",
+      "agent": "backend-architect",
+      "note": "Starting implementation of Zod schemas for Cases domain. Creating case.schema.ts with CreateCaseSchema, UpdateCaseSchema, and CloseCaseSchema."
+    }
+  ]
 }
 ```
 
-5. **Update metadata**:
-   - Set `lastModified` to current ISO timestamp
-   - Set `syncStatus` to "modified"
+### STEP 2: During Work (RECOMMENDED)
 
-6. **Write updated JSON** back to file
-
-### During Work
-
-Add progress notes to `aiNotes` as you complete sub-tasks:
+As you complete sub-tasks, add progress notes to `aiNotes`:
 
 ```json
 {
   "timestamp": "2025-11-08T14:30:00.000Z",
   "agent": "backend-architect",
-  "note": "Completed CreateCaseSchema with validation for insuranceProvider, diagnosisCode, and dateOfInjury. Added 15 unit tests. Moving on to UpdateCaseSchema."
+  "note": "Completed CreateCaseSchema with validation for diagnosis, insurance, and dates. Added 20 unit tests. Moving on to UpdateCaseSchema."
 }
 ```
 
-### Completing a Story
+**Best practice**: Update the epic JSON file after each significant milestone to maintain visibility.
 
-1. **Update status** to "Done"
-2. **Add completion summary** to `aiNotes`:
+### STEP 3: Completing Work (REQUIRED)
+
+**After implementation AND testing**, you must update epic status:
+
+1. **Update story to "Done"**:
+   - Change `"status": "In Progress"` to `"status": "Done"`
+   - Update `"lastModified"` timestamp
+   - Set `"syncStatus": "modified"`
+
+2. **Add comprehensive completion note to `aiNotes`** - Must include:
+   - What was implemented
+   - Test results (number of tests, all passing?)
+   - Lint/compile status
+   - Git commit hash(es)
+   - Any follow-up work needed
+
+   ```json
+   {
+     "timestamp": "2025-11-08T16:00:00.000Z",
+     "agent": "backend-architect",
+     "note": "Completed P1 validation for Cases domain. Implemented: CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema with 52 comprehensive tests. All 780 tests passing. Linting clean. TypeScript compilation successful. Commits: 79b87cf (backend), cb37464 (frontend)."
+   }
+   ```
+
+3. **Log the change to `localChanges` array**:
+   ```json
+   {
+     "localChanges": [
+       {
+         "timestamp": "2025-11-08T16:00:00.000Z",
+         "agent": "backend-architect",
+         "field": "status",
+         "oldValue": "In Progress",
+         "newValue": "Done",
+         "notes": "Completed Cases domain validation with 52 new tests. Commit: 79b87cf"
+       }
+     ]
+   }
+   ```
+
+4. **Regenerate dashboard**:
+   ```bash
+   node scripts/epic/generate-dashboard.js
+   ```
+
+5. **Alert user that story is complete** using the required response template (see CLAUDE.md)
+
+**Example of full epic update after completing work:**
 
 ```json
 {
-  "timestamp": "2025-11-08T16:00:00.000Z",
-  "agent": "backend-architect",
-  "note": "Completed P1 validation for Cases domain. Implemented 3 schemas (Create, Update, Close) with 45 unit tests. Integrated into case resolvers with proper error handling. All tests passing."
+  "name": "P1 Validation: Cases domain (Backend)",
+  "status": "Done",  // ← Changed from "In Progress"
+  "lastModified": "2025-11-08T16:00:00.000Z",  // ← Updated timestamp
+  "syncStatus": "modified",
+  "localChanges": [
+    {
+      "timestamp": "2025-11-08T16:00:00.000Z",
+      "agent": "backend-architect",
+      "field": "status",
+      "oldValue": "In Progress",
+      "newValue": "Done",
+      "notes": "Completed Cases domain validation with 52 new tests. Commit: 79b87cf"
+    }
+  ],
+  "aiNotes": [
+    {
+      "timestamp": "2025-11-08T12:00:00.000Z",
+      "agent": "backend-architect",
+      "note": "Starting implementation..."
+    },
+    {
+      "timestamp": "2025-11-08T16:00:00.000Z",
+      "agent": "backend-architect",
+      "note": "Completed P1 validation for Cases domain. Implemented: CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema with 52 tests. All 780 tests passing. Commits: 79b87cf"
+    }
+  ]
 }
 ```
 
-3. **Log the change** to `localChanges`:
+### What Happens If You Don't Update Epic Status?
 
-```json
-{
-  "timestamp": "2025-11-08T16:00:00.000Z",
-  "agent": "backend-architect",
-  "field": "status",
-  "oldValue": "In Progress",
-  "newValue": "Done",
-  "notes": "Completed Cases domain validation with full test coverage and resolver integration."
-}
-```
+- ❌ User loses visibility into progress
+- ❌ Other agents may duplicate work
+- ❌ Blockers aren't communicated
+- ❌ Dashboard shows incorrect status
+- ❌ Work appears incomplete even though it's done
 
-4. **Update metadata**:
-   - Set `lastModified` to current timestamp
-   - Set `syncStatus` to "modified"
+**Bottom line: If you completed a story but didn't update the epic, you didn't actually complete the story.**
 
-5. **Write updated JSON** back to file
+### STEP 4: Handling Blockers (REQUIRED)
 
-### Handling Blockers
+If you encounter a blocker during work, you MUST update epic status immediately:
 
-If you encounter a blocker during work:
+1. **Update status to "Blocked"**:
+   - Change current status to `"status": "Blocked"`
+   - Update `"lastModified"` timestamp
+   - Set `"syncStatus": "modified"`
 
-1. **Update status** to "Blocked"
 2. **Update blockers array** with specific blocker type(s):
-   - "Waiting on BE" - Backend work needed first
-   - "Waiting on FE" - Frontend work needed first
-   - "Waiting on Decision" - Product/architectural decision required
-   - "Blocked" - General blocker
-   - Custom description - Be specific
+   - `"Waiting on BE"` - Backend work needed first
+   - `"Waiting on FE"` - Frontend work needed first
+   - `"Waiting on Decision"` - Product/architectural decision required
+   - Custom description - Be specific about what's blocking you
 
-3. **Add detailed note** to `aiNotes`:
+3. **Add detailed note to `aiNotes`** explaining:
+   - What you were trying to do
+   - What specific blocker you encountered
+   - What's needed to unblock
+   - Any workarounds considered
 
-```json
-{
-  "timestamp": "2025-11-08T15:00:00.000Z",
-  "agent": "frontend-architect",
-  "note": "Blocked on P1 Cases validation. No Case forms exist in the UI yet. Need product decision on Case management UI design before validation can be implemented."
-}
+   ```json
+   {
+     "timestamp": "2025-11-08T15:00:00.000Z",
+     "agent": "frontend-architect",
+     "note": "BLOCKED: Cannot implement P1 Cases validation. No Case forms exist in the UI yet. Need product decision on Case management UI design before validation can be implemented. Reviewed patient detail page - buttons exist but no modal components."
+   }
+   ```
+
+4. **Log the status change to `localChanges`**:
+   ```json
+   {
+     "localChanges": [
+       {
+         "timestamp": "2025-11-08T15:00:00.000Z",
+         "agent": "frontend-architect",
+         "field": "status",
+         "oldValue": "In Progress",
+         "newValue": "Blocked",
+         "notes": "Blocked - No Case forms exist in UI"
+       },
+       {
+         "timestamp": "2025-11-08T15:00:00.000Z",
+         "agent": "frontend-architect",
+         "field": "blockers",
+         "oldValue": ["None"],
+         "newValue": ["Waiting on product decision for Case management UI"],
+         "notes": "Need UI design before validation can be implemented"
+       }
+     ]
+   }
+   ```
+
+5. **Regenerate dashboard**:
+   ```bash
+   node scripts/epic/generate-dashboard.js
+   ```
+
+6. **Alert the user** immediately to the blocker so they can make decisions
+
+**Example response when blocked**:
+
 ```
+⚠️ **BLOCKED: P1 Frontend Validation - Cases Domain**
 
-4. **Alert the user** to the blocker so they can make decisions
+**Blocker**: No Case forms exist in the UI yet
+
+**Details**:
+- Reviewed patient detail page (apps/clinician-web/src/app/patients/[id]/page.tsx)
+- Found "New Case" buttons (lines 341-344, 495-498) but no modal components
+- Cannot implement Zod validation without forms to validate
+
+**What's Needed**:
+- Product decision on Case management UI design
+- Create CreateCaseModal and EditCaseModal components
+- OR wait until Case forms are prioritized in roadmap
+
+**Epic Update**:
+- ✅ Updated status: "In Progress" → "Blocked"
+- ✅ Added blocker: "Waiting on product decision for Case management UI"
+- ✅ Added detailed AI note
+- ✅ Logged to localChanges
+- ✅ Regenerated dashboard
+
+**Recommendation**: Move to next unblocked story while awaiting decision
+```
 
 ### Priority Management
 
@@ -283,12 +439,16 @@ npm run epic:list -- --vertical Backend
 
 ### For Work Agents
 
-1. **Check assignments regularly** - Look for new or updated stories
-2. **Update status promptly** - Don't let status lag behind reality
-3. **Document thoroughly** - Future sessions rely on your notes
-4. **Communicate blockers** - Alert user immediately when blocked
-5. **Complete fully** - Don't mark Done unless truly finished
-6. **Test your work** - Ensure changes work before marking complete
+1. **REQUIRED: Update epic status at every step** - Before starting, during work, after completing, and when blocked
+2. **REQUIRED: Follow the 4-step workflow** - Don't skip status updates (see STEP 1-4 above)
+3. **REQUIRED: Regenerate dashboard** - Run `node scripts/epic/generate-dashboard.js` after every epic update
+4. **Check assignments regularly** - Look for new or updated stories in `epics/active/*.json`
+5. **Update status promptly** - Don't let status lag behind reality (update as you work, not days later)
+6. **Document thoroughly** - Future sessions rely on your AI notes - be specific and detailed
+7. **Communicate blockers immediately** - Alert user the moment you're blocked, don't wait
+8. **Complete fully** - Don't mark Done unless: (1) Implementation complete, (2) Tests passing, (3) Linting clean, (4) Committed to git
+9. **Test your work** - Run all tests, ensure TypeScript compiles, check linting before marking complete
+10. **One story at a time** - Only mark one story as "In Progress" at a time per agent
 
 ## Common Workflows
 
