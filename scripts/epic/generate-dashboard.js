@@ -11,33 +11,53 @@ const path = require('path');
 
 const EPICS_DIR = path.join(__dirname, '../../epics');
 const ACTIVE_DIR = path.join(EPICS_DIR, 'active');
+const BACKLOG_DIR = path.join(EPICS_DIR, 'backlog');
 const OUTPUT_FILE = path.join(EPICS_DIR, 'dashboard.html');
 
 function readEpics() {
-  if (!fs.existsSync(ACTIVE_DIR)) {
-    console.error('❌ No active directory found. Run npm run epic:import first.');
+  const directories = [];
+
+  // Always read all directories (both active and backlog)
+  if (fs.existsSync(ACTIVE_DIR)) {
+    directories.push({ dir: ACTIVE_DIR, label: 'active' });
+  }
+
+  if (fs.existsSync(BACKLOG_DIR)) {
+    directories.push({ dir: BACKLOG_DIR, label: 'backlog' });
+  }
+
+  if (directories.length === 0) {
+    console.error('❌ No epic directories found. Run npm run epic:import first.');
     process.exit(1);
   }
 
-  const files = fs.readdirSync(ACTIVE_DIR).filter(f => f.endsWith('.json'));
+  let allEpics = [];
 
-  if (files.length === 0) {
+  // Read epics from all directories
+  directories.forEach(({ dir, label }) => {
+    const files = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
+
+    files.forEach(file => {
+      const filePath = path.join(dir, file);
+      const epicData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      // Add metadata about which directory this epic came from
+      epicData._epicLocation = label;
+      allEpics.push(epicData);
+    });
+  });
+
+  if (allEpics.length === 0) {
     console.error('❌ No epic JSON files found.');
     process.exit(1);
   }
 
-  const epics = files.map(file => {
-    const filePath = path.join(ACTIVE_DIR, file);
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  });
-
   // Sort by priority
-  epics.sort((a, b) => {
+  allEpics.sort((a, b) => {
     const priorityOrder = { P0: 0, P1: 1, P2: 2, P3: 3 };
     return priorityOrder[a.epic.priority] - priorityOrder[b.epic.priority];
   });
 
-  return epics;
+  return allEpics;
 }
 
 function generateHTML(epics) {
@@ -82,9 +102,46 @@ function generateHTML(epics) {
       gap: 1rem;
     }
 
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
     h1 {
       font-size: 1.75rem;
       font-weight: 700;
+    }
+
+    .view-toggle {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 0.25rem;
+      border-radius: 6px;
+    }
+
+    .view-toggle label {
+      padding: 0.4rem 1rem;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .view-toggle input[type="radio"] {
+      display: none;
+    }
+
+    .view-toggle input[type="radio"]:checked + label {
+      background: rgba(255, 255, 255, 0.95);
+      color: #667eea;
+    }
+
+    .view-toggle label:hover {
+      color: white;
     }
 
     .filters {
@@ -195,6 +252,9 @@ function generateHTML(epics) {
     .badge-p1 { background: #fff3e0; color: #e65100; }
     .badge-p2 { background: #fff9c4; color: #f57f17; }
     .badge-p3 { background: #f5f5f5; color: #616161; }
+
+    .badge-active { background: #e8f5e9; color: #2e7d32; }
+    .badge-backlog { background: #e3f2fd; color: #1565c0; }
 
     .progress-bar {
       width: 100px;
@@ -355,6 +415,49 @@ function generateHTML(epics) {
       font-size: 0.8rem;
     }
 
+    .document-list {
+      margin-top: 0.5rem;
+    }
+
+    .document-item {
+      padding: 0.5rem;
+      background: white;
+      border-left: 3px solid #4caf50;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .document-info {
+      flex: 1;
+    }
+
+    .document-title {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.25rem;
+    }
+
+    .document-meta {
+      color: #999;
+      font-size: 0.75rem;
+    }
+
+    .document-link {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 3px;
+      transition: background 0.2s;
+    }
+
+    .document-link:hover {
+      background: #f0f0f0;
+    }
+
     .story-headers {
       display: grid;
       grid-template-columns: 40px 40px 60px minmax(300px, 1fr) 120px 80px 80px 100px 40px;
@@ -452,7 +555,17 @@ function generateHTML(epics) {
 <body>
   <div class="container">
     <header>
-      <h1>🏥 Physio AI Roadmap</h1>
+      <div class="header-title">
+        <h1>🏥 Physio AI Roadmap</h1>
+        <div class="view-toggle">
+          <input type="radio" id="viewActive" name="view" value="active" checked>
+          <label for="viewActive">Active</label>
+          <input type="radio" id="viewBacklog" name="view" value="backlog">
+          <label for="viewBacklog">Backlog</label>
+          <input type="radio" id="viewAll" name="view" value="all">
+          <label for="viewAll">All</label>
+        </div>
+      </div>
       <div class="filters">
         <select id="epicFilter">
           <option value="">All Epics</option>
@@ -499,14 +612,27 @@ function generateHTML(epics) {
       return emojis[status] || '◻️';
     }
 
+    function getViewMode() {
+      const checkedRadio = document.querySelector('input[name="view"]:checked');
+      return checkedRadio ? checkedRadio.value : 'active';
+    }
+
     function renderStats() {
+      const viewMode = getViewMode();
       let totalStories = 0;
       let completedStories = 0;
       let inProgressStories = 0;
       let blockedStories = 0;
       let todoStories = 0;
+      let visibleEpics = 0;
 
       EPICS_DATA.forEach(epicData => {
+        // Filter by view mode
+        if (viewMode === 'active' && epicData._epicLocation !== 'active') return;
+        if (viewMode === 'backlog' && epicData._epicLocation !== 'backlog') return;
+
+        visibleEpics++;
+
         epicData.epic.stories.forEach(story => {
           totalStories++;
           if (story.status === 'Done' || story.status === 'Closed') completedStories++;
@@ -521,7 +647,7 @@ function generateHTML(epics) {
       document.getElementById('stats').innerHTML = \`
         <div class="stat">
           <span class="stat-label">Epics:</span>
-          <span class="stat-value">\${EPICS_DATA.length}</span>
+          <span class="stat-value">\${visibleEpics}</span>
         </div>
         <div class="stat">
           <span class="stat-label">Total Stories:</span>
@@ -607,6 +733,7 @@ function generateHTML(epics) {
 
     function renderEpics() {
       const container = document.getElementById('epics-container');
+      const viewMode = getViewMode();
       const epicFilter = document.getElementById('epicFilter').value;
       const statusFilter = document.getElementById('statusFilter').value;
       const agentFilter = document.getElementById('agentFilter').value;
@@ -616,6 +743,10 @@ function generateHTML(epics) {
 
       EPICS_DATA.forEach((epicData, epicIndex) => {
         const epic = epicData.epic;
+
+        // Filter by view mode first
+        if (viewMode === 'active' && epicData._epicLocation !== 'active') return;
+        if (viewMode === 'backlog' && epicData._epicLocation !== 'backlog') return;
 
         if (epicFilter && epic.name !== epicFilter) return;
 
@@ -634,6 +765,7 @@ function generateHTML(epics) {
 
         const priorityClass = \`badge-\${epic.priority.toLowerCase()}\`;
         const progressPercent = Math.round(epic.progress * 100);
+        const locationClass = \`badge-\${epicData._epicLocation}\`;
 
         html += \`
           <div class="epic-container" data-epic-index="\${epicIndex}">
@@ -642,6 +774,7 @@ function generateHTML(epics) {
               <div class="epic-info">
                 <span class="epic-name">\${epic.name}</span>
                 <span class="badge \${priorityClass}">\${epic.priority}</span>
+                <span class="badge \${locationClass}">\${epicData._epicLocation}</span>
                 <span class="epic-meta">
                   <span>\${epic.status}</span>
                   <span>•</span>
@@ -656,6 +789,23 @@ function generateHTML(epics) {
               </div>
             </div>
             <div class="stories-container">
+              \${epic.documents && epic.documents.length > 0 ? \`
+                <div style="padding: 1rem 1.5rem; background: #f9f9ff; border-bottom: 1px solid #e0e0e0;">
+                  <div style="font-weight: 700; color: #555; margin-bottom: 0.75rem; font-size: 0.875rem;">📚 Epic Documents (\${epic.documents.length})</div>
+                  <div class="document-list">
+                    \${epic.documents.map(doc => \`
+                      <div class="document-item">
+                        <div class="document-info">
+                          <div class="document-title">📄 \${doc.title}</div>
+                          \${doc.description ? \`<div style="color: #666; font-size: 0.75rem; margin-bottom: 0.25rem;">\${doc.description}</div>\` : ''}
+                          <div class="document-meta">Added: \${new Date(doc.addedAt).toLocaleDateString()}\${doc.addedBy ? \` by \${doc.addedBy}\` : ''}</div>
+                        </div>
+                        <a href="docs/\${doc.path}" class="document-link" target="_blank">View →</a>
+                      </div>
+                    \`).join('')}
+                  </div>
+                </div>
+              \` : ''}
               <div class="story-headers">
                 <div class="header-priority">P#</div>
                 <div class="header-status">Status</div>
@@ -711,6 +861,23 @@ function generateHTML(epics) {
                           \`).join('')}
                         </div>
                       \` : ''}
+                      \${story.documents && story.documents.length > 0 ? \`
+                        <div class="detail-section">
+                          <div class="detail-label">Supporting Documents (\${story.documents.length})</div>
+                          <div class="document-list">
+                            \${story.documents.map(doc => \`
+                              <div class="document-item">
+                                <div class="document-info">
+                                  <div class="document-title">📄 \${doc.title}</div>
+                                  \${doc.description ? \`<div style="color: #666; font-size: 0.75rem; margin-bottom: 0.25rem;">\${doc.description}</div>\` : ''}
+                                  <div class="document-meta">Added: \${new Date(doc.addedAt).toLocaleDateString()}\${doc.addedBy ? \` by \${doc.addedBy}\` : ''}</div>
+                                </div>
+                                <a href="../docs/\${doc.path}" class="document-link" target="_blank">View →</a>
+                              </div>
+                            \`).join('')}
+                          </div>
+                        </div>
+                      \` : ''}
                       <div class="detail-section">
                         <div class="detail-label">Metadata</div>
                         <div class="detail-content" style="font-size: 0.75rem;">
@@ -744,6 +911,14 @@ function generateHTML(epics) {
         epicFilter.appendChild(option);
       });
 
+      // Add listeners for view mode radio buttons
+      document.querySelectorAll('input[name="view"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          renderStats();
+          renderEpics();
+        });
+      });
+
       document.getElementById('epicFilter').addEventListener('change', renderEpics);
       document.getElementById('statusFilter').addEventListener('change', renderEpics);
       document.getElementById('agentFilter').addEventListener('change', renderEpics);
@@ -767,11 +942,16 @@ function main() {
 
   fs.writeFileSync(OUTPUT_FILE, html, 'utf-8');
 
+  const activeCount = epics.filter(e => e._epicLocation === 'active').length;
+  const backlogCount = epics.filter(e => e._epicLocation === 'backlog').length;
+
   console.log('✅ Dashboard generated!');
   console.log(`   File: ${OUTPUT_FILE}`);
-  console.log(`   Epics: ${epics.length}`);
-  console.log(`   Stories: ${epics.reduce((sum, e) => sum + e.epic.stories.length, 0)}\n`);
-  console.log('💡 Open with: npm run epic:dashboard\n');
+  console.log(`   Active Epics: ${activeCount}`);
+  console.log(`   Backlog Epics: ${backlogCount}`);
+  console.log(`   Total Stories: ${epics.reduce((sum, e) => sum + e.epic.stories.length, 0)}\n`);
+  console.log('💡 Open with: npm run epic:dashboard');
+  console.log('   Use the view toggle in the dashboard to switch between Active/Backlog/All\n');
 }
 
 main();

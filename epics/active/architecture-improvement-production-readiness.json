@@ -9,6 +9,15 @@
     "targetRelease": "2025-02-15",
     "notionUrl": null,
     "lastSyncedAt": "2025-11-08T06:00:00.000Z",
+    "documents": [
+      {
+        "title": "Validation Strategy",
+        "path": "architecture-improvement-production-readiness/validation-strategy.md",
+        "description": "Comprehensive overview of Zod validation architecture, priorities, and implementation status",
+        "addedAt": "2025-11-08T22:47:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ],
     "stories": [
       {
         "name": "Analyze frontend forms for validation coverage",
