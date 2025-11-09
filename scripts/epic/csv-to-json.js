@@ -182,6 +182,9 @@ function parseStoriesCSV(filePath) {
     return {
       // Notion fields
       name: row.Name || '',
+      // Note: Notion exports use 'Assigned Agent' field
+      // Dashboard automatically maps this to 'expertise' field for new workflow
+      // See epics/types.ts and generate-dashboard.js for migration details
       assignedAgent: row['Assigned Agent'] || null,
       blockers: blockers,
       description: row.Description || '',

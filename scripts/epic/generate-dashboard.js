@@ -60,8 +60,38 @@ function readEpics() {
   return allEpics;
 }
 
+function loadSpecialistPrompts() {
+  const promptsDir = path.join(__dirname, '../../.claude/prompts');
+  const prompts = {};
+
+  try {
+    if (fs.existsSync(path.join(promptsDir, 'frontend-specialist.md'))) {
+      prompts.frontend = fs.readFileSync(path.join(promptsDir, 'frontend-specialist.md'), 'utf-8');
+    }
+    if (fs.existsSync(path.join(promptsDir, 'backend-specialist.md'))) {
+      prompts.backend = fs.readFileSync(path.join(promptsDir, 'backend-specialist.md'), 'utf-8');
+    }
+    if (fs.existsSync(path.join(promptsDir, 'code-quality-reviewer.md'))) {
+      prompts.quality = fs.readFileSync(path.join(promptsDir, 'code-quality-reviewer.md'), 'utf-8');
+    }
+    if (fs.existsSync(path.join(promptsDir, 'product-strategy.md'))) {
+      prompts.product = fs.readFileSync(path.join(promptsDir, 'product-strategy.md'), 'utf-8');
+    }
+    // Fullstack uses both frontend and backend prompts
+    if (prompts.frontend && prompts.backend) {
+      prompts.fullstack = `${prompts.frontend}\n\n---\n\n${prompts.backend}`;
+    }
+  } catch (err) {
+    console.warn('⚠️  Warning: Could not load specialist prompts:', err.message);
+  }
+
+  return prompts;
+}
+
 function generateHTML(epics) {
+  const specialistPrompts = loadSpecialistPrompts();
   const epicData = JSON.stringify(epics);
+  const promptsData = JSON.stringify(specialistPrompts);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -506,8 +536,8 @@ function generateHTML(epics) {
         grid-template-columns: 40px 40px 60px minmax(200px, 1fr) 100px 80px 40px;
       }
 
-      .header-agent,
-      .header-blockers {
+      .story-agent,
+      .story-blockers {
         display: none;
       }
     }
@@ -578,12 +608,13 @@ function generateHTML(epics) {
           <option value="Done">Done</option>
           <option value="Blocked">Blocked</option>
         </select>
-        <select id="agentFilter">
-          <option value="">All Agents</option>
-          <option value="backend-architect">backend-architect</option>
-          <option value="frontend-architect">frontend-architect</option>
-          <option value="code-reviewer">code-reviewer</option>
-          <option value="general-purpose">general-purpose</option>
+        <select id="expertiseFilter">
+          <option value="">All Expertise</option>
+          <option value="backend">Backend</option>
+          <option value="frontend">Frontend</option>
+          <option value="fullstack">Fullstack</option>
+          <option value="quality">Quality</option>
+          <option value="product">Product</option>
         </select>
         <input type="text" id="searchInput" placeholder="Search stories...">
       </div>
@@ -599,6 +630,31 @@ function generateHTML(epics) {
 
   <script>
     const EPICS_DATA = ${epicData};
+    const SPECIALIST_PROMPTS = ${promptsData};
+
+    // Helper to map old assignedAgent values to new expertise values
+    function mapAgentToExpertise(agent) {
+      const mapping = {
+        'backend-architect': 'backend',
+        'frontend-architect': 'frontend',
+        'code-reviewer': 'quality',
+        'product-strategy-architect': 'product',
+        'claude-code': 'fullstack', // Generic fallback
+      };
+      return mapping[agent] || 'fullstack';
+    }
+
+    // Get expertise for a story (handles migration from assignedAgent to expertise)
+    function getStoryExpertise(story) {
+      // Prefer new field, fall back to mapping old field
+      if (story.expertise) {
+        return story.expertise;
+      }
+      if (story.assignedAgent) {
+        return mapAgentToExpertise(story.assignedAgent);
+      }
+      return 'fullstack'; // Default
+    }
 
     function getStatusEmoji(status) {
       const emojis = {
@@ -693,12 +749,14 @@ function generateHTML(epics) {
       // Find the story by ID across all epics
       let story = null;
       let epicName = null;
+      let epicLocation = null;
 
       for (const epicData of EPICS_DATA) {
         const foundStory = epicData.epic.stories.find(s => s.id === storyId);
         if (foundStory) {
           story = foundStory;
           epicName = epicData.epic.name;
+          epicLocation = epicData._epicLocation;
           break;
         }
       }
@@ -709,8 +767,48 @@ function generateHTML(epics) {
         return;
       }
 
-      // Minimal format for AI agent delegation
-      const storyText = \`Story: \${story.name}\\nEpic: \${epicName}\\nID: \${story.id}\`;
+      // Get specialist prompt based on story expertise
+      const expertise = getStoryExpertise(story);
+      const specialistPrompt = SPECIALIST_PROMPTS[expertise] || '';
+
+      // Format blockers
+      const hasBlockers = story.blockers && story.blockers.length > 0 &&
+                          story.blockers[0] !== 'None' && story.blockers[0] !== '';
+      const blockerText = hasBlockers ? story.blockers.join(', ') : 'None';
+
+      // Enhanced format with specialist prompt
+      const storyText = specialistPrompt ? \`\${specialistPrompt}
+
+---
+
+## Ticket Details
+
+**Story**: \${story.name}
+**Epic**: \${epicName} (epics/\${epicLocation}/\${epicName.toLowerCase().replace(/[^a-z0-9-]+/g, '-')}.json)
+**Priority**: #\${story.priorityOrder} (\${story.effort || 'TBD'} effort)
+**Vertical**: \${story.vertical}
+**Status**: \${story.status}
+**Blockers**: \${blockerText}
+
+**Requirements**:
+\${story.description}
+
+**ID**: \${story.id}
+
+---
+
+**Instructions**:
+1. Read the epic JSON file to understand full context
+2. Follow epic management workflow (update status to "In Progress", add aiNotes, regenerate dashboard)
+3. Work directly in main thread (no sub-agents)
+4. When complete, update status to "Review" and notify user
+
+**Epic Management**:
+- Before starting: Update status To Do → In Progress, add starting aiNote
+- During work: Add progress aiNotes for significant milestones
+- After completing: Update status to "Review", add completion aiNote with test results
+- Regenerate dashboard after each update: node scripts/epic/generate-dashboard.js
+\` : \`Story: \${story.name}\\nEpic: \${epicName}\\nID: \${story.id}\`;
 
       try {
         await navigator.clipboard.writeText(storyText);
@@ -736,7 +834,7 @@ function generateHTML(epics) {
       const viewMode = getViewMode();
       const epicFilter = document.getElementById('epicFilter').value;
       const statusFilter = document.getElementById('statusFilter').value;
-      const agentFilter = document.getElementById('agentFilter').value;
+      const expertiseFilter = document.getElementById('expertiseFilter').value;
       const searchTerm = document.getElementById('searchInput').value.toLowerCase();
 
       let html = '';
@@ -753,7 +851,7 @@ function generateHTML(epics) {
         // Filter and sort stories
         let filteredStories = epic.stories.filter(story => {
           if (statusFilter && story.status !== statusFilter) return false;
-          if (agentFilter && story.assignedAgent !== agentFilter) return false;
+          if (expertiseFilter && getStoryExpertise(story) !== expertiseFilter) return false;
           if (searchTerm && !story.name.toLowerCase().includes(searchTerm) && !story.description.toLowerCase().includes(searchTerm)) return false;
           return true;
         });
@@ -761,7 +859,7 @@ function generateHTML(epics) {
         // Sort by priority order
         filteredStories.sort((a, b) => a.priorityOrder - b.priorityOrder);
 
-        if (filteredStories.length === 0 && (statusFilter || agentFilter || searchTerm)) return;
+        if (filteredStories.length === 0 && (statusFilter || expertiseFilter || searchTerm)) return;
 
         const priorityClass = \`badge-\${epic.priority.toLowerCase()}\`;
         const progressPercent = Math.round(epic.progress * 100);
@@ -811,13 +909,14 @@ function generateHTML(epics) {
                 <div class="header-status">Status</div>
                 <div class="header-effort">Effort</div>
                 <div>Story</div>
-                <div>Agent</div>
+                <div>Expertise</div>
                 <div class="header-vertical">Vertical</div>
                 <div>Blockers</div>
                 <div></div>
               </div>
               \${filteredStories.map((story, storyIndex) => {
                 const statusEmoji = getStatusEmoji(story.status);
+                const expertise = getStoryExpertise(story);
                 const hasBlockers = story.blockers && story.blockers.length > 0 && story.blockers[0] !== 'None';
                 const blockerText = hasBlockers ? story.blockers.join(', ') : '';
 
@@ -827,10 +926,10 @@ function generateHTML(epics) {
                     <div class="story-status">\${statusEmoji}</div>
                     <div class="story-effort">\${story.effort || '-'}</div>
                     <div class="story-name">\${story.name}</div>
-                    <div class="story-agent">\${story.assignedAgent || 'unassigned'}</div>
+                    <div class="story-agent">\${expertise}</div>
                     <div class="story-vertical">\${story.vertical}</div>
                     <div class="story-blockers">\${blockerText}</div>
-                    <button class="copy-button" onclick="copyStory(event, '\${story.id}')" title="Copy story to clipboard">📋</button>
+                    <button class="copy-button" onclick="copyStory(event, '\${story.id}')" title="Copy story with specialist prompt">📋</button>
                     <div class="story-details">
                       \${story.description ? \`
                         <div class="detail-section">
@@ -927,7 +1026,7 @@ function generateHTML(epics) {
 
       document.getElementById('epicFilter').addEventListener('change', renderEpics);
       document.getElementById('statusFilter').addEventListener('change', renderEpics);
-      document.getElementById('agentFilter').addEventListener('change', renderEpics);
+      document.getElementById('expertiseFilter').addEventListener('change', renderEpics);
       document.getElementById('searchInput').addEventListener('input', renderEpics);
     }
 

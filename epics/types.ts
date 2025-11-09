@@ -4,12 +4,40 @@
  * This file defines the structure for locally managing Epics and Stories
  * exported from Notion. Types are designed for round-trip compatibility:
  * Notion CSV → JSON → Notion CSV
+ *
+ * ## Field Migration Notice (November 2025)
+ *
+ * **Old approach** (deprecated): `assignedAgent` with agent names like 'backend-architect'
+ * **New approach**: `expertise` with domain areas like 'backend', 'frontend', 'fullstack', 'quality', 'product'
+ *
+ * When creating NEW epics/stories:
+ * - Use `expertise` field (required)
+ * - Omit `assignedAgent` field
+ *
+ * Existing epic JSON files with `assignedAgent` will continue to work:
+ * - Dashboard automatically maps old values to new ones
+ * - No manual migration required
  */
 
 // ============================================================================
 // Notion Schema Types (Match CSV exports exactly)
 // ============================================================================
 
+/**
+ * Expertise area for a story
+ * Determines which specialist prompt is included when copying from dashboard
+ */
+export type Expertise =
+  | 'backend'
+  | 'frontend'
+  | 'fullstack'
+  | 'quality'
+  | 'product';
+
+/**
+ * @deprecated Use Expertise instead
+ * Kept for backward compatibility with existing epic JSON files
+ */
 export type AssignedAgent =
   | 'backend-architect'
   | 'frontend-architect'
@@ -85,10 +113,33 @@ export interface SupportingDocument {
 // Story Type
 // ============================================================================
 
+/**
+ * Example of creating a NEW story (November 2025+):
+ *
+ * ```typescript
+ * const newStory: Story = {
+ *   name: "Implement user authentication",
+ *   expertise: "backend",  // Use this, not assignedAgent
+ *   blockers: ["None"],
+ *   description: "Add JWT-based authentication...",
+ *   effort: "M",
+ *   epic: "User Management Epic",
+ *   priorityOrder: 1,
+ *   status: "To Do",
+ *   vertical: "Backend",
+ *   id: crypto.randomUUID(),
+ *   importedAt: new Date().toISOString(),
+ *   lastModified: new Date().toISOString(),
+ *   syncStatus: "new",
+ *   localChanges: [],
+ *   aiNotes: [],
+ * };
+ * ```
+ */
 export interface Story {
   // Notion fields (CSV columns)
   name: string; // Primary key in Notion
-  assignedAgent: AssignedAgent;
+  expertise: Expertise; // Required: Determines specialist prompt for this story
   blockers: Blocker[]; // Multi-select in Notion
   description: string;
   effort: Effort;
@@ -97,6 +148,10 @@ export interface Story {
   priorityOrder: number;
   status: StoryStatus;
   vertical: Vertical;
+
+  // Deprecated fields (for backward compatibility)
+  /** @deprecated Use expertise instead */
+  assignedAgent?: AssignedAgent;
 
   // Local management fields (not in Notion)
   id: string; // UUID generated locally for tracking
@@ -166,7 +221,7 @@ export interface ImportMetadata {
 // Effort Sizing Reference (from Notion schema)
 // ============================================================================
 
-export const EffortDescriptions: Record<Effort, string | null> = {
+export const EffortDescriptions: Record<NonNullable<Effort>, string> & { null: null } = {
   XS: '< 2 hours',
   S: '2-4 hours',
   M: '1 day',
@@ -179,8 +234,43 @@ export const EffortDescriptions: Record<Effort, string | null> = {
 // Validation Helpers
 // ============================================================================
 
+export function isValidExpertise(value: string): value is Expertise {
+  return ['backend', 'frontend', 'fullstack', 'quality', 'product'].includes(value);
+}
+
+/**
+ * @deprecated Use isValidExpertise instead
+ */
 export function isValidAssignedAgent(value: string | null): value is AssignedAgent {
   return value === null || ['backend-architect', 'frontend-architect', 'code-reviewer', 'general-purpose'].includes(value);
+}
+
+/**
+ * Maps old assignedAgent values to new expertise values
+ * Used for backward compatibility with existing epic JSON files
+ */
+export function mapAgentToExpertise(agent: AssignedAgent): Expertise {
+  const mapping: Record<NonNullable<AssignedAgent>, Expertise> = {
+    'backend-architect': 'backend',
+    'frontend-architect': 'frontend',
+    'code-reviewer': 'quality',
+    'general-purpose': 'fullstack',
+  };
+  return agent ? mapping[agent] : 'fullstack';
+}
+
+/**
+ * Gets expertise for a story, handling both old and new formats
+ * Prefers new expertise field, falls back to mapping old assignedAgent field
+ */
+export function getStoryExpertise(story: Story): Expertise {
+  if (story.expertise) {
+    return story.expertise;
+  }
+  if (story.assignedAgent) {
+    return mapAgentToExpertise(story.assignedAgent);
+  }
+  return 'fullstack'; // Default fallback
 }
 
 export function isValidBlocker(value: string): value is Blocker {

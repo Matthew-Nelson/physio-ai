@@ -317,7 +317,8 @@ const {
   formState: { errors },
 } = useForm({
   resolver: zodResolver(CreatePatientSchema),
-  mode: 'onBlur',
+  mode: 'onSubmit',            // Only validate on submit
+  reValidateMode: 'onChange',  // After first submit, real-time validation
 });
 ```
 
@@ -500,9 +501,11 @@ Organizations can enable/disable features via `feature-gating-service.ts`. Check
 - **ROM Implementation**: [documentation/current/features/rom-analysis/](documentation/current/features/rom-analysis/)
 - **Future Roadmap**: [documentation/roadmap/](documentation/roadmap/)
 
-## Epic Management Requirements (REQUIRED FOR ALL AGENTS)
+## Epic Management Requirements
 
-**CRITICAL**: When working on assigned stories from the epic system, agents MUST update epic status. Epic updates are NOT optional - they are part of completing the work.
+**CRITICAL**: When working on assigned stories from the epic system, you MUST update epic status. Epic updates are NOT optional - they are part of completing the work.
+
+**Execution Style**: Work directly in the main conversation thread. Only use sub-agents if explicitly requested by the user. Apply domain expertise based on ticket requirements and user prompts (frontend, backend, etc.).
 
 ### Epic Directory Structure
 
@@ -584,18 +587,61 @@ node scripts/epic/generate-dashboard.js
 
 ### Before Starting Work (REQUIRED)
 
-1. **Find your assigned stories**:
+1. **Find assigned stories**:
    ```bash
-   # Read active epic JSON to find stories assigned to you
+   # Read active epic JSON to find stories to work on
    cat epics/active/*.json
-   # Note: Agents should only work on stories in epics/active/ unless explicitly instructed
+   # Note: Only work on stories in epics/active/ unless explicitly instructed
    # Stories in epics/backlog/ are future work and not yet committed
    ```
 
 2. **Verify story is unblocked**:
-   - Check `blockers` array - if not `["None"]`, STOP and alert user
+   - Check `blockers` array - if not `["None"]` or `[""]` or `[]` or otherwise empty, STOP and alert user
 
-3. **Update story status to "In Progress"**:
+3. **Plan Before Implementation** (REQUIRED):
+   Before writing any code, create a detailed plan:
+
+   a. **Read and understand requirements**:
+      - Review story description and acceptance criteria
+      - Check supporting documents (if any)
+      - Understand dependencies and integration points
+
+   b. **Design the solution**:
+      - Identify files that will be created/modified
+      - Determine the architectural approach
+      - Consider edge cases and error scenarios
+      - Plan the test strategy
+
+   c. **Present plan to user** for approval:
+      ```markdown
+      ## Implementation Plan for: [Story Name]
+
+      **Approach**: [High-level strategy]
+
+      **Files to Create**:
+      - `path/to/new-file.ts` - [Purpose]
+
+      **Files to Modify**:
+      - `path/to/existing-file.ts` - [What changes]
+
+      **Testing Strategy**:
+      - Unit tests: [What to test]
+      - Integration tests: [If applicable]
+      - Manual testing: [How to verify]
+
+      **Estimated Steps**:
+      1. [Step 1]
+      2. [Step 2]
+      3. [Step 3]
+
+      Please review and approve before I begin implementation.
+      ```
+
+   d. **Wait for user approval** before proceeding
+
+   **Why this matters**: Planning prevents rework, catches design issues early, and ensures alignment with user expectations
+
+4. **Update story status to "In Progress"** (after plan approval):
    ```json
    {
      "status": "In Progress",  // Changed from "To Do"
@@ -604,53 +650,96 @@ node scripts/epic/generate-dashboard.js
    }
    ```
 
-4. **Add AI note documenting what you're starting**:
+5. **Add AI note documenting what you're starting**:
    ```json
    {
      "aiNotes": [
        {
          "timestamp": "2025-11-08T12:00:00.000Z",
-         "agent": "backend-architect",
+         "agent": "claude-code",
          "note": "Starting [Story Name]. Plan: [your specific approach and tasks]."
        }
      ]
    }
    ```
 
-5. **Regenerate dashboard**:
+6. **Regenerate dashboard**:
    ```bash
    node scripts/epic/generate-dashboard.js
    ```
 
-### During Work (RECOMMENDED)
+### During Work (REQUIRED - Test-Driven Development)
 
-Add progress notes to `aiNotes` as you complete sub-tasks:
+**Follow TDD Principles**:
 
-```json
-{
-  "timestamp": "2025-11-08T14:30:00.000Z",
-  "agent": "backend-architect",
-  "note": "Completed [sub-task]. Tests: [results]. Next: [next sub-task]."
-}
-```
+1. **Write tests FIRST** (before implementation):
+   - Write a failing test that defines the desired behavior
+   - Ensure the test fails for the right reason
+   - Only then write the minimum code to make it pass
 
-### After Completing Work (REQUIRED)
+2. **Implement incrementally**:
+   - Start with the simplest case
+   - Add complexity gradually
+   - Run tests frequently (after each small change)
+   - Refactor when tests are green
 
-1. **Update story status to "Done"**:
+3. **Test coverage expectations**:
+   - **Backend**: Repository methods, resolvers, validation, multi-tenancy, error cases
+   - **Frontend**: Component rendering, user interactions, form validation, error states
+   - Aim for comprehensive coverage, not just high percentages
+
+4. **Update progress frequently**:
+   Add progress notes to `aiNotes` as you complete sub-tasks:
    ```json
    {
-     "status": "Done",  // Changed from "In Progress"
+     "timestamp": "2025-11-08T14:30:00.000Z",
+     "agent": "claude-code",
+     "note": "Completed [sub-task]. Tests: [X passing]. Next: [next sub-task]."
+   }
+   ```
+
+**TDD Cycle** (Red → Green → Refactor):
+```bash
+# 1. Write failing test
+npm run test:watch
+
+# 2. Implement minimal code to pass
+# ... write code ...
+
+# 3. Run test again (should pass)
+npm run test:watch
+
+# 4. Refactor (keeping tests green)
+# ... improve code ...
+
+# 5. Run all tests before moving to next feature
+npm run test:all
+```
+
+**Benefits of TDD**:
+- Catches bugs early
+- Ensures code is testable
+- Provides living documentation
+- Enables confident refactoring
+- Required for HIPAA compliance (test coverage for critical paths)
+
+### After Completing Work and Preparing to Send it for Review (REQUIRED)
+
+1. **Update story status to "Review"**:
+   ```json
+   {
+     "status": "Review",  // Changed from "In Progress"
      "lastModified": "2025-11-08T16:00:00.000Z",
      "syncStatus": "modified"
    }
    ```
 
-2. **Add comprehensive completion note to `aiNotes`**:
+2. **Add comprehensive ready for review note to `aiNotes`**:
    ```json
    {
      "timestamp": "2025-11-08T16:00:00.000Z",
-     "agent": "backend-architect",
-     "note": "Completed [Story Name]. Implemented: [specific deliverables]. Tests: [number of tests, all passing?]. Lint/compile: [status]. Commits: [git hashes]."
+     "agent": "claude-code",
+     "note": "[Story Name] Ready for Review. Implemented: [specific deliverables]. Tests: [number of tests, all passing?]. Lint/compile: [status]. Commits: [git hashes]."
    }
    ```
 
@@ -660,11 +749,11 @@ Add progress notes to `aiNotes` as you complete sub-tasks:
      "localChanges": [
        {
          "timestamp": "2025-11-08T16:00:00.000Z",
-         "agent": "backend-architect",
+         "agent": "claude-code",
          "field": "status",
          "oldValue": "In Progress",
-         "newValue": "Done",
-         "notes": "Completed [brief description]. Commit: [git hash]"
+         "newValue": "Review",
+         "notes": "[brief description] Ready for Review. Commit: [git hash]"
        }
      ]
    }
@@ -688,7 +777,7 @@ Add progress notes to `aiNotes` as you complete sub-tasks:
    ```json
    {
      "timestamp": "2025-11-08T15:00:00.000Z",
-     "agent": "frontend-architect",
+     "agent": "claude-code",
      "note": "BLOCKED: [Detailed description of blocker and what's needed to unblock]."
    }
    ```
@@ -728,12 +817,125 @@ TypeScript: [Compiled successfully/Errors]
 ### What Happens If You Don't Update Epic Status?
 
 - ❌ User loses visibility into progress
-- ❌ Other agents may duplicate work
 - ❌ Blockers aren't communicated
 - ❌ Dashboard shows incorrect status
 - ❌ Work appears incomplete even though it's done
 
 **Bottom line: If you completed a story but didn't update the epic, you didn't actually complete the story.**
+
+### Code Review Workflow (For Stories in "Review" Status)
+
+When a story is in "Review" status, perform a thorough code review before marking it "Done":
+
+**Review Checklist**:
+
+1. **Code Quality**:
+   - [ ] TypeScript compiles without errors
+   - [ ] No `any` types without justification
+   - [ ] Proper error handling implemented
+   - [ ] Code follows project conventions (naming, file structure)
+   - [ ] No console.logs or debug code
+
+2. **Architecture & Patterns**:
+   - [ ] **Backend**: Extends BaseRepository, uses FieldResolvers, organization guards, audit logging
+   - [ ] **Frontend**: Uses Zod + react-hook-form, shadcn/ui components, proper TypeScript types
+   - [ ] Follows domain-driven design patterns
+   - [ ] N+1 queries prevented (DataLoaders used)
+
+3. **Security & HIPAA**:
+   - [ ] Multi-tenancy enforced (organization_id filtering)
+   - [ ] PHI access logged in audit_logs
+   - [ ] Input validation with Zod schemas
+   - [ ] No sensitive data in error messages
+   - [ ] Authentication/authorization checks present
+
+4. **Testing**:
+   - [ ] All tests passing
+   - [ ] New tests added for new functionality
+   - [ ] Edge cases covered
+   - [ ] Multi-tenancy isolation tested (for backend)
+
+5. **Accessibility** (Frontend only):
+   - [ ] Keyboard navigation works
+   - [ ] ARIA labels for icon buttons
+   - [ ] Semantic HTML used
+   - [ ] Focus indicators visible
+
+**Review Process**:
+
+1. **Read the code changes**:
+   - Check git diff or committed files
+   - Understand what was implemented
+   - Compare against requirements in story description
+
+2. **Run tests and linting**:
+   ```bash
+   npm run test:all
+   npm run lint
+   npx tsc --noEmit
+   ```
+
+3. **Test locally** (if applicable):
+   - Start backend: `npm run dev:backend`
+   - Start frontend: `npm run dev:web`
+   - Manually test the feature
+
+4. **Provide feedback or approve**:
+
+   **If issues found**:
+   - Update status: "Review" → "In Progress"
+   - Add detailed aiNote explaining issues
+   - Alert user to fix and resubmit
+
+   **If approved**:
+   - Update status: "Review" → "Done"
+   - Add completion aiNote
+   - Log to localChanges
+   - Regenerate dashboard
+
+**Approval Template** (when marking "Done"):
+
+```json
+{
+  "status": "Done",
+  "lastModified": "2025-11-09T...",
+  "syncStatus": "modified",
+  "aiNotes": [
+    {
+      "timestamp": "2025-11-09T...",
+      "agent": "claude-code",
+      "note": "✅ Code review complete. All checks passed. Approved and marking as Done. Final status: [X] tests passing, linting clean, TypeScript compiles, architecture patterns followed, HIPAA compliance verified."
+    }
+  ],
+  "localChanges": [
+    {
+      "timestamp": "2025-11-09T...",
+      "agent": "claude-code",
+      "field": "status",
+      "oldValue": "Review",
+      "newValue": "Done",
+      "notes": "Code review passed. All quality gates met. Commit: [hash]"
+    }
+  ]
+}
+```
+
+**Rejection Template** (if issues found):
+
+```json
+{
+  "status": "In Progress",
+  "lastModified": "2025-11-09T...",
+  "syncStatus": "modified",
+  "aiNotes": [
+    {
+      "timestamp": "2025-11-09T...",
+      "agent": "claude-code",
+      "note": "❌ Code review found issues. Returning to In Progress. Issues: [1] Missing audit logging for PHI access, [2] No multi-tenancy test coverage, [3] TypeScript 'any' types in resolver. Please address and resubmit for review."
+    }
+  ]
+}
+```
 
 ### Epic Management Workflow Reference
 
@@ -834,7 +1036,4 @@ const { organization } = useAuth();
 6. **Modular architecture** - Backend uses domain-driven design; each domain has types, schema, repository, resolvers, and tests
 7. **Use BaseRepository** - All new repositories should extend BaseRepository for consistency
 8. **Use FieldResolvers.generic()** - For N+1 prevention in nested field resolvers
-9. **Read PROJECT_STATUS_AND_ROADMAP.md** - Most comprehensive project overview
-10. **Read apps/backend/PHASE_2_MIGRATION_STATUS.md** - Details on modular architecture migration
-11. **Epic management is mandatory** - Always update epic status when working on assigned stories; only work on `epics/active/` unless explicitly told otherwise
-12. **Document your work** - Add supporting documents to `epics/docs/` for complex features (PRDs, specs, mockups); reference them in epic/story JSON
+9. **Epic management is mandatory** - Always update epic status when working on assigned stories; only work on `epics/active/` unless explicitly told otherwise

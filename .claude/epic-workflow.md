@@ -1,6 +1,6 @@
-# Epic Management Workflow for AI Agents
+# Epic Management Workflow
 
-This document describes how AI agents (backend-architect, frontend-architect, product-strategy-architect, code-reviewer) should interact with the local epic management system.
+This document describes how to interact with the local epic management system when working on stories.
 
 ## Overview
 
@@ -22,7 +22,7 @@ epics/
 └── types.ts                      # TypeScript type definitions
 ```
 
-**Important**: Agents should ONLY work on stories in `epics/active/` unless explicitly instructed to work on backlog items.
+**Important**: Only work on stories in `epics/active/` unless explicitly instructed to work on backlog items.
 
 ## Epic JSON Structure
 
@@ -57,7 +57,7 @@ Each story within an epic contains:
 ```typescript
 {
   "name": "Story title",
-  "assignedAgent": "backend-architect|frontend-architect|code-reviewer|general-purpose",
+  "expertise": "backend|frontend|fullstack|quality|product",
   "blockers": ["None"] or ["Waiting on BE", "Waiting on Decision", etc.],
   "description": "Detailed requirements and acceptance criteria",
   "effort": "XS|S|M|L|XL",  // XS=<2h, S=2-4h, M=1day, L=2-3days, XL=1week+
@@ -168,27 +168,30 @@ For complex epics, create supporting documents (PRDs, specs, mockups):
 
 **Document Path Convention**: Relative to `epics/docs/`, organized by epic name.
 
-### Story Assignment Guidelines
+### Story Expertise Guidelines
 
-- **backend-architect**: API design, database schema, GraphQL resolvers, migrations, caching, jobs, security
-- **frontend-architect**: React components, Next.js pages, forms, validation integration, UI/UX, accessibility
-- **code-reviewer**: Test coverage, code quality, security reviews, refactoring tasks
-- **general-purpose**: Documentation, research, configuration, tooling
+When working on stories, apply appropriate domain expertise:
 
-## For Work Agents (Backend/Frontend Architect) - REQUIRED WORKFLOW
+- **Backend**: API design, database schema, GraphQL resolvers, migrations, caching, jobs, security
+- **Frontend**: React components, Next.js pages, forms, validation integration, UI/UX, accessibility
+- **Quality**: Test coverage, code reviews, security audits, refactoring tasks
+- **Product**: Strategy, roadmaps, PRDs, user research, prioritization
+- **Fullstack**: Cross-domain features requiring both frontend and backend work
+
+## Working on Stories - REQUIRED WORKFLOW
 
 **⚠️ IMPORTANT**: These steps are MANDATORY when working on assigned stories. Epic updates are not optional - they are part of completing the work.
 
-### Checking Your Assigned Work
+### Checking Assigned Work
 
 At the start of any session:
 
 ```bash
 # Read epic JSON files directly
-cat epics/active/*.json | grep -A 30 "\"assignedAgent\": \"backend-architect\""
+cat epics/active/*.json
 
 # Or use CLI tools
-npm run epic:list -- --agent backend-architect
+npm run epic:list
 npm run epic:dashboard  # Opens HTML view
 ```
 
@@ -202,9 +205,9 @@ npm run epic:dashboard  # Opens HTML view
    ```
 
 2. **Verify the story**:
-   - Confirm it's assigned to you (`"assignedAgent": "your-agent-name"`)
    - Check blockers array - if not `["None"]`, **STOP** and alert user
-   - Note the story ID for tracking
+   - Note the story ID and expertise required
+   - Read any supporting documents referenced
 
 3. **Update story to "In Progress"** (use Edit tool on the epic JSON file):
    - Change `"status": "To Do"` to `"status": "In Progress"`
@@ -212,7 +215,7 @@ npm run epic:dashboard  # Opens HTML view
      ```json
      {
        "timestamp": "2025-11-08T12:00:00.000Z",
-       "agent": "backend-architect",
+       "agent": "claude-code",
        "note": "Starting implementation of Zod schemas for Cases domain. Plan: Create case.schema.ts with CreateCaseSchema, UpdateCaseSchema, and CloseCaseSchema. Will write comprehensive tests following auth/patient schema patterns."
      }
      ```
@@ -251,7 +254,7 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
 ```json
 {
   "timestamp": "2025-11-08T14:30:00.000Z",
-  "agent": "backend-architect",
+  "agent": "claude-code",
   "note": "Completed CreateCaseSchema with validation for diagnosis, insurance, and dates. Added 20 unit tests. Moving on to UpdateCaseSchema."
 }
 ```
@@ -262,8 +265,8 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
 
 **After implementation AND testing**, you must update epic status:
 
-1. **Update story to "Done"**:
-   - Change `"status": "In Progress"` to `"status": "Done"`
+1. **Update story to "Review"**:
+   - Change `"status": "In Progress"` to `"status": "Review"`
    - Update `"lastModified"` timestamp
    - Set `"syncStatus": "modified"`
 
@@ -277,7 +280,7 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
    ```json
    {
      "timestamp": "2025-11-08T16:00:00.000Z",
-     "agent": "backend-architect",
+     "agent": "claude-code",
      "note": "Completed P1 validation for Cases domain. Implemented: CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema with 52 comprehensive tests. All 780 tests passing. Linting clean. TypeScript compilation successful. Commits: 79b87cf (backend), cb37464 (frontend)."
    }
    ```
@@ -288,10 +291,10 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
      "localChanges": [
        {
          "timestamp": "2025-11-08T16:00:00.000Z",
-         "agent": "backend-architect",
+         "agent": "claude-code",
          "field": "status",
          "oldValue": "In Progress",
-         "newValue": "Done",
+         "newValue": "Review",
          "notes": "Completed Cases domain validation with 52 new tests. Commit: 79b87cf"
        }
      ]
@@ -303,35 +306,35 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
    node scripts/epic/generate-dashboard.js
    ```
 
-5. **Alert user that story is complete** using the required response template (see CLAUDE.md)
+5. **Alert user that story is ready for review** using the required response template (see CLAUDE.md)
 
 **Example of full epic update after completing work:**
 
 ```json
 {
   "name": "P1 Validation: Cases domain (Backend)",
-  "status": "Done",  // ← Changed from "In Progress"
+  "status": "Review",  // ← Changed from "In Progress"
   "lastModified": "2025-11-08T16:00:00.000Z",  // ← Updated timestamp
   "syncStatus": "modified",
   "localChanges": [
     {
       "timestamp": "2025-11-08T16:00:00.000Z",
-      "agent": "backend-architect",
+      "agent": "claude-code",
       "field": "status",
       "oldValue": "In Progress",
-      "newValue": "Done",
+      "newValue": "Review",
       "notes": "Completed Cases domain validation with 52 new tests. Commit: 79b87cf"
     }
   ],
   "aiNotes": [
     {
       "timestamp": "2025-11-08T12:00:00.000Z",
-      "agent": "backend-architect",
+      "agent": "claude-code",
       "note": "Starting implementation..."
     },
     {
       "timestamp": "2025-11-08T16:00:00.000Z",
-      "agent": "backend-architect",
+      "agent": "claude-code",
       "note": "Completed P1 validation for Cases domain. Implemented: CreateCaseSchema, UpdateCaseSchema, CloseCaseSchema with 52 tests. All 780 tests passing. Commits: 79b87cf"
     }
   ]
@@ -341,7 +344,6 @@ As you complete sub-tasks, add progress notes to `aiNotes`:
 ### What Happens If You Don't Update Epic Status?
 
 - ❌ User loses visibility into progress
-- ❌ Other agents may duplicate work
 - ❌ Blockers aren't communicated
 - ❌ Dashboard shows incorrect status
 - ❌ Work appears incomplete even though it's done
@@ -372,7 +374,7 @@ If you encounter a blocker during work, you MUST update epic status immediately:
    ```json
    {
      "timestamp": "2025-11-08T15:00:00.000Z",
-     "agent": "frontend-architect",
+     "agent": "claude-code",
      "note": "BLOCKED: Cannot implement P1 Cases validation. No Case forms exist in the UI yet. Need product decision on Case management UI design before validation can be implemented. Reviewed patient detail page - buttons exist but no modal components."
    }
    ```
@@ -383,7 +385,7 @@ If you encounter a blocker during work, you MUST update epic status immediately:
      "localChanges": [
        {
          "timestamp": "2025-11-08T15:00:00.000Z",
-         "agent": "frontend-architect",
+         "agent": "claude-code",
          "field": "status",
          "oldValue": "In Progress",
          "newValue": "Blocked",
@@ -391,7 +393,7 @@ If you encounter a blocker during work, you MUST update epic status immediately:
        },
        {
          "timestamp": "2025-11-08T15:00:00.000Z",
-         "agent": "frontend-architect",
+         "agent": "claude-code",
          "field": "blockers",
          "oldValue": ["None"],
          "newValue": ["Waiting on product decision for Case management UI"],
@@ -439,23 +441,23 @@ If you encounter a blocker during work, you MUST update epic status immediately:
 
 - **Work on lowest `priorityOrder` first** (1 is higher priority than 10)
 - **Check blockers** before starting any story
-- **Coordinate with other agents** on cross-domain dependencies
 - **Update status regularly** so progress is visible
+- **Communicate dependencies** for cross-domain work
 
-## For Code Reviewer Agent
+## Working on Quality/Testing Stories
 
 ### Test Coverage Stories
 
-When assigned test coverage tasks:
+When working on test coverage tasks:
 
 1. **Identify test gaps** across the codebase
 2. **Create test files** following project patterns
 3. **Document coverage improvements** in `aiNotes`
 4. **Update story status** as you add tests
 
-### Quality Review Stories
+### Code Quality Stories
 
-When assigned code quality or refactoring tasks:
+When working on code quality or refactoring tasks:
 
 1. **Analyze existing code** for issues
 2. **Document findings** in `aiNotes`
@@ -473,16 +475,16 @@ npm run epic:dashboard
 # Generate markdown status report
 npm run epic:report
 
-# List stories by agent
-npm run epic:list -- --agent backend-architect
-
 # List stories by vertical
 npm run epic:list -- --vertical Backend
+
+# List all active stories
+npm run epic:list
 ```
 
 ## Best Practices
 
-### For All Agents
+### General Guidelines
 
 1. **Always read before writing** - Never assume epic structure, always read the JSON first
 2. **Update atomically** - Read entire file, make changes, write entire file back
@@ -491,40 +493,40 @@ npm run epic:list -- --vertical Backend
 5. **Track changes** - Log significant changes to `localChanges` array
 6. **Validate JSON** - Ensure JSON is valid before writing (use try/catch)
 7. **Don't skip statuses** - Move through: To Do → In Progress → Done (or Blocked)
-8. **One story at a time** - Only mark one story as "In Progress" at a time per agent
+8. **One story at a time** - Only mark one story as "In Progress" at a time
 
-### For Product Strategy Architect
+### For Product Strategy Work
 
 1. **Break down epics properly** - Stories should be 1-3 days max
-2. **Assign agents wisely** - Match agent expertise to story vertical
+2. **Match expertise to stories** - Assign appropriate vertical (backend, frontend, etc.)
 3. **Set realistic priorities** - Don't make everything P0
 4. **Define clear acceptance criteria** - Description should be actionable
 5. **Identify dependencies** - Set blockers proactively
 6. **Update progress regularly** - Recalculate epic progress as stories complete
 
-### For Work Agents
+### For Implementation Work
 
 1. **REQUIRED: Update epic status at every step** - Before starting, during work, after completing, and when blocked
 2. **REQUIRED: Follow the 4-step workflow** - Don't skip status updates (see STEP 1-4 above)
 3. **REQUIRED: Regenerate dashboard** - Run `node scripts/epic/generate-dashboard.js` after every epic update
-4. **Check assignments regularly** - Look for new or updated stories in `epics/active/*.json`
+4. **Check stories regularly** - Look for new or updated stories in `epics/active/*.json`
 5. **Update status promptly** - Don't let status lag behind reality (update as you work, not days later)
-6. **Document thoroughly** - Future sessions rely on your AI notes - be specific and detailed
+6. **Document thoroughly** - Future sessions rely on AI notes - be specific and detailed
 7. **Communicate blockers immediately** - Alert user the moment you're blocked, don't wait
 8. **Complete fully** - Don't mark Done unless: (1) Implementation complete, (2) Tests passing, (3) Linting clean, (4) Committed to git
 9. **Test your work** - Run all tests, ensure TypeScript compiles, check linting before marking complete
-10. **One story at a time** - Only mark one story as "In Progress" at a time per agent
+10. **One story at a time** - Only mark one story as "In Progress" at a time
 
 ## Common Workflows
 
 ### Workflow 1: Starting a New Sprint
 
-1. **Product strategy architect**:
-   - Creates or updates epic with stories
-   - Assigns stories to agents
-   - Sets priorities and effort estimates
+1. **Product strategy work**:
+   - Create or update epic with stories
+   - Assign appropriate expertise to stories
+   - Set priorities and effort estimates
 
-2. **Work agents**:
+2. **Implementation work**:
    - Check assigned stories
    - Pick highest priority unblocked story
    - Update status to "In Progress"
@@ -532,38 +534,38 @@ npm run epic:list -- --vertical Backend
 
 ### Workflow 2: Completing a Story
 
-1. **Work agent**:
-   - Finishes implementation
-   - Writes tests
-   - Updates status to "Done"
-   - Adds completion notes
+1. **Implementation work**:
+   - Finish implementation
+   - Write tests
+   - Update status to "Done"
+   - Add completion notes
 
-2. **Code reviewer** (if needed):
-   - Reviews completed work
-   - Provides feedback
-   - Marks review story as "Done"
+2. **Quality review** (if needed):
+   - Review completed work
+   - Provide feedback
+   - Mark review story as "Done"
 
-3. **Product strategy architect**:
-   - Recalculates epic progress
-   - Updates dashboard
-   - Plans next stories
+3. **Product strategy work**:
+   - Recalculate epic progress
+   - Update dashboard
+   - Plan next stories
 
 ### Workflow 3: Handling Blockers
 
-1. **Work agent**:
-   - Encounters blocker
-   - Updates status to "Blocked"
-   - Documents blocker in notes
-   - Alerts user
+1. **Implementation work**:
+   - Encounter blocker
+   - Update status to "Blocked"
+   - Document blocker in notes
+   - Alert user
 
-2. **User or product strategy architect**:
-   - Makes decision or resolves blocker
-   - Updates story to remove blocker
-   - Updates status back to "To Do"
+2. **User or strategic decision**:
+   - Make decision or resolve blocker
+   - Update story to remove blocker
+   - Update status back to "To Do"
 
-3. **Work agent**:
-   - Picks up unblocked story
-   - Resumes work
+3. **Resume implementation**:
+   - Pick up unblocked story
+   - Resume work
 
 ## Integration with Git
 
@@ -601,11 +603,11 @@ This allows tracking epic evolution over time and rollback if needed.
 
 ## Summary
 
-This epic management system keeps all agents synchronized on:
+This epic management system maintains clear visibility on:
 - **What to work on** (assigned stories)
 - **What's the priority** (priorityOrder)
 - **What's blocking progress** (blockers array)
 - **What's been done** (status and aiNotes)
 - **What's next** (upcoming stories in priorityOrder)
 
-By following this workflow, agents can work autonomously while maintaining visibility and coordination across the entire product development lifecycle.
+By following this workflow, work can proceed efficiently while maintaining visibility and coordination across the entire product development lifecycle.
