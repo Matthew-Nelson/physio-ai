@@ -38,7 +38,8 @@ export const patientSchema = `#graphql
     # Related data (resolved via field resolvers)
     cases: [Case!]
     activeCases: [Case!]
-    romSessions: [ROMSession!]
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+    # romSessions: [ROMSession!]
     exercisePrescriptions: [ExercisePrescription!]
   }
 

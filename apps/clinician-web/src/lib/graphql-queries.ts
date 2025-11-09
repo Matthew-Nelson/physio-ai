@@ -258,42 +258,29 @@ export const GET_PATIENT_DETAIL = gql`
       }
     }
 
-    # ROM Assessments (specific measurements)
-    romSessions(patientId: $id) {
-      id
-      sessionDate
-      jointType
-      flexionDegrees
-      extensionDegrees
-      abductionDegrees
-      adductionDegrees
-      internalRotationDegrees
-      externalRotationDegrees
-      hasKeyframes
-      keyframeCount
-      # NOTE: keyframes field not available as nested query
-      # Use separate romKeyframes(romSessionId: $id) query if needed
-      # keyframes {
-      #   id
-      #   frameCount
-      #   durationMs
-      #   movementType
-      #   peakAngle
-      #   avgConfidence
-      #   qualityScore
-      #   encryptedPayload
-      #   encryptionVersion
-      #   createdAt
-      # }
-      subjective
-      objective
-      assessment
-      plan
-      createdAt
-      clinician {
-        name
-      }
-    }
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
+    # Re-enable in Week 11 after implementing new observations domain
+    # romSessions(patientId: $id) {
+    #   id
+    #   sessionDate
+    #   jointType
+    #   flexionDegrees
+    #   extensionDegrees
+    #   abductionDegrees
+    #   adductionDegrees
+    #   internalRotationDegrees
+    #   externalRotationDegrees
+    #   hasKeyframes
+    #   keyframeCount
+    #   subjective
+    #   objective
+    #   assessment
+    #   plan
+    #   createdAt
+    #   clinician {
+    #     name
+    #   }
+    # }
 
     # Exercise Prescriptions (treatment plans)
     exercisePrescriptions(patientId: $id, status: ACTIVE) {
@@ -478,8 +465,11 @@ export const CLOSE_CASE_MUTATION = gql`
 
 // ============================================
 // ROM SESSION QUERIES & MUTATIONS
+// TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
+// Re-enable in Week 11 after implementing new observations domain
 // ============================================
 
+/* TEMP DISABLED - Migration 006
 export const GET_ROM_SESSIONS = gql`
   query GetROMSessions($patientId: ID, $clinicianId: ID) {
     romSessions(patientId: $patientId, clinicianId: $clinicianId) {
@@ -603,6 +593,7 @@ export const GET_ROM_KEYFRAMES = gql`
     }
   }
 `;
+*/
 
 // ============================================
 // EXERCISE QUERIES & MUTATIONS
@@ -1223,10 +1214,11 @@ export const GET_DASHBOARD_STATS = gql`
       id
       isActive
     }
-    romSessions {
-      id
-      sessionDate
-    }
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
+    # romSessions {
+    #   id
+    #   sessionDate
+    # }
     upcomingAppointments {
       id
       scheduledStart

@@ -24,9 +24,10 @@ export const appointmentSchema = `#graphql
     status: AppointmentStatus!
     notes: String
     cancellationReason: String
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     # Link to ROM session
-    romSessionId: ID
-    romSession: ROMSession
+    # romSessionId: ID
+    # romSession: ROMSession
     createdAt: String!
     updatedAt: String!
   }

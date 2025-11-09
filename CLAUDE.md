@@ -124,10 +124,27 @@ node apps/backend/migrate-database.js
 
 **Migration files**: `apps/backend/migrations/*.sql` (numbered sequentially: 001_, 002_, etc.)
 
+**Current Migrations** (as of 2025-11-09):
+- `001_initial_tables.sql` - Organizations, users, patients, cases, audit logs
+- `002_rom_sessions.sql` - ROM sessions (superseded by 006)
+- `003_appointments.sql` - Appointments
+- `004_exercises_refactor.sql` - Exercise system
+- `005_indexes_and_constraints.sql` - Performance indexes
+- **`006_fhir_baseline.sql`** - **FHIR baseline refactor** (14 new tables, replaces ROM schema)
+
+**Migration 006: FHIR Baseline** (November 2025):
+- **Clean slate refactor** for FHIR alignment and USCDI v3 compliance
+- Refactors ROM: `rom_sessions` → `observations` (generic), `rom_keyframes` → `media_attachments` (generic)
+- Adds 9 baseline FHIR resources: encounters, conditions, allergy_intolerances, medications, goals, coverage, care_plans, care_teams, functional_assessments
+- Creates backup tables: `rom_sessions_backup_20251109`, `rom_keyframes_backup_20251109`
+- See `documentation/DATABASE-MIGRATIONS-GUIDE.md` for comprehensive guide
+
 **Creating new migrations**:
 1. Create `00X_description.sql` in `apps/backend/migrations/`
-2. Migrations run alphabetically - no tracking table exists yet
-3. **Not reversible** - always test locally first
+2. Next available number: `007` (as of 2025-11-09)
+3. Migrations tracked in `schema_migrations` table (auto-created by migrate-database.js)
+4. **Not reversible** - always test locally first
+5. See `documentation/DATABASE-MIGRATIONS-GUIDE.md` for best practices
 
 ### Git Hooks
 
@@ -165,7 +182,9 @@ Each domain follows a consistent 5-file pattern:
 - `{domain}.resolvers.ts` - GraphQL resolvers with auth guards
 - `__tests__/{domain}.repository.test.ts` - Comprehensive tests
 
-**Domains**:
+**Domains** (as of Migration 006):
+
+**Existing Domains**:
 - `organizations/` - Multi-tenant organization management
 - `appointments/` - Scheduling and appointment tracking
 - `audit/` - HIPAA audit logging
@@ -174,24 +193,68 @@ Each domain follows a consistent 5-file pattern:
 - `cases/` - Episodes of care with insurance tracking
 - `exercises/` - Exercise library
 - `exercise-prescriptions/` - Treatment plans and compliance
-- `rom-sessions/` - Range of motion assessments with SOAP notes
-- `rom-keyframes/` - Encrypted pose data (zero-knowledge architecture)
 - `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
 
-**Database**: 10-table MVP schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
+**New Domains** (Migration 006 - TO BE IMPLEMENTED):
+- `encounters/` - Clinical visits/encounters (FHIR Encounter resource)
+- `conditions/` - Diagnosis/problem list with ICD-10 codes (FHIR Condition resource)
+- `allergy-intolerances/` - Patient allergies with criticality/reactions (FHIR AllergyIntolerance resource)
+- `medications/` - Current medication list with RxNorm codes (FHIR MedicationStatement resource)
+- `goals/` - Treatment goals with measurable targets (FHIR Goal resource)
+- `coverage/` - Insurance coverage information (FHIR Coverage resource)
+- `observations/` - Generic clinical observations: ROM, vitals, assessments (FHIR Observation resource) - **Replaces rom-sessions**
+- `media-attachments/` - Generic encrypted media storage (FHIR Media resource) - **Replaces rom-keyframes**
+- `care-plans/` - Formal care plans linking goals + conditions (FHIR CarePlan resource)
+- `care-teams/` - Multi-disciplinary care team members (FHIR CareTeam resource)
+- `functional-assessments/` - Standardized outcome measures: ODI, LEFS, QuickDASH (FHIR Observation with LOINC codes)
 
-**Core Tables**:
+**Database**: FHIR-aligned schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
+
+**Core Tables** (Post-Migration 006):
+
+**Foundation Tables**:
 1. `organizations` - Multi-tenant isolation
-2. `users` - Clinicians, admins, patients
-3. `patients` - Patient demographics & medical history
-4. `cases` - Episodes of care (insurance tracking)
-5. `rom_sessions` - Range of motion assessments
-6. `rom_keyframes` - Encrypted pose data (HIPAA compliant)
-7. `exercises` - Exercise library
-8. `exercise_prescriptions` - Treatment plans
-9. `exercise_logs` - Patient compliance tracking
-10. `appointments` - Scheduling data
-11. `audit_logs` - HIPAA compliance logging
+2. `users` - Clinicians, admins, patients (3-role RBAC)
+3. `audit_logs` - HIPAA compliance logging
+
+**Patient & Clinical Tables**:
+4. `patients` - Patient demographics & medical history
+5. `encounters` - Clinical visits (container for SOAP notes, observations, prescriptions)
+6. `conditions` - Diagnosis/problem list (ICD-10 codes)
+7. `allergy_intolerances` - Patient safety (allergies, reactions, criticality)
+8. `medications` - Current medication list (RxNorm codes, dosage)
+9. `goals` - Treatment goals (measurable targets, achievement status)
+
+**Observations & Assessments**:
+10. `observations` - Generic clinical observations (ROM measurements, vitals) - **REPLACES rom_sessions**
+11. `media_attachments` - Encrypted media (ROM keyframes, images, PDFs) - **REPLACES rom_keyframes**
+12. `functional_assessments` - Outcome measures (ODI, LEFS, QuickDASH, NPRS)
+
+**Care Coordination**:
+13. `coverage` - Insurance coverage (authorization tracking)
+14. `care_plans` - Formal treatment plans
+15. `care_teams` - Multi-disciplinary teams
+16. `care_team_members` - Team member roles and contact info
+
+**Treatment & Scheduling**:
+17. `cases` - Episodes of care (links to coverage, conditions, goals)
+18. `appointments` - Scheduled appointments (links to encounters)
+19. `exercises` - Exercise library
+20. `exercise_prescriptions` - Treatment plans
+21. `exercise_logs` - Patient compliance tracking
+22. `prescribed_exercises` - Junction table (prescriptions ↔ exercises)
+
+**Junction Tables**:
+23. `care_plan_goals` - Links care plans to goals
+24. `care_plan_conditions` - Links care plans to conditions
+
+**System Tables**:
+25. `user_sessions` - JWT session tracking
+26. `schema_migrations` - Migration tracking (auto-created)
+27. `rom_sessions_backup_20251109` - Backup before migration 006
+28. `rom_keyframes_backup_20251109` - Backup before migration 006
+
+**Total**: 28 tables (24 FHIR-aligned + 4 system/backup tables)
 
 ### Frontend (Clinician Web App)
 
@@ -675,6 +738,91 @@ TypeScript: [Compiled successfully/Errors]
 ### Epic Management Workflow Reference
 
 For detailed instructions on epic management, see [.claude/epic-workflow.md](.claude/epic-workflow.md).
+
+---
+
+## FHIR Baseline Implementation (November 2025)
+
+**Status**: Migration 006 created, backend implementation in progress
+
+**Strategic Decision**: Build Forward with Clean Slate Migration
+- ✅ Approved: Migration 006 (FHIR baseline refactor)
+- ✅ Approved: Keep ROM and integrate with baseline structures
+- ✅ Approved: Keep frontend, refactor incrementally
+- ✅ Approved: Clinical domain epic organization
+
+**Current Epics** (7 total, 65 stories):
+
+1. **Encounters - Clinical Documentation System** (P0, 14 stories) - In Planning
+2. **Conditions - Problem List & Diagnosis Tracking** (P0, 5 stories) - To Do
+3. **Allergies & Medications - Patient Safety** (P0, 7 stories) - To Do
+4. **Goals - Treatment Goal Tracking** (P1, 6 stories) - To Do
+5. **Coverage - Insurance Information** (P1, 6 stories) - To Do
+6. **CarePlan & CareTeam - Care Coordination** (P2, 4 stories) - To Do
+7. **Functional Assessments - Outcome Measures** (P1, 7 stories) - To Do
+
+**Implementation Timeline**: 20 weeks to USCDI v3 compliance (85%+)
+- Phase 1 (Weeks 1-3): Backend baseline (Conditions, Allergies, Medications, Encounters, Goals, Coverage)
+- Phase 2 (Weeks 4-10): Frontend implementation (all baseline structure UIs)
+- Phase 3 (Weeks 11-14): ROM integration + advanced features (CarePlan, CareTeam, Functional Assessments)
+- Phase 4 (Weeks 15-20): Testing, polish, production readiness
+
+**Documentation**:
+- [EMR-BASELINE-DATA-STRUCTURES-GAP-ANALYSIS.md](EMR-BASELINE-DATA-STRUCTURES-GAP-ANALYSIS.md) - Gap analysis (9 missing structures)
+- [documentation/DATABASE-MIGRATIONS-GUIDE.md](documentation/DATABASE-MIGRATIONS-GUIDE.md) - How migrations work
+- [documentation/UI-WORKFLOWS-AND-DATA-STRUCTURES.md](documentation/UI-WORKFLOWS-AND-DATA-STRUCTURES.md) - Clinical workflows explained
+- [documentation/20-WEEK-IMPLEMENTATION-STRATEGY.md](documentation/20-WEEK-IMPLEMENTATION-STRATEGY.md) - Complete roadmap
+
+**USCDI v3 Compliance Progress**:
+- Current: 38% (36/94 data elements)
+- After P0 (Conditions + Allergies + Encounters): ~55%
+- After P1 (All baseline structures): **85%+** ✅
+- Deadline: December 31, 2025 (8-month buffer with 20-week plan)
+
+---
+
+## Feature Flags (Organization-Based)
+
+**Status**: To be implemented in Migration 007/008
+
+**Purpose**: Enable/disable features per organization for gradual rollout and beta testing.
+
+**Planned Feature Flags**:
+```typescript
+// organizations table
+featureFlags: {
+  romCaptureEnabled: boolean;      // ROM capture (hide while fixing bugs)
+  romReplayEnabled: boolean;       // ROM replay visualization
+  functionalAssessmentsEnabled: boolean;  // ODI, LEFS, QuickDASH
+  careCoordinationEnabled: boolean;  // CarePlan, CareTeam features
+}
+```
+
+**Usage in Backend**:
+```typescript
+// Check feature flag before executing feature logic
+const org = await organizationsRepo.findById(organizationId);
+if (!org.featureFlags.romCaptureEnabled) {
+  throw new Error('ROM capture not enabled for this organization');
+}
+```
+
+**Usage in Frontend**:
+```typescript
+// Conditionally render UI based on feature flags
+const { organization } = useAuth();
+
+{organization.featureFlags.romCaptureEnabled && (
+  <Button onClick={handleCaptureROM}>Capture ROM</Button>
+)}
+```
+
+**Strategy for ROM**:
+- Week 1-10: ROM disabled in production (romCaptureEnabled: false) while building EMR baseline
+- Week 11-14: Fix ROM bugs, integrate with new schema (observations + media_attachments)
+- Week 15+: Enable for beta clinics, test thoroughly, then broader rollout
+
+---
 
 ## Notes for AI Assistants
 

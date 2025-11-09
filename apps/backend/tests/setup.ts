@@ -76,15 +76,39 @@ export async function cleanDatabase(client?: Client): Promise<void> {
 
     // Delete in correct order (children first, then parents)
     await dbClient.query('DELETE FROM audit_logs');
+
+    // FHIR baseline tables (Migration 006) - delete junction tables and children first
+    await dbClient.query('DELETE FROM care_plan_goals');
+    await dbClient.query('DELETE FROM care_plan_conditions');
+    await dbClient.query('DELETE FROM care_team_members');
+    await dbClient.query('DELETE FROM media_attachments'); // Replaces rom_keyframes
+    await dbClient.query('DELETE FROM functional_assessments');
+    await dbClient.query('DELETE FROM care_plans');
+    await dbClient.query('DELETE FROM care_teams');
+    await dbClient.query('DELETE FROM observations'); // Replaces rom_sessions
+    await dbClient.query('DELETE FROM goals');
+    await dbClient.query('DELETE FROM coverage');
+    await dbClient.query('DELETE FROM medications');
+    await dbClient.query('DELETE FROM allergy_intolerances');
+    await dbClient.query('DELETE FROM conditions');
+    await dbClient.query('DELETE FROM encounters');
+
+    // Exercise and prescription tables
     await dbClient.query('DELETE FROM exercise_sessions');
     await dbClient.query('DELETE FROM prescribed_exercises');
     await dbClient.query('DELETE FROM exercise_prescriptions');
     await dbClient.query('DELETE FROM exercises WHERE organization_id IS NOT NULL'); // Keep shared exercises
-    await dbClient.query('DELETE FROM rom_keyframes');
-    await dbClient.query('DELETE FROM rom_sessions');
+
+    // ROM tables (DROPPED in Migration 006 - kept commented for reference)
+    // await dbClient.query('DELETE FROM rom_keyframes');
+    // await dbClient.query('DELETE FROM rom_sessions');
+
+    // Core clinical tables
     await dbClient.query('DELETE FROM appointments');
     await dbClient.query('DELETE FROM cases');
     await dbClient.query('DELETE FROM patients');
+
+    // Auth and organization tables
     await dbClient.query('DELETE FROM user_sessions');
     await dbClient.query('DELETE FROM users WHERE id != \'00000000-0000-0000-0000-000000000000\''); // Keep system user
     await dbClient.query('DELETE FROM organizations WHERE id != \'00000000-0000-0000-0000-000000000000\''); // Keep system org

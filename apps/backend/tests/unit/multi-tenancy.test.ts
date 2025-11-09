@@ -227,7 +227,7 @@ describe('Multi-Tenancy Isolation', () => {
       expect(result.rows).toHaveLength(0);
     });
 
-    it('should isolate ROM sessions by organization', async () => {
+    it.skip('should isolate ROM sessions by organization', async () => {
       // Create ROM session in Org 1
       await client.query(`
         INSERT INTO rom_sessions (

@@ -29,10 +29,11 @@ import {
   TrendingUp,
   Target
 } from 'lucide-react';
-import { GET_PATIENT_DETAIL, GET_ROM_KEYFRAMES } from '../../../lib/graphql-queries';
+// TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+import { GET_PATIENT_DETAIL /* , GET_ROM_KEYFRAMES */ } from '../../../lib/graphql-queries';
 import { EditPatientModal } from '../../../components/patients/EditPatientModal';
-import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
-import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
+// import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
+// import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
 import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
 import { CreateCaseModal } from '../../../components/cases/CreateCaseModal';
 import { EditCaseModal } from '../../../components/cases/EditCaseModal';
@@ -54,23 +55,24 @@ export default function PatientDetailPage() {
     variables: { id: patientId },
   });
 
+  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
   // Lazy query to fetch keyframe data when replay button is clicked
-  const [fetchKeyframes, { loading: keyframesLoading }] = useLazyQuery(GET_ROM_KEYFRAMES, {
-    onCompleted: (data) => {
-      if (data?.romKeyframes) {
-        setSelectedKeyframeData(data.romKeyframes);
-        setReplayModalOpen(true);
-      } else {
-        console.error('No keyframe data returned');
-        // You might want to show an error toast here
-      }
-    },
-    onError: (error) => {
-      console.error('Failed to fetch keyframe data:', error);
-      // You might want to show an error toast here
-    },
-    fetchPolicy: 'network-only', // Always fetch fresh data
-  });
+  // const [fetchKeyframes, { loading: keyframesLoading }] = useLazyQuery(GET_ROM_KEYFRAMES, {
+  //   onCompleted: (data) => {
+  //     if (data?.romKeyframes) {
+  //       setSelectedKeyframeData(data.romKeyframes);
+  //       setReplayModalOpen(true);
+  //     } else {
+  //       console.error('No keyframe data returned');
+  //       // You might want to show an error toast here
+  //     }
+  //   },
+  //   onError: (error) => {
+  //     console.error('Failed to fetch keyframe data:', error);
+  //     // You might want to show an error toast here
+  //   },
+  //   fetchPolicy: 'network-only', // Always fetch fresh data
+  // });
 
   // Handler to close modal and reset state
   const handleReplayModalClose = () => {
@@ -152,7 +154,9 @@ export default function PatientDetailPage() {
 
   const patient = data.patient;
   const appointments = data.appointments || [];
-  const romSessions = data.romSessions || [];
+  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
+  // const romSessions = data.romSessions || [];
+  const romSessions: any[] = []; // TEMP: Empty array until Week 11 ROM refactor
   const prescriptions = data.exercisePrescriptions || [];
 
   // Parse medical history JSON
@@ -212,10 +216,11 @@ export default function PatientDetailPage() {
                 <Edit className="mr-2 h-4 w-4" />
                 Edit Patient
               </Button>
-              <AIButton variant="ai-neural" onClick={() => setRomCaptureOpen(true)}>
+              {/* TEMP DISABLED (Migration 006): ROM capture unavailable until Week 11 refactor */}
+              {/* <AIButton variant="ai-neural" onClick={() => setRomCaptureOpen(true)}>
                 <Activity className="mr-2 h-4 w-4" />
                 Capture ROM
-              </AIButton>
+              </AIButton> */}
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
                 New Appointment
@@ -231,17 +236,17 @@ export default function PatientDetailPage() {
           />
 
           {/* ROM Capture Modal */}
-          <ROMCaptureModal
+          {/* <ROMCaptureModal
             open={romCaptureOpen}
             onClose={() => setRomCaptureOpen(false)}
             patientId={patient.id}
             patientName={`${patient.firstName} ${patient.lastName}`}
             organizationId={patient.organization?.id || patient.organizationId}
             movementType="shoulder-flexion"
-          />
+          /> */}
 
           {/* ROM Replay Modal */}
-          {selectedKeyframeData && (
+          {/* {selectedKeyframeData && (
             <ROMReplayModal
               open={replayModalOpen}
               onClose={handleReplayModalClose}
@@ -249,7 +254,7 @@ export default function PatientDetailPage() {
               organizationId={patient.organization?.id || patient.organizationId}
               patientName={`${patient.firstName} ${patient.lastName}`}
             />
-          )}
+          )} */}
 
           {/* Quick Actions */}
           <div className="grid gap-3 md:grid-cols-3">
@@ -743,12 +748,16 @@ export default function PatientDetailPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">No ROM assessments recorded</p>
-                    <Button size="sm" variant="link" className="mt-2">
-                      Start First Assessment
-                    </Button>
+                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded">
+                    <h3 className="font-semibold text-yellow-900">ROM Analysis Temporarily Unavailable</h3>
+                    <p className="text-sm text-yellow-700 mt-2">
+                      ROM capture and analysis are being upgraded to align with FHIR standards.
+                      This feature will be available again in Week 11 of the implementation plan.
+                    </p>
+                    <p className="text-xs text-yellow-600 mt-3">
+                      <strong>Technical Note:</strong> Migration 006 refactored ROM data structures
+                      from rom_sessions → observations (FHIR-aligned). Frontend integration coming soon.
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -893,7 +902,7 @@ export default function PatientDetailPage() {
             onOpenChange={setEditModalOpen}
             patient={data?.patient}
           />
-          <ROMCaptureModal
+          {/* <ROMCaptureModal
             open={romCaptureOpen}
             onOpenChange={setRomCaptureOpen}
             patientId={patientId}
@@ -912,7 +921,7 @@ export default function PatientDetailPage() {
             keyframeData={selectedKeyframeData}
             organizationId={data?.patient?.organization?.id || data?.patient?.organizationId || ''}
             patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
-          />
+          /> */}
           <CreateExercisePrescriptionModal
             open={prescriptionModalOpen}
             onOpenChange={setPrescriptionModalOpen}

@@ -245,12 +245,13 @@ export const appointmentResolvers = {
     patient: FieldResolvers.patient('patientId'),
     clinician: FieldResolvers.user('clinicianId'),
     case: FieldResolvers.case('caseId'),
+    // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     // romSession would need a DataLoader or custom resolver
-    romSession: async (parent: { romSessionId?: string }) => {
-      // TODO: When ROM domain is migrated, use FieldResolvers.romSession
-      if (!parent.romSessionId) return null;
-      // Temporary placeholder - will be implemented when ROM domain is migrated
-      return null;
-    },
+    // romSession: async (parent: { romSessionId?: string }) => {
+    //   // TODO: When ROM domain is migrated, use FieldResolvers.romSession
+    //   if (!parent.romSessionId) return null;
+    //   // Temporary placeholder - will be implemented when ROM domain is migrated
+    //   return null;
+    // },
   },
 };

@@ -16,7 +16,8 @@ import { usePoseDetector, PoseFrame, LANDMARK_INDICES } from '../../lib/mediapip
 import { getMovementConfig, MovementType, getClinicalInterpretation } from '../../lib/rom/movement-config';
 import { encryptKeyframes, calculateFrameSummary } from '../../lib/encryption/keyframe-encryption';
 import { useMutation } from '@apollo/client';
-import { CREATE_ROM_SESSION_MUTATION, CREATE_ROM_KEYFRAMES_MUTATION } from '../../lib/graphql-queries';
+// TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+// import { CREATE_ROM_SESSION_MUTATION, CREATE_ROM_KEYFRAMES_MUTATION } from '../../lib/graphql-queries';
 
 interface ROMCaptureModalProps {
   open: boolean;
@@ -61,13 +62,14 @@ export function ROMCaptureModal({
   const startingPose = movementConfig.startingPose;
   const completionThreshold = movementConfig.completion;
 
+  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
   // GraphQL mutations (with auto-refetch to update patient detail page)
-  const [createROMSession] = useMutation(CREATE_ROM_SESSION_MUTATION, {
-    refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
-  });
-  const [createROMKeyframes] = useMutation(CREATE_ROM_KEYFRAMES_MUTATION, {
-    refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
-  });
+  // const [createROMSession] = useMutation(CREATE_ROM_SESSION_MUTATION, {
+  //   refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
+  // });
+  // const [createROMKeyframes] = useMutation(CREATE_ROM_KEYFRAMES_MUTATION, {
+  //   refetchQueries: ['GetPatientDetail'],  // Auto-refresh patient data after save
+  // });
   const [isSaving, setIsSaving] = useState(false);
 
   // Use the pose detector hook

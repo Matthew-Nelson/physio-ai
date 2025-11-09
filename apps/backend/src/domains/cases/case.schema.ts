@@ -52,7 +52,8 @@ export const caseSchema = `#graphql
 
     # Related data (resolved via field resolvers)
     appointments: [Appointment!]
-    romSessions: [ROMSession!]
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+    # romSessions: [ROMSession!]
     exercisePrescriptions: [ExercisePrescription!]
   }
 

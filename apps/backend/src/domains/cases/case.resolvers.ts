@@ -49,13 +49,14 @@ export const caseResolvers = {
       return [];
     },
 
+    // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     /**
      * Resolve related ROM sessions (stub - will be implemented when ROM domain is migrated)
      */
-    romSessions: async () => {
-      // TODO: Implement when ROM Sessions domain is migrated
-      return [];
-    },
+    // romSessions: async () => {
+    //   // TODO: Implement when ROM Sessions domain is migrated
+    //   return [];
+    // },
 
     /**
      * Resolve exercise prescriptions (stub - will be implemented when Exercises domain is migrated)

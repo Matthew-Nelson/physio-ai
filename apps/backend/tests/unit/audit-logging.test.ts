@@ -143,7 +143,7 @@ describe('Audit Logging', () => {
       expect(result.rows[0].status).toBe('SUCCESS');
     });
 
-    it('should log ROM session access (viewing sensitive movement data)', async () => {
+    it.skip('should log ROM session access (viewing sensitive movement data)', async () => {
       // Create ROM session
       const romResult = await client.query(`
         INSERT INTO rom_sessions (

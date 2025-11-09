@@ -1,0 +1,92 @@
+{
+  "epic": {
+    "name": "CarePlan & CareTeam - Care Coordination",
+    "description": "Implement formal care plans and multi-disciplinary care teams (FHIR CarePlan & CareTeam resources). CURRENT GAP: Exercise prescriptions serve as informal care plan, but no formal care planning structure linking goals, conditions, and interventions. No care team tracking beyond assigned_clinician. REGULATORY: USCDI v3 requires 'Care Team Member(s)' data element (5 sub-elements: practitioner, role, location, telecom, organization). CLINICAL VALUE: (1) CarePlans link goals to conditions and activities (formal treatment approach documentation), (2) CareTeams enable multi-disciplinary coordination (primary therapist, referring physician, surgeon, case manager). MEDICARE/VALUE-BASED CARE: Care planning required for value-based contracts. This Epic creates: (1) 'care_plans' table with status (draft/active/completed), title, description, period, links to goals/conditions via junction tables, (2) 'care_teams' table with patient linkage, (3) 'care_team_members' table with practitioner_id (internal) or external_practitioner_name, role (primary-therapist/referring-physician/surgeon), contact info. Frontend: Care plan editor linking goals and conditions, care team management with internal/external providers. PRIORITY: P1-P2 - Required for USCDI compliance and care coordination. See EMR-BASELINE-DATA-STRUCTURES-GAP-ANALYSIS.md Sections #6 & #7.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P2",
+    "progress": 0.0,
+    "status": "To Do",
+    "targetRelease": "2025-12-22",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-09T00:00:00.000Z",
+    "stories": [
+      {
+        "name": "Backend - CarePlan & CareTeam Domains",
+        "assignedAgent": "backend-architect",
+        "blockers": [""],
+        "description": "Create CarePlan and CareTeam domains following backend patterns. Schemas in Migration 006. (1) CarePlan: Repository with findByPatient, findByCase, linkGoal, linkCondition methods. GraphQL API with queries/mutations. Field resolvers for CarePlan.goals (via junction table), CarePlan.conditions. (2) CareTeam: Repository with findByPatient, addMember, removeMember. GraphQL API. Field resolvers for CareTeam.members (care_team_members table). 25-30 tests total. Deliverable: apps/backend/src/domains/care-plans/ and care-teams/.",
+        "effort": "L",
+        "epic": "CarePlan & CareTeam - Care Coordination",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "p1000001-be01-4p1e-p001-careplan-be",
+        "importedAt": "2025-11-09T00:00:00.000Z",
+        "lastModified": "2025-11-09T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": ["Story created 2025-11-09. Two domains: CarePlans (formal treatment plans) and CareTeams (multi-disciplinary coordination). Estimated 2-3 days."]
+      },
+      {
+        "name": "Validation - Zod Schemas",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "Create Zod schemas for CarePlan and CareTeam: CreateCarePlanSchema, UpdateCarePlanSchema, LinkGoalToCarePlanSchema, CreateCareTeamSchema, AddCareTeamMemberSchema (with role enum: primary-therapist/referring-physician/surgeon/case-manager). 20-25 tests. Can work in parallel. Deliverable: Zod schemas in libs/utils/src/validation/schemas/.",
+        "effort": "S",
+        "epic": "CarePlan & CareTeam - Care Coordination",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "p1000002-val1-4p1e-p002-careplan-zod",
+        "importedAt": "2025-11-09T00:00:00.000Z",
+        "lastModified": "2025-11-09T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": ["Story created 2025-11-09. Zod validation for care plans and teams. Estimated 1 day."]
+      },
+      {
+        "name": "Frontend - CarePlan Editor & CareTeam Management",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["Waiting on BE - Stories 1, 2 must complete first"],
+        "description": "Create care coordination UI: (1) CarePlanEditor: Title/description, period dates, link existing goals (multi-select), link existing conditions, activity list (future: link exercise prescriptions), save as draft or activate. (2) CareTeamManager: List of team members with roles, add internal practitioner (select from users), add external provider (name, role, contact info), remove member. (3) Integrate into patient detail page: 'Care Plan' tab with CarePlanEditor, 'Care Team' tab with CareTeamManager. GraphQL integration. Deliverable: Care coordination UI functional.",
+        "effort": "L",
+        "epic": "CarePlan & CareTeam - Care Coordination",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "p1000003-fe01-4p1e-p003-careplan-ui",
+        "importedAt": "2025-11-09T00:00:00.000Z",
+        "lastModified": "2025-11-09T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": ["Story created 2025-11-09. Care plan and team UI. Care plan links goals/conditions. Care team manages internal/external providers. Estimated 2 days."]
+      },
+      {
+        "name": "Testing - Tests & Documentation",
+        "assignedAgent": "code-reviewer",
+        "blockers": ["Waiting on FE - Story 3 must complete first"],
+        "description": "Testing: Backend tests (80%+ coverage), frontend tests (70%+ coverage), E2E tests (create care plan → link goals/conditions → add care team members). Documentation: Update CLAUDE.md, USCDI compliance (56% → 62%), create CARE-COORDINATION-GUIDE.md. Deliverable: Tests passing, documentation complete.",
+        "effort": "M",
+        "epic": "CarePlan & CareTeam - Care Coordination",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Testing",
+        "id": "p1000004-tst1-4p1e-p004-careplan-testing",
+        "importedAt": "2025-11-09T00:00:00.000Z",
+        "lastModified": "2025-11-09T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": ["Story created 2025-11-09. Testing care coordination features. USCDI compliance increases to ~62%. Estimated 1.5 days."]
+      }
+    ]
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastImportedAt": "2025-11-09T00:00:00.000Z",
+    "lastExportedAt": null
+  }
+}

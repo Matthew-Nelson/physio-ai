@@ -13,8 +13,9 @@ import { patientSchema } from './domains/patients';
 import { caseSchema } from './domains/cases';
 import { exerciseSchema } from './domains/exercises';
 import { exercisePrescriptionSchema } from './domains/exercise-prescriptions';
-import { romSessionSchema } from './domains/rom-sessions';
-import { romKeyframeSchema } from './domains/rom-keyframes';
+// TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+// import { romSessionSchema } from './domains/rom-sessions';
+// import { romKeyframeSchema } from './domains/rom-keyframes';
 
 /**
  * Base GraphQL schema with core types
@@ -79,6 +80,8 @@ export const typeDefs = [
   caseSchema,
   exerciseSchema,
   exercisePrescriptionSchema,
-  romSessionSchema,
-  romKeyframeSchema,
+  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
+  // Re-enable in Week 11 after implementing new observations domain
+  // romSessionSchema,
+  // romKeyframeSchema,
 ];
