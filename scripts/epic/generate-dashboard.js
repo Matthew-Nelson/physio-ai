@@ -841,12 +841,18 @@ function generateHTML(epics) {
                       \${story.aiNotes && story.aiNotes.length > 0 ? \`
                         <div class="detail-section">
                           <div class="detail-label">AI Notes (\${story.aiNotes.length})</div>
-                          \${story.aiNotes.map(note => \`
-                            <div class="ai-note">
-                              <div class="ai-note-meta">\${note.agent} • \${new Date(note.timestamp).toLocaleString()}</div>
-                              <div>\${note.note}</div>
-                            </div>
-                          \`).join('')}
+                          \${story.aiNotes.map(note => {
+                            // Handle string format (current) and object format (future)
+                            if (typeof note === 'string') {
+                              return \`<div class="ai-note"><div>\${note}</div></div>\`;
+                            }
+                            return \`
+                              <div class="ai-note">
+                                <div class="ai-note-meta">\${note.agent} • \${new Date(note.timestamp).toLocaleString()}</div>
+                                <div>\${note.note}</div>
+                              </div>
+                            \`;
+                          }).join('')}
                         </div>
                       \` : ''}
                       \${story.localChanges && story.localChanges.length > 0 ? \`
