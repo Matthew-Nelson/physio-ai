@@ -109,9 +109,14 @@ export const exerciseResolvers = {
 
       const exercises = await exerciseRepository.findAvailableForOrganization(orgId);
 
-      // Audit log
+      // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.EXERCISE, 'LIST', AuditAction.LIST);
+        await AuditLogger.logAccess(
+          user,
+          ResourceType.EXERCISE,
+          null as any, // No specific resource for list operations
+          AuditAction.LIST
+        );
       }
 
       return exercises;

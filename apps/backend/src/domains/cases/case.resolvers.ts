@@ -105,9 +105,14 @@ export const caseResolvers = {
 
       const cases = await caseRepository.findByOrganization(orgId);
 
-      // Audit log
+      // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.CASE, 'LIST', AuditAction.LIST);
+        await AuditLogger.logAccess(
+          user,
+          ResourceType.CASE,
+          null as any, // No specific resource for list operations
+          AuditAction.LIST
+        );
       }
 
       return cases;

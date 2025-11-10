@@ -121,9 +121,14 @@ export const patientResolvers = {
 
       const patients = await patientRepository.findByOrganization(orgId);
 
-      // Audit log
+      // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.PATIENT, 'LIST', AuditAction.LIST);
+        await AuditLogger.logAccess(
+          user,
+          ResourceType.PATIENT,
+          null as any, // No specific resource for list operations
+          AuditAction.LIST
+        );
       }
 
       return patients;

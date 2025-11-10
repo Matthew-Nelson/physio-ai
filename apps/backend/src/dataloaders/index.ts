@@ -39,6 +39,7 @@ import { createCaseLoader } from './case-loader';
 import { createOrganizationLoader } from './organization-loader';
 import { createExercisePrescriptionLoader } from './exercise-prescription-loader';
 import { createExerciseLoader } from './exercise-loader';
+import { createMedicationLoader } from './medication-loader';
 
 /**
  * DataLoaders interface
@@ -51,6 +52,7 @@ export interface DataLoaders {
   organizations: DataLoader<string, any>;
   exercisePrescriptions: DataLoader<string, any>;
   exercises: DataLoader<string, any>;
+  medications: DataLoader<string, any>;
 }
 
 /**
@@ -75,5 +77,6 @@ export function createDataLoaders(organizationId: string | null): DataLoaders {
     organizations: createOrganizationLoader(),
     exercisePrescriptions: createExercisePrescriptionLoader(organizationId),
     exercises: createExerciseLoader(),
+    medications: createMedicationLoader(organizationId),
   };
 }

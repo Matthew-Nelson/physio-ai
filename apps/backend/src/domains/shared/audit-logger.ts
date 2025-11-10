@@ -70,6 +70,8 @@ export enum ResourceType {
   EXERCISE_PRESCRIPTION = 'EXERCISE_PRESCRIPTION',
   EXERCISE_LOG = 'EXERCISE_LOG',
   APPOINTMENT = 'APPOINTMENT',
+  ALLERGY_INTOLERANCE = 'ALLERGY_INTOLERANCE',
+  MEDICATION = 'MEDICATION',
   USER = 'USER',
   ORGANIZATION = 'ORGANIZATION',
   AUDIT_LOG = 'AUDIT_LOG',
@@ -109,14 +111,10 @@ export class AuditLogger {
    */
   static async log(params: AuditLogParams): Promise<void> {
     try {
-      // Build resource string from type and id
-      const resource = params.resourceId
-        ? `${params.resourceType}:${params.resourceId}`
-        : params.resourceType;
-
-      // Build details object
+      // Build details object with resourceId if present
       const details = {
         ...(params.details || {}),
+        resourceId: params.resourceId, // Pass separately, not concatenated
         organizationId: params.user.organization_id,
         containsPHI: params.containsPHI ?? true,
         riskLevel: params.riskLevel || 'MEDIUM',
@@ -125,7 +123,7 @@ export class AuditLogger {
 
       await auditService.logAccess(
         params.user.id,
-        resource,
+        params.resourceType, // Pass just the type, not concatenated with ID
         params.action as string,
         details
       );

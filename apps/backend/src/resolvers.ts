@@ -13,6 +13,8 @@ import { patientResolvers } from './domains/patients';
 import { caseResolvers } from './domains/cases';
 import { exerciseResolvers } from './domains/exercises';
 import { exercisePrescriptionResolvers } from './domains/exercise-prescriptions';
+import { allergyIntoleranceResolvers } from './domains/allergy-intolerances';
+import { medicationResolvers } from './domains/medications';
 // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
 // import { romSessionResolvers } from './domains/rom-sessions';
 // import { romKeyframeResolvers } from './domains/rom-keyframes';
@@ -57,6 +59,12 @@ export const resolvers = {
   PrescribedExercise: {
     ...exercisePrescriptionResolvers.PrescribedExercise,
   },
+  AllergyIntolerance: {
+    ...allergyIntoleranceResolvers.AllergyIntolerance,
+  },
+  Medication: {
+    ...medicationResolvers.Medication,
+  },
   // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
   // ROMSession: {
   //   ...romSessionResolvers.ROMSession,
@@ -72,6 +80,8 @@ export const resolvers = {
     ...caseResolvers.Query,
     ...exerciseResolvers.Query,
     ...exercisePrescriptionResolvers.Query,
+    ...allergyIntoleranceResolvers.Query,
+    ...medicationResolvers.Query,
     // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     // ...romSessionResolvers.Query,
     // ...romKeyframeResolvers.Query,
@@ -86,6 +96,8 @@ export const resolvers = {
     ...caseResolvers.Mutation,
     ...exerciseResolvers.Mutation,
     ...exercisePrescriptionResolvers.Mutation,
+    ...allergyIntoleranceResolvers.Mutation,
+    ...medicationResolvers.Mutation,
     // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     // ...romSessionResolvers.Mutation,
     // ...romKeyframeResolvers.Mutation,

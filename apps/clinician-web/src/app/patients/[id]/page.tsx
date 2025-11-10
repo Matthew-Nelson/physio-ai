@@ -37,6 +37,7 @@ import { EditPatientModal } from '../../../components/patients/EditPatientModal'
 import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
 import { CreateCaseModal } from '../../../components/cases/CreateCaseModal';
 import { EditCaseModal } from '../../../components/cases/EditCaseModal';
+import { MedicationList } from '../../../components/medications/MedicationList';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -763,6 +764,12 @@ export default function PatientDetailPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Medications Section */}
+          <MedicationList
+            patientId={patientId}
+            patientName={`${patient.firstName} ${patient.lastName}`}
+          />
 
           {/* Active Exercise Prescriptions */}
           <Card>

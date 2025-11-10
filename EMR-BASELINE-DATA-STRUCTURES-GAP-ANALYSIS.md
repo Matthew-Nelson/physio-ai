@@ -465,7 +465,7 @@ CREATE TABLE medications (
   patient_id UUID NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
 
   -- Status
-  status VARCHAR(50) NOT NULL, -- 'active', 'completed', 'stopped', 'on-hold'
+  status VARCHAR(50) NOT NULL, -- 'active', 'completed', 'stopped', 'on_hold'
 
   -- Medication coding
   rxnorm_code VARCHAR(50), -- RxNorm code (e.g., '310965' for Ibuprofen 600mg)

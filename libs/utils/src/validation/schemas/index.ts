@@ -94,3 +94,31 @@ export {
   type UpdateOrganizationInput,
   type AcceptHipaaAgreementInput,
 } from './organization.schema.js';
+
+// Allergy Intolerance schemas
+export {
+  CriticalityEnum,
+  CategoryEnum,
+  ClinicalStatusEnum,
+  ReactionSeverityEnum,
+  RxNormCodeValidator,
+  CreateAllergySchema,
+  UpdateAllergySchema,
+  ResolveAllergySchema,
+  type CreateAllergyInput,
+  type UpdateAllergyInput,
+  type ResolveAllergyInput,
+} from './allergy-intolerance.schema.js';
+
+// Medication schemas
+export {
+  MedicationStatusEnum,
+  MedicationRouteEnum,
+  RxNormCodeValidator as MedicationRxNormCodeValidator,
+  CreateMedicationSchema,
+  UpdateMedicationSchema,
+  StopMedicationSchema,
+  type CreateMedicationInput,
+  type UpdateMedicationInput,
+  type StopMedicationInput,
+} from './medication.schema.js';
