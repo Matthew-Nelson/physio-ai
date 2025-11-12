@@ -37,11 +37,6 @@ export const caseResolvers = {
     organization: FieldResolvers.organization(),
 
     /**
-     * Resolve assigned clinician
-     */
-    assignedClinician: FieldResolvers.user('assignedClinicianId'),
-
-    /**
      * Resolve related appointments (stub - will be implemented when relationship is needed)
      */
     appointments: async () => {
@@ -147,30 +142,6 @@ export const caseResolvers = {
     },
 
     /**
-     * Get cases assigned to current clinician
-     * Clinicians only
-     */
-    myCases: async (
-      _parent: ResolverParent,
-      _args: Record<string, never>,
-      context: GuardContext
-    ) => {
-      requireStaff(context);
-      const orgId = getOrganizationId(context);
-      const userId = getUserId(context);
-      const user = context.user;
-
-      const cases = await caseRepository.findByClinician(userId, orgId);
-
-      // Audit log
-      if (user) {
-        await AuditLogger.logAccess(user, ResourceType.CASE, 'MY_CASES', AuditAction.LIST);
-      }
-
-      return cases;
-    },
-
-    /**
      * Get all active cases
      * Staff only
      */
@@ -265,11 +236,7 @@ export const caseResolvers = {
      */
     closeCase: async (
       _parent: ResolverParent,
-      {
-        id,
-        dischargeSummary,
-        outcomeStatus,
-      }: { id: string; dischargeSummary?: string; outcomeStatus?: string },
+      { id }: { id: string },
       context: GuardContext
     ) => {
       requireStaff(context);
@@ -278,21 +245,18 @@ export const caseResolvers = {
       const user = context.user;
 
       // Validate input with Zod (runtime validation)
-      const validatedInput = CloseCaseSchema.parse({ id, dischargeSummary, outcomeStatus });
+      const validatedInput = CloseCaseSchema.parse({ id });
 
       const caseRecord = await caseRepository.close(
         validatedInput.id,
         orgId,
-        userId,
-        validatedInput.dischargeSummary,
-        validatedInput.outcomeStatus
+        userId
       );
 
       // Audit log
       if (user) {
         await AuditLogger.logUpdate(user, ResourceType.CASE, validatedInput.id, {
           action: 'closed',
-          outcomeStatus: validatedInput.outcomeStatus,
         });
       }
 

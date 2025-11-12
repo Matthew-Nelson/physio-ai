@@ -17,15 +17,15 @@ describe('DataLoader', () => {
   // Helper to create test data for each test
   async function createTestData() {
     const orgResult = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('Test Org', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('Test Org', 'SOLO', true, true, true)
       RETURNING id
     `);
     const orgId = orgResult.rows[0].id;
 
     const userResult = await client.query(`
-      INSERT INTO users (email, password_hash, name, role, organization_id)
-      VALUES ('test@example.com', 'hash', 'Test User', 'CLINICIAN', $1)
+      INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+      VALUES ($1, 'test@example.com', 'hash', 'Test', 'User', 'CLINICIAN')
       RETURNING id
     `, [orgId]);
     const userId = userResult.rows[0].id;
@@ -57,14 +57,14 @@ describe('DataLoader', () => {
 
       // Create multiple users
       const user2Result = await client.query(`
-        INSERT INTO users (email, password_hash, name, role, organization_id)
-        VALUES ('user2@example.com', 'hash', 'User 2', 'CLINICIAN', $1)
+        INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+        VALUES ($1, 'user2@example.com', 'hash', 'User', '2', 'CLINICIAN')
         RETURNING id
       `, [orgId]);
 
       const user3Result = await client.query(`
-        INSERT INTO users (email, password_hash, name, role, organization_id)
-        VALUES ('user3@example.com', 'hash', 'User 3', 'CLINICIAN', $1)
+        INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+        VALUES ($1, 'user3@example.com', 'hash', 'User', '3', 'CLINICIAN')
         RETURNING id
       `, [orgId]);
 
@@ -169,15 +169,15 @@ describe('DataLoader', () => {
 
       // Create a second organization with a patient
       const org2Result = await client.query(`
-        INSERT INTO organizations (name, type, hipaa_agreed)
-        VALUES ('Other Org', 'SOLO', true)
+        INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+        VALUES ('Other Org', 'SOLO', true, true, true)
         RETURNING id
       `);
       const orgId2 = org2Result.rows[0].id;
 
       const user2Result = await client.query(`
-        INSERT INTO users (email, password_hash, name, role, organization_id)
-        VALUES ('other@example.com', 'hash', 'Other User', 'CLINICIAN', $1)
+        INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+        VALUES ($1, 'other@example.com', 'hash', 'Other', 'User', 'CLINICIAN')
         RETURNING id
       `, [orgId2]);
       const userId2 = user2Result.rows[0].id;

@@ -6,7 +6,7 @@
  */
 
 import { exerciseRepository } from './exercise.repository';
-import { CreateExerciseInput, UpdateExerciseInput, ExerciseCategory } from './exercise.types';
+import { CreateExerciseInput, UpdateExerciseInput, ExerciseCategory, Exercise } from './exercise.types';
 import {
   requireAuth,
   requireStaff,
@@ -36,7 +36,7 @@ export const exerciseResolvers = {
      * Custom resolver for category to ensure uppercase enum serialization
      * GraphQL enum expects uppercase keys (STRENGTH), but TypeScript enum values are lowercase
      */
-    category: (parent: any) => {
+    category: (parent: Exercise) => {
       if (typeof parent.category === 'string') {
         // Convert lowercase value to uppercase key for GraphQL enum
         return parent.category.toUpperCase();
@@ -47,24 +47,12 @@ export const exerciseResolvers = {
     /**
      * Custom resolver for difficultyLevel to ensure uppercase enum serialization
      */
-    difficultyLevel: (parent: any) => {
-      if (typeof parent.difficultyLevel === 'string') {
+    difficultyLevel: (parent: Exercise) => {
+      if (parent.difficultyLevel && typeof parent.difficultyLevel === 'string') {
         // Convert lowercase value to uppercase key for GraphQL enum
         return parent.difficultyLevel.toUpperCase();
       }
       return parent.difficultyLevel;
-    },
-
-    /**
-     * Custom resolver for movementType to ensure uppercase enum serialization
-     * Handles snake_case values like "single_joint" -> "SINGLE_JOINT"
-     */
-    movementType: (parent: any) => {
-      if (parent.movementType && typeof parent.movementType === 'string') {
-        // Convert lowercase/snake_case value to uppercase key for GraphQL enum
-        return parent.movementType.toUpperCase();
-      }
-      return parent.movementType;
     },
   },
 

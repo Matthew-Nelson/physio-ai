@@ -32,16 +32,16 @@ describe('Multi-Tenancy Isolation', () => {
 
     // Create Organization 1
     const org1Result = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('Clinic A', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('Clinic A', 'SOLO', true, true, true)
       RETURNING id
     `);
     org1Id = org1Result.rows[0].id;
 
     // Create Organization 2
     const org2Result = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('Clinic B', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('Clinic B', 'SOLO', true, true, true)
       RETURNING id
     `);
     org2Id = org2Result.rows[0].id;
@@ -50,16 +50,16 @@ describe('Multi-Tenancy Isolation', () => {
 
     // Create Clinician in Org 1
     const org1ClinicianResult = await client.query(`
-      INSERT INTO users (email, password_hash, name, role, organization_id)
-      VALUES ('clinician1@clinica.com', $1, 'Dr. Alice', 'CLINICIAN', $2)
+      INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+      VALUES ($2, 'clinician1@clinica.com', $1, 'Dr.', 'Alice', 'CLINICIAN')
       RETURNING id
     `, [passwordHash, org1Id]);
     org1ClinicianId = org1ClinicianResult.rows[0].id;
 
     // Create Clinician in Org 2
     const org2ClinicianResult = await client.query(`
-      INSERT INTO users (email, password_hash, name, role, organization_id)
-      VALUES ('clinician2@clinicb.com', $1, 'Dr. Bob', 'CLINICIAN', $2)
+      INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+      VALUES ($2, 'clinician2@clinicb.com', $1, 'Dr.', 'Bob', 'CLINICIAN')
       RETURNING id
     `, [passwordHash, org2Id]);
     org2ClinicianId = org2ClinicianResult.rows[0].id;
@@ -179,23 +179,23 @@ describe('Multi-Tenancy Isolation', () => {
       // Create case in Org 1
       const case1Result = await client.query(`
         INSERT INTO cases (
-          patient_id, organization_id, assigned_clinician_id,
+          patient_id, organization_id, case_name,
           status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Back pain', 'Lower back strain', CURRENT_DATE, $4)
+        VALUES ($1, $2, 'Case 1', 'active', 'Back pain', 'Lower back strain', CURRENT_DATE, $3)
         RETURNING id
-      `, [org1PatientId, org1Id, org1ClinicianId, org1ClinicianId]);
+      `, [org1PatientId, org1Id, org1ClinicianId]);
       org1CaseId = case1Result.rows[0].id;
 
       // Create case in Org 2
       const case2Result = await client.query(`
         INSERT INTO cases (
-          patient_id, organization_id, assigned_clinician_id,
+          patient_id, organization_id, case_name,
           status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Knee injury', 'ACL tear', CURRENT_DATE, $4)
+        VALUES ($1, $2, 'Case 2', 'active', 'Knee injury', 'ACL tear', CURRENT_DATE, $3)
         RETURNING id
-      `, [org2PatientId, org2Id, org2ClinicianId, org2ClinicianId]);
+      `, [org2PatientId, org2Id, org2ClinicianId]);
       org2CaseId = case2Result.rows[0].id;
     });
 
@@ -271,10 +271,10 @@ describe('Multi-Tenancy Isolation', () => {
         INSERT INTO audit_logs (
           user_id, user_role, user_email, action, resource_type,
           organization_id, contains_phi, status, risk_level,
-          hash, previous_hash
+          log_hash, previous_log_hash
         )
         VALUES ($1, 'CLINICIAN', 'clinician1@clinica.com', 'VIEW_PATIENT', 'patient',
-                $2, true, 'SUCCESS', 'LOW', 'hash1', 'GENESIS')
+                $2, true, 'SUCCESS', 'medium', 'hash1', 'GENESIS')
       `, [org1ClinicianId, org1Id]);
 
       // Log action in Org 2
@@ -282,10 +282,10 @@ describe('Multi-Tenancy Isolation', () => {
         INSERT INTO audit_logs (
           user_id, user_role, user_email, action, resource_type,
           organization_id, contains_phi, status, risk_level,
-          hash, previous_hash
+          log_hash, previous_log_hash
         )
         VALUES ($1, 'CLINICIAN', 'clinician2@clinicb.com', 'VIEW_PATIENT', 'patient',
-                $2, true, 'SUCCESS', 'LOW', 'hash2', 'GENESIS')
+                $2, true, 'SUCCESS', 'medium', 'hash2', 'GENESIS')
       `, [org2ClinicianId, org2Id]);
 
       // Query audit logs for Org 1
@@ -314,10 +314,10 @@ describe('Multi-Tenancy Isolation', () => {
       // Create prescription in Org 1
       const pres1Result = await client.query(`
         INSERT INTO exercise_prescriptions (
-          patient_id, organization_id, clinician_id,
-          prescription_name, start_date, frequency_per_week, status
+          patient_id, organization_id, prescribed_by,
+          name, start_date, status
         )
-        VALUES ($1, $2, $3, 'Org 1 Program', CURRENT_DATE, 3, 'active')
+        VALUES ($1, $2, $3, 'Org 1 Program', CURRENT_DATE, 'active')
         RETURNING id
       `, [org1PatientId, org1Id, org1ClinicianId]);
       org1PrescriptionId = pres1Result.rows[0].id;
@@ -325,10 +325,10 @@ describe('Multi-Tenancy Isolation', () => {
       // Create prescription in Org 2
       const pres2Result = await client.query(`
         INSERT INTO exercise_prescriptions (
-          patient_id, organization_id, clinician_id,
-          prescription_name, start_date, frequency_per_week, status
+          patient_id, organization_id, prescribed_by,
+          name, start_date, status
         )
-        VALUES ($1, $2, $3, 'Org 2 Program', CURRENT_DATE, 3, 'active')
+        VALUES ($1, $2, $3, 'Org 2 Program', CURRENT_DATE, 'active')
         RETURNING id
       `, [org2PatientId, org2Id, org2ClinicianId]);
       org2PrescriptionId = pres2Result.rows[0].id;
@@ -341,7 +341,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org1Id]);
 
       expect(org1Prescriptions.rows).toHaveLength(1);
-      expect(org1Prescriptions.rows[0].prescription_name).toBe('Org 1 Program');
+      expect(org1Prescriptions.rows[0].name).toBe('Org 1 Program');
 
       // Query prescriptions for Org 2
       const org2Prescriptions = await client.query(`
@@ -349,7 +349,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org2Id]);
 
       expect(org2Prescriptions.rows).toHaveLength(1);
-      expect(org2Prescriptions.rows[0].prescription_name).toBe('Org 2 Program');
+      expect(org2Prescriptions.rows[0].name).toBe('Org 2 Program');
     });
 
     it('should prevent cross-organization prescription access', async () => {
@@ -399,18 +399,18 @@ describe('Multi-Tenancy Isolation', () => {
       // Create session for Org 1 user
       await client.query(`
         INSERT INTO user_sessions (
-          user_id, token, refresh_token, expires_at
+          user_id, organization_id, token_hash, refresh_token_hash, expires_at
         )
-        VALUES ($1, 'org1-token', 'org1-refresh', $2)
-      `, [org1ClinicianId, expiresAt]);
+        VALUES ($1, $2, 'org1-token-hash', 'org1-refresh-hash', $3)
+      `, [org1ClinicianId, org1Id, expiresAt]);
 
       // Create session for Org 2 user
       await client.query(`
         INSERT INTO user_sessions (
-          user_id, token, refresh_token, expires_at
+          user_id, organization_id, token_hash, refresh_token_hash, expires_at
         )
-        VALUES ($1, 'org2-token', 'org2-refresh', $2)
-      `, [org2ClinicianId, expiresAt]);
+        VALUES ($1, $2, 'org2-token-hash', 'org2-refresh-hash', $3)
+      `, [org2ClinicianId, org2Id, expiresAt]);
 
       // Query sessions for Org 1 user
       const org1Sessions = await client.query(`
@@ -418,7 +418,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org1ClinicianId]);
 
       expect(org1Sessions.rows).toHaveLength(1);
-      expect(org1Sessions.rows[0].token).toBe('org1-token');
+      expect(org1Sessions.rows[0].token_hash).toBe('org1-token-hash');
 
       // Query sessions for Org 2 user
       const org2Sessions = await client.query(`
@@ -426,7 +426,7 @@ describe('Multi-Tenancy Isolation', () => {
       `, [org2ClinicianId]);
 
       expect(org2Sessions.rows).toHaveLength(1);
-      expect(org2Sessions.rows[0].token).toBe('org2-token');
+      expect(org2Sessions.rows[0].token_hash).toBe('org2-token-hash');
     });
   });
 
@@ -438,22 +438,22 @@ describe('Multi-Tenancy Isolation', () => {
       // Create cases for testing data leak prevention
       const case1Result = await client.query(`
         INSERT INTO cases (
-          patient_id, organization_id, assigned_clinician_id,
+          patient_id, organization_id, case_name,
           status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Back pain', 'Lower back strain', CURRENT_DATE, $4)
+        VALUES ($1, $2, 'Case 1', 'active', 'Back pain', 'Lower back strain', CURRENT_DATE, $3)
         RETURNING id
-      `, [org1PatientId, org1Id, org1ClinicianId, org1ClinicianId]);
+      `, [org1PatientId, org1Id, org1ClinicianId]);
       org1CaseId = case1Result.rows[0].id;
 
       const case2Result = await client.query(`
         INSERT INTO cases (
-          patient_id, organization_id, assigned_clinician_id,
+          patient_id, organization_id, case_name,
           status, chief_complaint, diagnosis, start_date, created_by
         )
-        VALUES ($1, $2, $3, 'ACTIVE', 'Knee injury', 'ACL tear', CURRENT_DATE, $4)
+        VALUES ($1, $2, 'Case 2', 'active', 'Knee injury', 'ACL tear', CURRENT_DATE, $3)
         RETURNING id
-      `, [org2PatientId, org2Id, org2ClinicianId, org2ClinicianId]);
+      `, [org2PatientId, org2Id, org2ClinicianId]);
       org2CaseId = case2Result.rows[0].id;
     });
 

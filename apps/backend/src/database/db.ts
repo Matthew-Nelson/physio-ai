@@ -9,7 +9,7 @@ import { Pool } from 'pg';
  */
 
 // Get database URL from environment variable or use HIPAA database default
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:[PASSWORD]@localhost:5432/physio_ai_hipaa';
+const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:[PASSWORD]@localhost:5432/physio_ai';
 
 // Create connection pool
 export const pool = new Pool({

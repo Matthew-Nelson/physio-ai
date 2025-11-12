@@ -19,27 +19,27 @@ describe('MedicationRepository', () => {
    * Helper to create test organization, user, and patient for each test
    */
   async function createTestData() {
-    // Create organization
+    // Create organization (5 columns required)
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Medication Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, email, phone)
+       VALUES ('Test Medication Org ' || gen_random_uuid(), 'SMALL_CLINIC', 'test-med-' || gen_random_uuid(), 'test@example.com', '555-0100')
        RETURNING id`
     );
     const orgId = orgResult.rows[0].id;
 
     // Create clinician user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [orgId]
     );
     const userId = userResult.rows[0].id;
 
-    // Create patient
+    // Create patient (minimal required fields)
     const patientResult = await query(
-      `INSERT INTO patients (first_name, last_name, date_of_birth, organization_id, created_by, updated_by)
-       VALUES ('Test', 'Patient', '1990-01-01', $1, $2, $2)
+      `INSERT INTO patients (first_name, last_name, date_of_birth, organization_id, created_by)
+       VALUES ('Test', 'Patient', '1990-01-01', $1, $2)
        RETURNING id`,
       [orgId, userId]
     );
@@ -252,7 +252,7 @@ describe('MedicationRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
 
       // Create active medication
-      const active1 = await repository.create(
+      await repository.create(
         { patientId, textDescription: 'Active Med 1' },
         orgId,
         userId

@@ -8,11 +8,9 @@
 import { allergyIntoleranceResolvers } from '../allergy-intolerances.resolvers';
 import { allergyIntoleranceRepository } from '../allergy-intolerances.repository';
 import { query } from '../../../database/db';
-import { auditService } from '../../../database/auth-repositories';
 import {
   Criticality,
   AllergyCategory,
-  ClinicalStatus,
 } from '../allergy-intolerances.types';
 import { GuardContext } from '../../shared/organization-guard';
 
@@ -30,16 +28,16 @@ describe('AllergyIntolerance Resolvers', () => {
   beforeEach(async () => {
     // Create primary test organization
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Allergy Org Resolvers ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant)
+       VALUES ('Test Allergy Org Resolvers ' || gen_random_uuid(), 'SMALL_CLINIC', 'test-resolver-' || gen_random_uuid(), true, true)
        RETURNING id`
     );
     testOrgId = orgResult.rows[0].id;
 
     // Create test user (clinician)
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('resolver-test-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('resolver-test-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [testOrgId]
     );
@@ -56,8 +54,8 @@ describe('AllergyIntolerance Resolvers', () => {
 
     // Create second organization for isolation testing
     const org2Result = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Second Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant)
+       VALUES ('Second Org ' || gen_random_uuid(), 'SMALL_CLINIC', 'second-org-' || gen_random_uuid(), true, true)
        RETURNING id`
     );
     secondOrgId = org2Result.rows[0].id;
@@ -278,7 +276,7 @@ describe('AllergyIntolerance Resolvers', () => {
         `SELECT * FROM audit_logs
          WHERE user_id = $1
          AND action = 'LIST'
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId]
       );
@@ -316,7 +314,7 @@ describe('AllergyIntolerance Resolvers', () => {
         `SELECT * FROM audit_logs
          WHERE user_id = $1
          AND action = 'CREATE'
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId]
       );
@@ -367,7 +365,7 @@ describe('AllergyIntolerance Resolvers', () => {
          WHERE user_id = $1
          AND action = 'UPDATE'
          AND resource_id = $2
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId, allergy.id]
       );
@@ -412,7 +410,7 @@ describe('AllergyIntolerance Resolvers', () => {
          WHERE user_id = $1
          AND action = 'DELETE'
          AND resource_id = $2
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId, allergy.id]
       );
@@ -469,7 +467,7 @@ describe('AllergyIntolerance Resolvers', () => {
               patientId: testPatientId,
               textDescription: 'Test Allergy',
               category: AllergyCategory.MEDICATION,
-              criticality: 'invalid' as any,
+              criticality: 'invalid' as unknown as 'low' | 'high' | 'unable-to-assess',
             },
           },
           context

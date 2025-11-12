@@ -34,8 +34,8 @@ describe.skip('ROM Encryption', () => {
   beforeEach(async () => {
     // Create test organization
     const orgResult = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('ROM Test Clinic', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('ROM Test Clinic', 'SOLO', true, true, true)
       RETURNING id
     `);
     testOrgId = orgResult.rows[0].id;
@@ -43,8 +43,8 @@ describe.skip('ROM Encryption', () => {
     // Create test user
     const passwordHash = await bcrypt.hash('Password123!', 10);
     const userResult = await client.query(`
-      INSERT INTO users (email, password_hash, name, role, organization_id)
-      VALUES ('rom@test.com', $1, 'Dr. ROM', 'CLINICIAN', $2)
+      INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+      VALUES ($2, 'rom@test.com', $1, 'Dr.', 'ROM', 'CLINICIAN')
       RETURNING id
     `, [passwordHash, testOrgId]);
     testUserId = userResult.rows[0].id;

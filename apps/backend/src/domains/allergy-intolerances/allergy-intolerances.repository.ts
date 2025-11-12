@@ -114,7 +114,7 @@ export class AllergyIntoleranceRepository extends BaseRepository<
     id: string,
     input: UpdateAllergyInput,
     organizationId: string,
-    userId: string
+    _userId: string
   ): Promise<AllergyIntolerance> {
     const fieldMap: Record<string, string> = {
       clinicalStatus: 'clinical_status',
@@ -136,7 +136,7 @@ export class AllergyIntoleranceRepository extends BaseRepository<
 
     // Build update query manually (no updated_by column in this table)
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
     let paramIndex = 1;
 
     for (const [camelKey, snakeKey] of Object.entries(fieldMap)) {
@@ -292,7 +292,7 @@ export class AllergyIntoleranceRepository extends BaseRepository<
     id: string,
     status: ClinicalStatus,
     organizationId: string,
-    userId: string
+    _userId: string
   ): Promise<AllergyIntolerance> {
     const result = await query(
       `UPDATE ${this.tableName}

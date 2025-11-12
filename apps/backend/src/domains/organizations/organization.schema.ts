@@ -13,13 +13,27 @@ export const organizationSchema = `#graphql
     id: ID!
     name: String!
     type: OrganizationType!
+    subdomain: String
     email: String
     phone: String
+    address: String
 
-    # HIPAA agreement tracking
-    hipaaAgreed: Boolean!
-    hipaaAgreedDate: String
-    hipaaAgreedBy: ID
+    # HIPAA Privacy Rule
+    hipaaPrivacyRuleAgreed: Boolean!
+    hipaaPrivacyRuleAgreedDate: String
+
+    # HIPAA Security Rule
+    hipaaSecurityRuleCompliant: Boolean!
+    lastHipaaSecurityAuditDate: String
+
+    # Business Associate Agreement (BAA)
+    baaSigned: Boolean!
+    baaSignedDate: String
+    baaDocumentLocation: String
+
+    # HIPAA Compliance Officers
+    designatedPrivacyOfficial: String
+    designatedSecurityOfficial: String
 
     # Audit
     createdAt: String!
@@ -39,15 +53,29 @@ export const organizationSchema = `#graphql
   input CreateOrganizationInput {
     name: String!
     type: OrganizationType!
+    subdomain: String
     email: String
     phone: String
+    address: String
   }
 
   input UpdateOrganizationInput {
     name: String
     type: OrganizationType
+    subdomain: String
     email: String
     phone: String
+    address: String
+
+    # HIPAA Compliance fields (updatable by admins)
+    hipaaPrivacyRuleAgreed: Boolean
+    hipaaSecurityRuleCompliant: Boolean
+    lastHipaaSecurityAuditDate: String
+    baaSigned: Boolean
+    baaSignedDate: String
+    baaDocumentLocation: String
+    designatedPrivacyOfficial: String
+    designatedSecurityOfficial: String
   }
 
   # ============================================
@@ -89,9 +117,22 @@ export const organizationSchema = `#graphql
     ): Organization!
 
     """
-    Accept HIPAA agreement for organization
+    Accept HIPAA Privacy Rule for organization
     Requires: CLINIC_ADMIN role
     """
-    acceptHipaaAgreement(organizationId: ID!): Organization!
+    acceptHipaaPrivacyRule(organizationId: ID!): Organization!
+
+    """
+    Sign Business Associate Agreement (BAA)
+    Requires: CLINIC_ADMIN role
+    """
+    signBaa(organizationId: ID!, documentLocation: String): Organization!
+
+    """
+    Check if organization is fully HIPAA compliant
+    Requires: CLINIC_ADMIN role
+    Returns true if Privacy Rule agreed + BAA signed + Security Rule compliant
+    """
+    isHipaaCompliant(organizationId: ID!): Boolean!
   }
 `;

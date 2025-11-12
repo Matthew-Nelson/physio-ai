@@ -25,16 +25,16 @@ describe('Medication Resolvers', () => {
   beforeEach(async () => {
     // Create primary test organization
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Med Org Resolvers ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, email, phone)
+       VALUES ('Test Med Org Resolvers ' || gen_random_uuid(), 'SMALL_CLINIC', 'test-med-res-' || gen_random_uuid(), 'test@example.com', '555-0100')
        RETURNING id`
     );
     testOrgId = orgResult.rows[0].id;
 
     // Create test user (clinician)
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('med-resolver-test-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('med-resolver-test-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [testOrgId]
     );
@@ -42,8 +42,8 @@ describe('Medication Resolvers', () => {
 
     // Create test patient in primary org
     const patientResult = await query(
-      `INSERT INTO patients (organization_id, first_name, last_name, date_of_birth, created_by, updated_by)
-       VALUES ($1, 'Med', 'Patient', '1980-01-01', $2, $2)
+      `INSERT INTO patients (organization_id, first_name, last_name, date_of_birth, created_by)
+       VALUES ($1, 'Med', 'Patient', '1980-01-01', $2)
        RETURNING id`,
       [testOrgId, testUserId]
     );
@@ -51,16 +51,16 @@ describe('Medication Resolvers', () => {
 
     // Create second organization for isolation testing
     const org2Result = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Second Med Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, email, phone)
+       VALUES ('Second Med Org ' || gen_random_uuid(), 'SMALL_CLINIC', 'test-med-res2-' || gen_random_uuid(), 'test2@example.com', '555-0200')
        RETURNING id`
     );
     secondOrgId = org2Result.rows[0].id;
 
     // Create patient in second org
     const patient2Result = await query(
-      `INSERT INTO patients (organization_id, first_name, last_name, date_of_birth, created_by, updated_by)
-       VALUES ($1, 'Second', 'MedPatient', '1990-01-01', $2, $2)
+      `INSERT INTO patients (organization_id, first_name, last_name, date_of_birth, created_by)
+       VALUES ($1, 'Second', 'MedPatient', '1990-01-01', $2)
        RETURNING id`,
       [secondOrgId, testUserId]
     );
@@ -247,7 +247,7 @@ describe('Medication Resolvers', () => {
         `SELECT * FROM audit_logs
          WHERE user_id = $1
          AND action = 'LIST'
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId]
       );
@@ -284,7 +284,7 @@ describe('Medication Resolvers', () => {
         `SELECT * FROM audit_logs
          WHERE user_id = $1
          AND action = 'CREATE'
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId]
       );
@@ -334,7 +334,7 @@ describe('Medication Resolvers', () => {
          WHERE user_id = $1
          AND action = 'UPDATE'
          AND resource_id = $2
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId, medication.id]
       );
@@ -382,7 +382,7 @@ describe('Medication Resolvers', () => {
          WHERE user_id = $1
          AND action = 'UPDATE'
          AND resource_id = $2
-         ORDER BY timestamp DESC
+         ORDER BY created_at DESC
          LIMIT 1`,
         [testUserId, medication.id]
       );

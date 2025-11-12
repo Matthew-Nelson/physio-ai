@@ -11,19 +11,15 @@ export interface AuthResult {
   user: {
     id: string;
     email: string;
-    name: string;
+    firstName: string;
+    lastName: string;
     role: string;
     organizationId?: string;
-    licenseNumber?: string;
-    licenseState?: string;
-    licenseExpiry?: string;
-    npi?: string;
-    specialization?: string;
+    phone?: string;
     mfaEnabled?: boolean;
     lastLogin?: string;
     isActive?: boolean;
-    hipaaTrainingCompleted?: boolean;
-    hipaaTrainingDate?: string;
+    emailVerified?: boolean;
     createdAt?: string;
     updatedAt?: string;
   };

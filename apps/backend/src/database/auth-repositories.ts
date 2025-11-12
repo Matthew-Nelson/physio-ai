@@ -51,16 +51,22 @@ export class UserRepository implements IUserRepository {
    * Create new user
    */
   async create(userData: CreateUserData): Promise<DbUser> {
+    // Split name into first_name and last_name
+    const nameParts = userData.name.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || nameParts[0] || '';
+
     const result = await query(
       `INSERT INTO users (
-        email, password_hash, name, role, organization_id,
+        email, password_hash, first_name, last_name, role, organization_id,
         mfa_secret, mfa_enabled, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       RETURNING *`,
       [
         userData.email,
         userData.passwordHash,
-        userData.name,
+        firstName,
+        lastName,
         userData.role, // MVP: maps to role column in database
         userData.organizationId || null,
         userData.mfaSecret || null,
@@ -76,7 +82,7 @@ export class UserRepository implements IUserRepository {
    */
   async update(id: string, updates: Partial<DbUser>): Promise<DbUser | null> {
     const fields: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
     let paramIndex = 1;
 
     // Build dynamic update query
@@ -89,8 +95,14 @@ export class UserRepository implements IUserRepository {
       values.push(updates.password_hash);
     }
     if (updates.name !== undefined) {
-      fields.push(`name = $${paramIndex++}`);
-      values.push(updates.name);
+      // Split name into first_name and last_name
+      const nameParts = updates.name.trim().split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || nameParts[0] || '';
+      fields.push(`first_name = $${paramIndex++}`);
+      values.push(firstName);
+      fields.push(`last_name = $${paramIndex++}`);
+      values.push(lastName);
     }
     if (updates.role !== undefined) {
       fields.push(`role = $${paramIndex++}`);
@@ -148,7 +160,7 @@ export class UserRepository implements IUserRepository {
       id: row.id,
       email: row.email,
       password_hash: row.password_hash,
-      name: row.name,
+      name: `${row.first_name} ${row.last_name}`,
       role: row.role, // MVP: read from role column
       organization_id: row.organization_id,
 
@@ -179,58 +191,70 @@ export class UserRepository implements IUserRepository {
  */
 export class SessionRepository implements ISessionRepository {
   /**
+   * Hash token for storage (SHA-256)
+   */
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  /**
    * Create new session
    */
   async create(sessionData: CreateSessionData): Promise<Session> {
+    const tokenHash = this.hashToken(sessionData.token);
+    const refreshTokenHash = sessionData.refreshToken ? this.hashToken(sessionData.refreshToken) : null;
+
     const result = await query(
       `INSERT INTO user_sessions (
-        user_id, token, refresh_token, expires_at,
+        user_id, organization_id, token_hash, refresh_token_hash, expires_at,
         ip_address, user_agent, created_at, last_accessed_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      ) VALUES ($1, (SELECT organization_id FROM users WHERE id = $1), $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       RETURNING *`,
       [
         sessionData.userId,
-        sessionData.token,
-        sessionData.refreshToken,
+        tokenHash,
+        refreshTokenHash,
         sessionData.expiresAt,
         sessionData.ipAddress || null,
         sessionData.userAgent || null
       ]
     );
 
-    return this.mapRowToSession(result.rows[0]);
+    return this.mapRowToSession(result.rows[0], sessionData.token, sessionData.refreshToken);
   }
 
   /**
    * Find session by token
    */
   async findByToken(token: string): Promise<Session | null> {
+    const tokenHash = this.hashToken(token);
     const result = await query(
-      'SELECT * FROM user_sessions WHERE token = $1',
-      [token]
+      'SELECT * FROM user_sessions WHERE token_hash = $1',
+      [tokenHash]
     );
 
     if (!result.rows[0]) {
       return null;
     }
 
-    return this.mapRowToSession(result.rows[0]);
+    return this.mapRowToSession(result.rows[0], token, undefined);
   }
 
   /**
    * Find session by refresh token
    */
   async findByRefreshToken(refreshToken: string): Promise<Session | null> {
+    const refreshTokenHash = this.hashToken(refreshToken);
     const result = await query(
-      'SELECT * FROM user_sessions WHERE refresh_token = $1',
-      [refreshToken]
+      'SELECT * FROM user_sessions WHERE refresh_token_hash = $1',
+      [refreshTokenHash]
     );
 
     if (!result.rows[0]) {
       return null;
     }
 
-    return this.mapRowToSession(result.rows[0]);
+    return this.mapRowToSession(result.rows[0], undefined, refreshToken);
   }
 
   /**
@@ -238,16 +262,16 @@ export class SessionRepository implements ISessionRepository {
    */
   async update(id: string, updates: Partial<Session>): Promise<Session | null> {
     const fields: string[] = [];
-    const values: any[] = [];
+    const values: unknown[] = [];
     let paramIndex = 1;
 
     if (updates.token !== undefined) {
-      fields.push(`token = $${paramIndex++}`);
-      values.push(updates.token);
+      fields.push(`token_hash = $${paramIndex++}`);
+      values.push(this.hashToken(updates.token));
     }
     if (updates.refreshToken !== undefined) {
-      fields.push(`refresh_token = $${paramIndex++}`);
-      values.push(updates.refreshToken);
+      fields.push(`refresh_token_hash = $${paramIndex++}`);
+      values.push(this.hashToken(updates.refreshToken));
     }
     if (updates.expiresAt !== undefined) {
       fields.push(`expires_at = $${paramIndex++}`);
@@ -277,7 +301,7 @@ export class SessionRepository implements ISessionRepository {
       values
     );
 
-    return result.rows[0] ? this.mapRowToSession(result.rows[0]) : null;
+    return result.rows[0] ? this.mapRowToSession(result.rows[0], updates.token, updates.refreshToken) : null;
   }
 
   /**
@@ -307,21 +331,25 @@ export class SessionRepository implements ISessionRepository {
       return null;
     }
 
-    return this.mapRowToSession(result.rows[0]);
+    // Note: Can't retrieve original tokens from hashes, return placeholder
+    return this.mapRowToSession(result.rows[0], '[HASHED]', '[HASHED]');
   }
 
   /**
    * Map database row to Session interface
+   * @param row Database row
+   * @param token Original token (if available, since we can't unhash)
+   * @param refreshToken Original refresh token (if available)
    */
-  private mapRowToSession(row: any): Session {
+  private mapRowToSession(row: any, token?: string, refreshToken?: string): Session {
     return {
       id: row.id,
       userId: row.user_id,
-      token: row.token,
-      refreshToken: row.refresh_token,
+      token: token || '[HASHED]',
+      refreshToken: refreshToken || '[HASHED]',
       expiresAt: row.expires_at,
       createdAt: row.created_at,
-      lastAccessedAt: row.last_accessed_at,
+      lastAccessedAt: row.last_accessed_at || row.created_at, // HIPAA requirement - session activity tracking
       ipAddress: row.ip_address,
       userAgent: row.user_agent
     };
@@ -336,7 +364,7 @@ export class AuditService implements IAuditService {
    * Log access event
    */
   async logAccess(userId: string, resource: string, action: string, details: any): Promise<void> {
-    // Get user info for audit log
+    // Get user info for audit log (denormalized for audit integrity)
     const userResult = await query('SELECT role, email, organization_id FROM users WHERE id = $1', [userId]);
     const user = userResult.rows[0];
 
@@ -345,27 +373,27 @@ export class AuditService implements IAuditService {
       return;
     }
 
-    // Get previous hash
+    // Get previous hash (FIXED: Migration 001 uses 'log_hash' and 'created_at')
     const prevHashResult = await query(
-      'SELECT hash FROM audit_logs WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT 1',
+      'SELECT log_hash FROM audit_logs WHERE organization_id = $1 ORDER BY created_at DESC LIMIT 1',
       [user.organization_id]
     );
-    const previousHash = prevHashResult.rows[0]?.hash || 'GENESIS';
+    const previousHash = prevHashResult.rows[0]?.log_hash || 'GENESIS';
 
     // Calculate hash
     const eventData = JSON.stringify({ userId, action, resource, timestamp: new Date() });
-    const hash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
+    const currentHash = crypto.createHash('sha256').update(eventData + previousHash).digest('hex');
 
     await query(
       `INSERT INTO audit_logs (
         user_id, user_role, user_email, action, resource_type, resource_id,
         organization_id, contains_phi, status, ip_address, user_agent,
-        request_id, hash, previous_hash, risk_level
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        log_hash, previous_log_hash, risk_level
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         userId,
-        user.role,
-        user.email,
+        user.role, // Denormalized - preserved even if user deleted
+        user.email, // Denormalized - preserved even if user deleted
         action,
         resource, // resource_type
         details?.resourceId || null,
@@ -374,9 +402,8 @@ export class AuditService implements IAuditService {
         'SUCCESS', // status
         details?.ipAddress || null,
         details?.userAgent || null,
-        details?.requestId || null,
-        hash,
-        previousHash,
+        currentHash, // log_hash (FIXED)
+        previousHash, // previous_log_hash (FIXED)
         'LOW' // risk_level
       ]
     );
@@ -395,16 +422,15 @@ export class AuditService implements IAuditService {
 
     // For system events, use system user
     const userId = event.userId || '00000000-0000-0000-0000-000000000000';
-    const userRole = user?.role || 'SYSTEM';
-    const userEmail = user?.email || 'system@physioai.com';
     const orgId = user?.organization_id || '00000000-0000-0000-0000-000000000000';
 
     // Get previous hash (per-organization for separate hash chains)
+    // FIXED: Migration 001 uses 'log_hash' and 'created_at'
     const prevHashResult = await query(
-      'SELECT hash FROM audit_logs WHERE organization_id = $1 ORDER BY timestamp DESC LIMIT 1',
+      'SELECT log_hash FROM audit_logs WHERE organization_id = $1 ORDER BY created_at DESC LIMIT 1',
       [orgId]
     );
-    const previousHash = prevHashResult.rows[0]?.hash || 'GENESIS';
+    const previousHash = prevHashResult.rows[0]?.log_hash || 'GENESIS';
 
     // Calculate hash
     const eventData = JSON.stringify({
@@ -416,14 +442,12 @@ export class AuditService implements IAuditService {
 
     await query(
       `INSERT INTO audit_logs (
-        user_id, user_role, user_email, action, resource_type, resource_id,
+        user_id, action, resource_type, resource_id,
         organization_id, contains_phi, status, ip_address, user_agent,
-        hash, previous_hash, risk_level
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+        log_hash, previous_log_hash, risk_level
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         userId,
-        userRole,
-        userEmail,
         event.type,
         'security_event', // resource_type
         null, // resource_id
@@ -432,8 +456,8 @@ export class AuditService implements IAuditService {
         'SUCCESS', // status
         event.ipAddress || null,
         event.userAgent || null,
-        hash,
-        previousHash,
+        hash, // log_hash (FIXED)
+        previousHash, // previous_log_hash (FIXED)
         'MEDIUM' // risk_level
       ]
     );

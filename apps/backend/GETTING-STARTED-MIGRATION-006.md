@@ -22,11 +22,11 @@ Migration 006 is a **clean slate refactor** that:
 ## Prerequisites
 
 1. **PostgreSQL running** locally (version 12+)
-2. **Database exists**: `physio_ai` or `physio_ai_hipaa` (adjust DATABASE_URL in .env)
+2. **Database exists**: `physio_ai` or `physio_ai` (adjust DATABASE_URL in .env)
 3. **Backup your local database** (optional but recommended):
    ```bash
-   # Use your actual database name (physio_ai or physio_ai_hipaa)
-   pg_dump physio_ai_hipaa > backup_before_006_$(date +%Y%m%d).sql
+   # Use your actual database name (physio_ai or physio_ai)
+   pg_dump physio_ai > backup_before_006_$(date +%Y%m%d).sql
    ```
 
 ---
@@ -44,10 +44,10 @@ createdb physio_ai
 npm run build:backend
 
 # 3. Verify migration succeeded
-psql physio_ai_hipaa -c "\dt"  # Should show 28 tables
+psql physio_ai -c "\dt"  # Should show 28 tables
 
 # 4. Check for errors
-psql physio_ai_hipaa -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
+psql physio_ai -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
 ```
 
 **Expected tables after migration** (28 total):
@@ -348,10 +348,10 @@ SELECT * FROM conditions WHERE patient_id = $1 AND organization_id = $2
 
 **Verification**:
 ```bash
-psql physio_ai_hipaa -c "SELECT COUNT(*) FROM schema_migrations;"
+psql physio_ai -c "SELECT COUNT(*) FROM schema_migrations;"
 # Expected: 6 migrations applied (001-006)
 
-psql physio_ai_hipaa -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
+psql physio_ai -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
 # Expected: 28 tables listed
 ```
 

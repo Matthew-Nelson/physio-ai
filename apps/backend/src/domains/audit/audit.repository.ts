@@ -17,10 +17,10 @@ export class AuditRepository {
   private mapToEntity(row: DbAuditLog): AuditLog {
     return {
       id: row.id,
-      timestamp: row.timestamp.toISOString(),
+      timestamp: row.created_at.toISOString(), // FIXED: DB uses created_at
       userId: row.user_id,
-      userRole: row.user_role,
-      userEmail: row.user_email,
+      userRole: row.user_role || undefined,
+      userEmail: row.user_email || undefined,
       action: row.action,
       resourceType: row.resource_type,
       resourceId: row.resource_id || undefined,
@@ -30,21 +30,21 @@ export class AuditRepository {
       errorMessage: row.error_message || undefined,
       ipAddress: row.ip_address || undefined,
       userAgent: row.user_agent || undefined,
-      requestId: row.request_id || undefined,
-      hash: row.hash,
-      previousHash: row.previous_hash || undefined,
+      endpoint: row.endpoint || undefined, // FIXED: DB uses endpoint not request_id
+      hash: row.log_hash, // FIXED: DB uses log_hash
+      previousHash: row.previous_log_hash || undefined, // FIXED: DB uses previous_log_hash
       riskLevel: row.risk_level || undefined,
     };
   }
 
   /**
-   * Find audit logs with filters (admin only)
-   * All queries are scoped to organization for multi-tenancy
+   * Build WHERE clause from filters (DRY helper for findByOrganization and count)
+   * Returns whereClauses array, params array, and next param index
    */
-  async findByOrganization(
+  private buildWhereClause(
     organizationId: string,
     filters?: AuditLogFilters
-  ): Promise<AuditLog[]> {
+  ): { whereClauses: string[]; params: unknown[]; nextParamIndex: number } {
     const whereClauses: string[] = ['organization_id = $1'];
     const params: unknown[] = [organizationId];
     let paramIndex = 2;
@@ -76,14 +76,27 @@ export class AuditRepository {
     }
 
     if (filters?.startDate) {
-      whereClauses.push(`timestamp >= $${paramIndex++}::timestamptz`);
+      whereClauses.push(`created_at >= $${paramIndex++}::timestamptz`); // FIXED: DB uses created_at
       params.push(filters.startDate);
     }
 
     if (filters?.endDate) {
-      whereClauses.push(`timestamp <= $${paramIndex++}::timestamptz`);
+      whereClauses.push(`created_at <= $${paramIndex++}::timestamptz`); // FIXED: DB uses created_at
       params.push(filters.endDate);
     }
+
+    return { whereClauses, params, nextParamIndex: paramIndex };
+  }
+
+  /**
+   * Find audit logs with filters (admin only)
+   * All queries are scoped to organization for multi-tenancy
+   */
+  async findByOrganization(
+    organizationId: string,
+    filters?: AuditLogFilters
+  ): Promise<AuditLog[]> {
+    const { whereClauses, params } = this.buildWhereClause(organizationId, filters);
 
     const limit = filters?.limit || 100;
     const whereClause = whereClauses.join(' AND ');
@@ -91,7 +104,7 @@ export class AuditRepository {
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE ${whereClause}
-       ORDER BY timestamp DESC
+       ORDER BY created_at DESC
        LIMIT ${limit}`,
       params
     );
@@ -156,7 +169,7 @@ export class AuditRepository {
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE ${whereClauses.join(' AND ')}
-       ORDER BY timestamp DESC
+       ORDER BY created_at DESC
        LIMIT ${limit}`,
       params
     );
@@ -168,45 +181,7 @@ export class AuditRepository {
    * Count audit logs for an organization
    */
   async count(organizationId: string, filters?: AuditLogFilters): Promise<number> {
-    const whereClauses: string[] = ['organization_id = $1'];
-    const params: unknown[] = [organizationId];
-    let paramIndex = 2;
-
-    // Add same filters as findByOrganization
-    if (filters?.userId) {
-      whereClauses.push(`user_id = $${paramIndex++}`);
-      params.push(filters.userId);
-    }
-
-    if (filters?.action) {
-      whereClauses.push(`action = $${paramIndex++}`);
-      params.push(filters.action);
-    }
-
-    if (filters?.resourceType) {
-      whereClauses.push(`resource_type = $${paramIndex++}`);
-      params.push(filters.resourceType);
-    }
-
-    if (filters?.containsPhi !== undefined) {
-      whereClauses.push(`contains_phi = $${paramIndex++}`);
-      params.push(filters.containsPhi);
-    }
-
-    if (filters?.riskLevel) {
-      whereClauses.push(`risk_level = $${paramIndex++}`);
-      params.push(filters.riskLevel);
-    }
-
-    if (filters?.startDate) {
-      whereClauses.push(`timestamp >= $${paramIndex++}::timestamptz`);
-      params.push(filters.startDate);
-    }
-
-    if (filters?.endDate) {
-      whereClauses.push(`timestamp <= $${paramIndex++}::timestamptz`);
-      params.push(filters.endDate);
-    }
+    const { whereClauses, params } = this.buildWhereClause(organizationId, filters);
 
     const whereClause = whereClauses.join(' AND ');
 

@@ -22,7 +22,7 @@ describe.skip('ROMKeyframeRepository', () => {
   async function createTestData() {
     // Create organization
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
+      `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
        VALUES ('Test ROM Keyframe Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
        RETURNING id`
     );
@@ -30,8 +30,8 @@ describe.skip('ROMKeyframeRepository', () => {
 
     // Create clinician user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id, mfa_enabled, hipaa_training_completed, is_active)
-       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1, false, true, true)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id, mfa_enabled, is_active)
+       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1, false, true)
        RETURNING id`,
       [orgId]
     );

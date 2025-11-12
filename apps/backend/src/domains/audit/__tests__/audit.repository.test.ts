@@ -20,16 +20,16 @@ describe('AuditRepository', () => {
   async function createTestData() {
     // Create organization
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Audit Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+       VALUES ('Test Audit Org ' || gen_random_uuid(), 'SMALL_CLINIC', true, true, true)
        RETURNING id`
     );
     const orgId = orgResult.rows[0].id;
 
     // Create user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('auditor-' || gen_random_uuid() || '@test.com', 'hash', 'Test Auditor', 'CLINIC_ADMIN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('auditor-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Auditor', 'CLINIC_ADMIN', $1)
        RETURNING id, email, role`,
       [orgId]
     );
@@ -59,7 +59,7 @@ describe('AuditRepository', () => {
       `INSERT INTO audit_logs (
         user_id, user_role, user_email, organization_id,
         action, resource_type, resource_id,
-        contains_phi, status, risk_level, hash
+        contains_phi, status, risk_level, log_hash
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       RETURNING *`,
       [

@@ -124,27 +124,39 @@ node apps/backend/migrate-database.js
 
 **Migration files**: `apps/backend/migrations/*.sql` (numbered sequentially: 001_, 002_, etc.)
 
-**Current Migrations** (as of 2025-11-09):
-- `001_initial_tables.sql` - Organizations, users, patients, cases, audit logs
-- `002_rom_sessions.sql` - ROM sessions (superseded by 006)
-- `003_appointments.sql` - Appointments
-- `004_exercises_refactor.sql` - Exercise system
-- `005_indexes_and_constraints.sql` - Performance indexes
-- **`006_fhir_baseline.sql`** - **FHIR baseline refactor** (14 new tables, replaces ROM schema)
+**Current Migration** (as of 2025-11-09):
+- **`001_uscdi_v3_complete_baseline.sql`** - **Single consolidated baseline migration** (46 tables, 100% USCDI v3 compliant)
 
-**Migration 006: FHIR Baseline** (November 2025):
-- **Clean slate refactor** for FHIR alignment and USCDI v3 compliance
-- Refactors ROM: `rom_sessions` → `observations` (generic), `rom_keyframes` → `media_attachments` (generic)
-- Adds 9 baseline FHIR resources: encounters, conditions, allergy_intolerances, medications, goals, coverage, care_plans, care_teams, functional_assessments
-- Creates backup tables: `rom_sessions_backup_20251109`, `rom_keyframes_backup_20251109`
-- See `documentation/DATABASE-MIGRATIONS-GUIDE.md` for comprehensive guide
+**Migration 001: USCDI v3 Complete Baseline** (November 2025):
+- **Consolidated migration** replacing previous migrations 001-017
+- **100% USCDI v3 compliance**: 22/22 data classes implemented
+- **46 tables total**: Complete FHIR-aligned schema with all US Core required profiles
+- **Previous migrations archived** in `migrations/archive/` (see `MIGRATION_HISTORY.md` for rationale)
+- **All audit fixes applied**:
+  - Added `patients.suffix` (was missing)
+  - Full USPS state validation (50 states + 6 territories)
+  - Fixed duplicate `observations.category` definition
+  - Replaced UUID arrays with proper junction tables
+  - Added `care_team_members` location/telecom fields
+  - Added 3 NEW tables: `specimens`, `procedures`, `advance_directives`
+
+**Table Summary** (46 tables):
+- Foundation: organizations, users, user_sessions, audit_logs (4)
+- Patient Demographics: patients, patient_occupations, related_persons (3)
+- Clinical Core: locations, encounters, cases, appointments, conditions, allergy_intolerances, medications, goals, coverage (9)
+- Observations & Media: observations, media_attachments, sdoh_screening_responses (3)
+- USCDI Data Classes: immunizations, specimens, vital_signs_panels, functional_assessments, diagnostic_reports, imaging_studies, clinical_documents, service_requests, procedures, advance_directives, + junction tables (17)
+- Care Coordination: care_plans, care_teams, care_team_members, provenance, medical_devices, + junction tables (8)
+- Exercise Management: exercises, exercise_prescriptions, prescribed_exercises, exercise_logs (4)
+- Schema Migrations: schema_migrations (auto-created by migrate-database.js) (1)
+- Note: Junction tables (9 tables) are counted within their respective categories above
 
 **Creating new migrations**:
 1. Create `00X_description.sql` in `apps/backend/migrations/`
-2. Next available number: `007` (as of 2025-11-09)
+2. Next available number: `002` (as of 2025-11-09)
 3. Migrations tracked in `schema_migrations` table (auto-created by migrate-database.js)
 4. **Not reversible** - always test locally first
-5. See `documentation/DATABASE-MIGRATIONS-GUIDE.md` for best practices
+5. See `migrations/archive/MIGRATION_HISTORY.md` for consolidation history
 
 ### Git Hooks
 
@@ -195,66 +207,106 @@ Each domain follows a consistent 5-file pattern:
 - `exercise-prescriptions/` - Treatment plans and compliance
 - `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
 
-**New Domains** (Migration 006 - TO BE IMPLEMENTED):
+**Domains** (Complete USCDI v3 Implementation):
+- `organizations/` - Multi-tenant organization management
+- `auth/` - Authentication and session management
+- `audit/` - HIPAA audit logging
+- `patients/` - Patient demographics with full USCDI fields
+- `locations/` - Facility information
 - `encounters/` - Clinical visits/encounters (FHIR Encounter resource)
+- `appointments/` - Scheduling and appointment tracking
+- `cases/` - Episodes of care with insurance tracking
 - `conditions/` - Diagnosis/problem list with ICD-10 codes (FHIR Condition resource)
 - `allergy-intolerances/` - Patient allergies with criticality/reactions (FHIR AllergyIntolerance resource)
 - `medications/` - Current medication list with RxNorm codes (FHIR MedicationStatement resource)
 - `goals/` - Treatment goals with measurable targets (FHIR Goal resource)
 - `coverage/` - Insurance coverage information (FHIR Coverage resource)
-- `observations/` - Generic clinical observations: ROM, vitals, assessments (FHIR Observation resource) - **Replaces rom-sessions**
-- `media-attachments/` - Generic encrypted media storage (FHIR Media resource) - **Replaces rom-keyframes**
+- `observations/` - Generic clinical observations: ROM, vitals, labs, assessments (FHIR Observation resource)
+- `media-attachments/` - Generic encrypted media storage (FHIR Media resource)
+- `immunizations/` - Immunization records with CVX codes
+- `specimens/` - Laboratory specimen tracking
+- `diagnostic-reports/` - Clinical test and imaging reports
+- `imaging-studies/` - DICOM imaging metadata
+- `clinical-documents/` - Clinical notes and documents
+- `service-requests/` - Orders and service requests
+- `procedures/` - Completed procedures
+- `advance-directives/` - Advance directives and care preferences
 - `care-plans/` - Formal care plans linking goals + conditions (FHIR CarePlan resource)
 - `care-teams/` - Multi-disciplinary care team members (FHIR CareTeam resource)
-- `functional-assessments/` - Standardized outcome measures: ODI, LEFS, QuickDASH (FHIR Observation with LOINC codes)
+- `provenance/` - Data lineage and provenance tracking
+- `medical-devices/` - UDI tracking for implants and DME
+- `functional-assessments/` - Standardized outcome measures: ODI, LEFS, QuickDASH
+- `exercises/` - Exercise library
+- `exercise-prescriptions/` - Treatment plans and compliance
+- `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
 
 **Database**: FHIR-aligned schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
 
-**Core Tables** (Post-Migration 006):
+**Complete Table List** (46 tables - Migration 001):
 
-**Foundation Tables**:
+**Foundation (4 tables)**:
 1. `organizations` - Multi-tenant isolation
 2. `users` - Clinicians, admins, patients (3-role RBAC)
-3. `audit_logs` - HIPAA compliance logging
+3. `user_sessions` - JWT session tracking
+4. `audit_logs` - HIPAA compliance logging
 
-**Patient & Clinical Tables**:
-4. `patients` - Patient demographics & medical history
-5. `encounters` - Clinical visits (container for SOAP notes, observations, prescriptions)
-6. `conditions` - Diagnosis/problem list (ICD-10 codes)
-7. `allergy_intolerances` - Patient safety (allergies, reactions, criticality)
-8. `medications` - Current medication list (RxNorm codes, dosage)
-9. `goals` - Treatment goals (measurable targets, achievement status)
+**Patient Demographics (3 tables)**:
+5. `patients` - Full USCDI demographics (name, address, race, ethnicity, occupation, disability, pregnancy)
+6. `patient_occupations` - Occupation and industry tracking
+7. `related_persons` - Related persons, emergency contacts, caregivers
 
-**Observations & Assessments**:
-10. `observations` - Generic clinical observations (ROM measurements, vitals) - **REPLACES rom_sessions**
-11. `media_attachments` - Encrypted media (ROM keyframes, images, PDFs) - **REPLACES rom_keyframes**
-12. `functional_assessments` - Outcome measures (ODI, LEFS, QuickDASH, NPRS)
+**Clinical Core (9 tables)**:
+8. `locations` - Facility information
+9. `encounters` - Clinical visits with SOAP notes
+10. `cases` - Episodes of care
+11. `appointments` - Scheduling
+12. `conditions` - Diagnosis/problem list (ICD-10)
+13. `allergy_intolerances` - Patient safety
+14. `medications` - Current medications (RxNorm)
+15. `goals` - Treatment goals
+16. `coverage` - Insurance coverage
 
-**Care Coordination**:
-13. `coverage` - Insurance coverage (authorization tracking)
-14. `care_plans` - Formal treatment plans
-15. `care_teams` - Multi-disciplinary teams
-16. `care_team_members` - Team member roles and contact info
+**Observations & Media (3 tables)**:
+17. `observations` - Clinical observations (ROM, vitals, labs, health status)
+18. `media_attachments` - Encrypted media (ROM keyframes, images, PDFs, DICOM)
+19. `sdoh_screening_responses` - Social determinants of health screening
 
-**Treatment & Scheduling**:
-17. `cases` - Episodes of care (links to coverage, conditions, goals)
-18. `appointments` - Scheduled appointments (links to encounters)
-19. `exercises` - Exercise library
-20. `exercise_prescriptions` - Treatment plans
-21. `exercise_logs` - Patient compliance tracking
-22. `prescribed_exercises` - Junction table (prescriptions ↔ exercises)
+**Additional USCDI Data Classes (17 tables)**:
+20. `immunizations` - Immunization records (CVX codes)
+21. `specimens` - Laboratory specimen tracking
+22. `vital_signs_panels` - Vital signs grouping
+23. `vital_signs_panel_observations` - Junction table
+24. `functional_assessments` - Outcome measures (ODI, LEFS, QuickDASH, NPRS, PHQ-9, GAD-7)
+25. `diagnostic_reports` - Clinical test and imaging reports
+26. `diagnostic_report_observations` - Junction table
+27. `diagnostic_report_media` - Junction table
+28. `imaging_studies` - DICOM imaging metadata
+29. `imaging_series` - DICOM series within studies
+30. `clinical_documents` - Clinical notes and documents
+31. `clinical_document_relations` - Junction table
+32. `service_requests` - Orders
+33. `procedures` - Completed procedures
+34. `advance_directives` - Advance directives and care preferences
+35. `provenance` - Data lineage tracking
+36. `medical_devices` - UDI tracking
 
-**Junction Tables**:
-23. `care_plan_goals` - Links care plans to goals
-24. `care_plan_conditions` - Links care plans to conditions
+**Care Coordination (7 tables)**:
+37. `care_plans` - Formal treatment plans
+38. `care_plan_goals` - Junction table
+39. `care_plan_conditions` - Junction table
+40. `care_teams` - Multi-disciplinary teams
+41. `care_team_members` - Team member roles, location, telecom
 
-**System Tables**:
-25. `user_sessions` - JWT session tracking
-26. `schema_migrations` - Migration tracking (auto-created)
-27. `rom_sessions_backup_20251109` - Backup before migration 006
-28. `rom_keyframes_backup_20251109` - Backup before migration 006
+**Exercise Management (4 tables)**:
+42. `exercises` - Exercise library
+43. `exercise_prescriptions` - Treatment plans
+44. `prescribed_exercises` - Junction table with dosage
+45. `exercise_logs` - Patient compliance tracking
 
-**Total**: 28 tables (24 FHIR-aligned + 4 system/backup tables)
+**System Tables (1 table)**:
+46. `schema_migrations` - Migration tracking (auto-created)
+
+**Total**: 46 tables (100% USCDI v3 compliant, all FHIR-aligned)
 
 ### Frontend (Clinician Web App)
 

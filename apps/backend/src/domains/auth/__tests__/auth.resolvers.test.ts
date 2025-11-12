@@ -31,15 +31,15 @@ describe('Auth Resolvers', () => {
     it('should return current user data', async () => {
       // Create organization and user
       const orgResult = await query(
-        `INSERT INTO organizations (name, type, hipaa_agreed)
-         VALUES ('Test Auth Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+        `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+         VALUES ('Test Auth Org ' || gen_random_uuid(), 'SMALL_CLINIC', true, true, true)
          RETURNING id`
       );
       const orgId = orgResult.rows[0].id;
 
       const userResult = await query(
-        `INSERT INTO users (email, password_hash, name, role, organization_id)
-         VALUES ('testuser@example.com', 'hash', 'Test User', 'CLINICIAN', $1)
+        `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+         VALUES ('testuser@example.com', 'hash', 'Test', 'User', 'CLINICIAN', $1)
          RETURNING *`,
         [orgId]
       );
@@ -59,7 +59,8 @@ describe('Auth Resolvers', () => {
       expect(result).toBeDefined();
       expect(result.id).toBe(user.id);
       expect(result.email).toBe('testuser@example.com');
-      expect(result.name).toBe('Test User');
+      expect(result.firstName).toBe('Test');
+      expect(result.lastName).toBe('User');
       expect(result.role).toBe('CLINICIAN');
       expect(result.organizationId).toBe(orgId);
     });
@@ -97,7 +98,8 @@ describe('Auth Resolvers', () => {
         user: {
           id: 'user-123',
           email: 'loginuser@example.com',
-          name: 'Login User',
+          first_name: 'Login',
+          last_name: 'User',
           role: 'CLINICIAN',
           organization_id: 'org-123',
         },
@@ -120,7 +122,8 @@ describe('Auth Resolvers', () => {
       expect(result.expiresIn).toBe(3600);
       expect(result.user).toBeDefined();
       expect(result.user.email).toBe('loginuser@example.com');
-      expect(result.user.name).toBe('Login User');
+      expect(result.user.firstName).toBe('Login');
+      expect(result.user.lastName).toBe('User');
     });
 
     it('should throw error with invalid credentials', async () => {
@@ -149,7 +152,8 @@ describe('Auth Resolvers', () => {
         user: {
           id: 'user-123',
           email: 'refreshuser@example.com',
-          name: 'Refresh User',
+          first_name: 'Refresh',
+          last_name: 'User',
           role: 'CLINICIAN',
           organization_id: 'org-123',
         },
@@ -168,6 +172,8 @@ describe('Auth Resolvers', () => {
       expect(result.refreshToken).toBe('new-mock-refresh-token');
       expect(result.user).toBeDefined();
       expect(result.user.email).toBe('refreshuser@example.com');
+      expect(result.user.firstName).toBe('Refresh');
+      expect(result.user.lastName).toBe('User');
     });
 
     it('should throw error with invalid refresh token', async () => {

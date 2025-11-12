@@ -61,10 +61,10 @@ The new `hipaa-schema.sql` includes:
 ### **For Development:**
 ```bash
 # Create new HIPAA-compliant database
-createdb physio_ai_hipaa
+createdb physio_ai
 
 # Apply HIPAA schema
-psql -d physio_ai_hipaa -f apps/backend/src/database/hipaa-schema.sql
+psql -d physio_ai -f apps/backend/src/database/hipaa-schema.sql
 ```
 
 ### **For Production:**
@@ -79,7 +79,7 @@ psql -d physio_ai_production -f apps/backend/src/database/hipaa-schema.sql
 ## Current Database Connection
 
 The system is configured to use:
-- **Development**: `postgresql://matthewnelson@localhost:5432/physio_ai_hipaa`
+- **Development**: `postgresql://matthewnelson@localhost:5432/physio_ai`
 - **Production**: Uses `DATABASE_URL` environment variable
 
 ## Testing Your Setup
@@ -87,22 +87,22 @@ The system is configured to use:
 ### 1. Test Database Connection
 ```bash
 # Test connection
-psql -d physio_ai_hipaa -c "SELECT version();"
+psql -d physio_ai -c "SELECT version();"
 ```
 
 ### 2. Verify HIPAA Features
 ```bash
 # Check if encryption extension is enabled
-psql -d physio_ai_hipaa -c "SELECT * FROM pg_extension WHERE extname = 'pgcrypto';"
+psql -d physio_ai -c "SELECT * FROM pg_extension WHERE extname = 'pgcrypto';"
 
 # Verify audit logging is working
-psql -d physio_ai_hipaa -c "SELECT COUNT(*) FROM audit_logs;"
+psql -d physio_ai -c "SELECT COUNT(*) FROM audit_logs;"
 ```
 
 ### 3. Test Row-Level Security
 ```bash
 # Verify RLS is enabled on sensitive tables
-psql -d physio_ai_hipaa -c "SELECT schemaname, tablename, rowsecurity FROM pg_tables WHERE rowsecurity = true;"
+psql -d physio_ai -c "SELECT schemaname, tablename, rowsecurity FROM pg_tables WHERE rowsecurity = true;"
 ```
 
 ## Database Schema Overview

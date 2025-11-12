@@ -20,16 +20,16 @@ describe('PatientRepository', () => {
   async function createTestData() {
     // Create organization
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Patient Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+       VALUES ('Test Patient Org ' || gen_random_uuid(), 'SMALL_CLINIC', true, true, true)
        RETURNING id`
     );
     const orgId = orgResult.rows[0].id;
 
     // Create clinician user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [orgId]
     );
@@ -47,7 +47,7 @@ describe('PatientRepository', () => {
         dateOfBirth: '1980-01-15',
         email: 'john.doe@example.com',
         phone: '555-1234',
-        gender: 'Male',
+        sex: 'male',
         medicalRecordNumber: 'MRN001',
         assignedClinicianId: userId,
       };
@@ -60,7 +60,6 @@ describe('PatientRepository', () => {
       expect(patient.lastName).toBe('Doe');
       expect(patient.email).toBe('john.doe@example.com');
       expect(patient.organizationId).toBe(orgId);
-      expect(patient.isActive).toBe(true);
     });
 
     it('should create a patient with minimal data', async () => {
@@ -143,26 +142,6 @@ describe('PatientRepository', () => {
       expect(updated.phone).toBe('555-5678');
       expect(updated.firstName).toBe('Charlie'); // unchanged
     });
-
-    it('should update patient status', async () => {
-      const { orgId, userId } = await createTestData();
-      const input = {
-        firstName: 'David',
-        lastName: 'Miller',
-        dateOfBirth: '1982-11-30',
-      };
-
-      const created = await repository.create(input, orgId, userId);
-
-      const updated = await repository.update(
-        created.id,
-        { isActive: false },
-        orgId,
-        userId
-      );
-
-      expect(updated.isActive).toBe(false);
-    });
   });
 
   describe('findByOrganization', () => {
@@ -223,33 +202,6 @@ describe('PatientRepository', () => {
     });
   });
 
-  describe('findActive', () => {
-    it('should find only active patients', async () => {
-      const { orgId, userId } = await createTestData();
-      // Create active patient
-      await repository.create(
-        { firstName: 'Active', lastName: 'Patient', dateOfBirth: '1990-01-01' },
-        orgId,
-        userId
-      );
-
-      // Create inactive patient
-      const inactive = await repository.create(
-        { firstName: 'Inactive', lastName: 'Patient', dateOfBirth: '1991-01-01' },
-        orgId,
-        userId
-      );
-      await repository.update(inactive.id, { isActive: false }, orgId, userId);
-
-      const activePatients = await repository.findActive(orgId);
-
-      expect(activePatients.length).toBeGreaterThan(0);
-      activePatients.forEach(patient => {
-        expect(patient.isActive).toBe(true);
-      });
-    });
-  });
-
   describe('searchByName', () => {
     it('should search by first name', async () => {
       const { orgId, userId } = await createTestData();
@@ -305,25 +257,6 @@ describe('PatientRepository', () => {
 
       expect(results.length).toBeGreaterThan(0);
       expect(results.some(p => p.firstName === 'Emma' && p.lastName === 'Watson')).toBe(true);
-    });
-  });
-
-  describe('softDelete', () => {
-    it('should soft delete patient', async () => {
-      const { orgId, userId } = await createTestData();
-      const input = {
-        firstName: 'ToDelete',
-        lastName: 'Patient',
-        dateOfBirth: '1995-01-01',
-      };
-
-      const created = await repository.create(input, orgId, userId);
-      await repository.softDelete(created.id, orgId, userId);
-
-      // Should be marked as inactive after soft delete
-      const found = await repository.findById(created.id, orgId);
-      expect(found).toBeDefined();
-      expect(found?.isActive).toBe(false);
     });
   });
 

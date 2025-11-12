@@ -122,3 +122,16 @@ export {
   type UpdateMedicationInput,
   type StopMedicationInput,
 } from './medication.schema.js';
+
+// Encounter schemas
+export {
+  EncounterClassEnum,
+  EncounterStatusEnum,
+  EncounterTypeEnum,
+  CreateEncounterSchema,
+  UpdateEncounterSchema,
+  CompleteEncounterSchema,
+  type CreateEncounterInput,
+  type UpdateEncounterInput,
+  type CompleteEncounterInput,
+} from './encounter.schema.js';

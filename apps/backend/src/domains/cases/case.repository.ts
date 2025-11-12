@@ -18,31 +18,24 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
   protected mapToEntity(row: DbCase): Case {
     return {
       id: row.id,
-      patientId: row.patient_id,
       organizationId: row.organization_id,
-      assignedClinicianId: row.assigned_clinician_id || undefined,
-      caseNumber: row.case_number || undefined,
-      diagnosis: row.diagnosis,
-      icd10Code: row.icd_10_code || undefined,
+      patientId: row.patient_id,
+      caseName: row.case_name,
       chiefComplaint: row.chief_complaint || undefined,
-      injuryDate: row.injury_date || undefined,
-      status: row.status,
-      startDate: row.start_date,
-      endDate: row.end_date || undefined,
-      expectedDurationWeeks: row.expected_duration_weeks || undefined,
-      patientGoals: row.patient_goals || undefined,
-      functionalGoals: row.functional_goals || undefined,
-      dischargeSummary: row.discharge_summary || undefined,
-      outcomeStatus: row.outcome_status || undefined,
-      insuranceAuthorization: row.insurance_authorization || undefined,
+      diagnosis: row.diagnosis || undefined,
+      status: row.status as CaseStatus,
+      startDate: row.start_date.toISOString(),
+      endDate: row.end_date ? row.end_date.toISOString() : undefined,
+      primaryCoverageId: row.primary_coverage_id || undefined,
+      authorizationNumber: row.authorization_number || undefined,
       authorizedVisits: row.authorized_visits || undefined,
       visitsUsed: row.visits_used,
-      insuranceCaseId: row.insurance_case_id || undefined,
+      authorizationExpiryDate: row.authorization_expiry_date ? row.authorization_expiry_date.toISOString() : undefined,
+      treatmentGoals: row.treatment_goals || undefined,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
       createdBy: row.created_by,
-      closedBy: row.closed_by || undefined,
-      closedAt: row.closed_at?.toISOString(),
+      updatedBy: row.updated_by || undefined,
     };
   }
 
@@ -57,33 +50,27 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
     try {
       const result = await query(
         `INSERT INTO ${this.tableName} (
-          organization_id, patient_id, assigned_clinician_id,
-          case_number, diagnosis, icd_10_code, chief_complaint,
-          injury_date, start_date, expected_duration_weeks,
-          patient_goals, functional_goals, insurance_authorization,
-          authorized_visits, insurance_case_id, visits_used,
-          status, created_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+          organization_id, patient_id, case_name, chief_complaint,
+          diagnosis, status, start_date, primary_coverage_id,
+          authorization_number, authorized_visits, authorization_expiry_date,
+          treatment_goals, created_by, updated_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         RETURNING *`,
         [
           organizationId,
           input.patientId,
-          input.assignedClinicianId || null,
-          input.caseNumber || null,
-          input.diagnosis,
-          input.icd10Code || null,
+          input.caseName,
           input.chiefComplaint || null,
-          input.injuryDate || null,
-          input.startDate,
-          input.expectedDurationWeeks || null,
-          input.patientGoals || null,
-          input.functionalGoals || null,
-          input.insuranceAuthorization || null,
-          input.authorizedVisits || null,
-          input.insuranceCaseId || null,
-          0, // visits_used starts at 0
+          input.diagnosis || null,
           CaseStatus.ACTIVE, // New cases are always ACTIVE
+          input.startDate,
+          input.primaryCoverageId || null,
+          input.authorizationNumber || null,
+          input.authorizedVisits || null,
+          input.authorizationExpiryDate || null,
+          input.treatmentGoals || null,
           userId,
+          userId, // updated_by = creator on creation
         ]
       );
 
@@ -94,7 +81,7 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
   }
 
   /**
-   * Custom update with field mapping
+   * Custom update with field mapping (cases table HAS updated_by, so we can use BaseRepository's update)
    */
   override async update(
     id: string,
@@ -102,67 +89,21 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
     organizationId: string,
     userId: string
   ): Promise<Case> {
-    try {
-      const fieldMap: Record<string, string> = {
-        assignedClinicianId: 'assigned_clinician_id',
-        caseNumber: 'case_number',
-        diagnosis: 'diagnosis',
-        icd10Code: 'icd_10_code',
-        chiefComplaint: 'chief_complaint',
-        injuryDate: 'injury_date',
-        status: 'status',
-        endDate: 'end_date',
-        expectedDurationWeeks: 'expected_duration_weeks',
-        patientGoals: 'patient_goals',
-        functionalGoals: 'functional_goals',
-        dischargeSummary: 'discharge_summary',
-        outcomeStatus: 'outcome_status',
-        insuranceAuthorization: 'insurance_authorization',
-        authorizedVisits: 'authorized_visits',
-        visitsUsed: 'visits_used',
-        insuranceCaseId: 'insurance_case_id',
-      };
+    const fieldMap: Record<string, string> = {
+      caseName: 'case_name',
+      chiefComplaint: 'chief_complaint',
+      diagnosis: 'diagnosis',
+      status: 'status',
+      endDate: 'end_date',
+      primaryCoverageId: 'primary_coverage_id',
+      authorizationNumber: 'authorization_number',
+      authorizedVisits: 'authorized_visits',
+      visitsUsed: 'visits_used',
+      authorizationExpiryDate: 'authorization_expiry_date',
+      treatmentGoals: 'treatment_goals',
+    };
 
-      const updates: string[] = [];
-      const values: any[] = [];
-      let paramIndex = 1;
-
-      // Map input fields to database columns
-      Object.entries(input).forEach(([key, value]) => {
-        const dbField = fieldMap[key];
-        if (dbField && value !== undefined) {
-          updates.push(`${dbField} = $${paramIndex++}`);
-          values.push(value);
-        }
-      });
-
-      if (updates.length === 0) {
-        throw new Error('No fields to update');
-      }
-
-      // Add audit fields (cases table doesn't have updated_by, only updated_at)
-      updates.push('updated_at = CURRENT_TIMESTAMP');
-
-      // Add WHERE clause parameters
-      values.push(id, organizationId);
-
-      const sql = `
-        UPDATE ${this.tableName}
-        SET ${updates.join(', ')}
-        WHERE id = $${paramIndex++} AND organization_id = $${paramIndex++}
-        RETURNING *
-      `;
-
-      const result = await query(sql, values);
-
-      if (result.rows.length === 0) {
-        throw new Error('Case not found or access denied');
-      }
-
-      return this.mapToEntity(result.rows[0]);
-    } catch (error) {
-      throw new Error(`Failed to update case: ${error}`);
-    }
+    return super.update(id, input, organizationId, userId, fieldMap);
   }
 
   /**
@@ -178,24 +119,6 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
        AND patient_id = $2
        ORDER BY start_date DESC`,
       [organizationId, patientId]
-    );
-
-    return result.rows.map(row => this.mapToEntity(row));
-  }
-
-  /**
-   * Find cases by clinician
-   */
-  async findByClinician(
-    clinicianId: string,
-    organizationId: string
-  ): Promise<Case[]> {
-    const result = await query(
-      `SELECT * FROM ${this.tableName}
-       WHERE organization_id = $1
-       AND assigned_clinician_id = $2
-       ORDER BY start_date DESC`,
-      [organizationId, clinicianId]
     );
 
     return result.rows.map(row => this.mapToEntity(row));
@@ -239,28 +162,23 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
   }
 
   /**
-   * Close a case
+   * Close a case (set status to 'completed' and set end_date)
    */
   async close(
     id: string,
     organizationId: string,
-    userId: string,
-    dischargeSummary?: string,
-    outcomeStatus?: string
+    userId: string
   ): Promise<Case> {
     try {
       const result = await query(
         `UPDATE ${this.tableName}
          SET status = $1,
              end_date = CURRENT_DATE,
-             closed_by = $2,
-             closed_at = CURRENT_TIMESTAMP,
-             discharge_summary = COALESCE($3, discharge_summary),
-             outcome_status = COALESCE($4, outcome_status),
+             updated_by = $2,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $5 AND organization_id = $6
+         WHERE id = $3 AND organization_id = $4
          RETURNING *`,
-        [CaseStatus.CLOSED, userId, dischargeSummary || null, outcomeStatus || null, id, organizationId]
+        [CaseStatus.COMPLETED, userId, id, organizationId]
       );
 
       if (result.rows.length === 0) {
@@ -278,16 +196,18 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
    */
   async incrementVisitsUsed(
     id: string,
-    organizationId: string
+    organizationId: string,
+    userId: string
   ): Promise<Case> {
     try {
       const result = await query(
         `UPDATE ${this.tableName}
          SET visits_used = visits_used + 1,
+             updated_by = $1,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1 AND organization_id = $2
+         WHERE id = $2 AND organization_id = $3
          RETURNING *`,
-        [id, organizationId]
+        [userId, id, organizationId]
       );
 
       if (result.rows.length === 0) {

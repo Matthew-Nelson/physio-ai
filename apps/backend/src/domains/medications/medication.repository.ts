@@ -51,6 +51,10 @@ export class MedicationRepository extends BaseRepository<Medication, DbMedicatio
             ? row.effective_end_date
             : (row.effective_end_date as Date).toISOString?.().split('T')[0] || (row.effective_end_date as Date).toString())
         : undefined,
+      indicationCode: row.indication_code || undefined,
+      indicationText: row.indication_text || undefined,
+      indicationConditionId: row.indication_condition_id || undefined,
+      adherenceStatus: row.adherence_status || undefined,
       recordedBy: row.recorded_by,
       recordedDate: row.recorded_date.toISOString(),
       createdAt: row.created_at.toISOString(),
@@ -73,8 +77,9 @@ export class MedicationRepository extends BaseRepository<Medication, DbMedicatio
           rxnorm_code, rxnorm_display, dosage_text,
           dose_value, dose_unit, frequency_value, frequency_period,
           frequency_period_unit, route, effective_start_date, effective_end_date,
+          indication_code, indication_text, indication_condition_id, adherence_status,
           recorded_by, recorded_date
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, NOW())
         RETURNING *`,
         [
           organizationId,
@@ -92,6 +97,10 @@ export class MedicationRepository extends BaseRepository<Medication, DbMedicatio
           input.route || null,
           input.effectiveStartDate || null,
           input.effectiveEndDate || null,
+          input.indicationCode || null,
+          input.indicationText || null,
+          input.indicationConditionId || null,
+          input.adherenceStatus || null,
           userId,
         ]
       );
@@ -168,6 +177,22 @@ export class MedicationRepository extends BaseRepository<Medication, DbMedicatio
       if (data.effectiveEndDate !== undefined) {
         updates.push(`effective_end_date = $${paramIndex++}`);
         values.push(data.effectiveEndDate);
+      }
+      if (data.indicationCode !== undefined) {
+        updates.push(`indication_code = $${paramIndex++}`);
+        values.push(data.indicationCode);
+      }
+      if (data.indicationText !== undefined) {
+        updates.push(`indication_text = $${paramIndex++}`);
+        values.push(data.indicationText);
+      }
+      if (data.indicationConditionId !== undefined) {
+        updates.push(`indication_condition_id = $${paramIndex++}`);
+        values.push(data.indicationConditionId);
+      }
+      if (data.adherenceStatus !== undefined) {
+        updates.push(`adherence_status = $${paramIndex++}`);
+        values.push(data.adherenceStatus);
       }
 
       if (updates.length === 0) {

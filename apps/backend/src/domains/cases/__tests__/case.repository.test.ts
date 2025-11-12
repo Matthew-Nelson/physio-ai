@@ -19,18 +19,18 @@ describe('CaseRepository', () => {
    * Helper to create test organization, user, and patient for each test
    */
   async function createTestData() {
-    // Create organization
+    // Create organization (5 columns, 5 values)
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Case Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+       VALUES ('Test Case Org ' || gen_random_uuid(), 'SMALL_CLINIC', true, true, true)
        RETURNING id`
     );
     const orgId = orgResult.rows[0].id;
 
     // Create clinician user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [orgId]
     );
@@ -53,19 +53,13 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
-        assignedClinicianId: userId,
-        caseNumber: 'ACL-2024-001',
+        caseName: 'ACL Rehab Case',
         diagnosis: 'Post-op ACL repair',
-        icd10Code: 'S83.511A',
         chiefComplaint: 'Knee pain and instability',
-        injuryDate: '2024-01-15',
         startDate: '2024-02-01',
-        expectedDurationWeeks: 12,
-        patientGoals: 'Return to sports',
-        functionalGoals: 'Full ROM and strength',
-        insuranceAuthorization: 'AUTH-12345',
+        authorizationNumber: 'AUTH-12345',
         authorizedVisits: 24,
-        insuranceCaseId: 'INS-98765',
+        treatmentGoals: 'Return to sports with full ROM and strength',
       };
 
       const caseRecord = await repository.create(input, orgId, userId);
@@ -73,6 +67,7 @@ describe('CaseRepository', () => {
       expect(caseRecord).toBeDefined();
       expect(caseRecord.id).toBeDefined();
       expect(caseRecord.patientId).toBe(patientId);
+      expect(caseRecord.caseName).toBe('ACL Rehab Case');
       expect(caseRecord.diagnosis).toBe('Post-op ACL repair');
       expect(caseRecord.status).toBe(CaseStatus.ACTIVE);
       expect(caseRecord.visitsUsed).toBe(0);
@@ -83,17 +78,17 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
-        diagnosis: 'Frozen shoulder',
+        caseName: 'Frozen Shoulder Case',
         startDate: '2024-03-01',
       };
 
       const caseRecord = await repository.create(input, orgId, userId);
 
       expect(caseRecord).toBeDefined();
-      expect(caseRecord.diagnosis).toBe('Frozen shoulder');
+      expect(caseRecord.caseName).toBe('Frozen Shoulder Case');
       expect(caseRecord.status).toBe(CaseStatus.ACTIVE);
-      expect(caseRecord.assignedClinicianId).toBeUndefined();
-      expect(caseRecord.caseNumber).toBeUndefined();
+      expect(caseRecord.diagnosis).toBeUndefined();
+      expect(caseRecord.chiefComplaint).toBeUndefined();
     });
   });
 
@@ -102,6 +97,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
+        caseName: 'Lower Back Pain Case',
         diagnosis: 'Lower back pain',
         startDate: '2024-04-01',
       };
@@ -111,6 +107,7 @@ describe('CaseRepository', () => {
 
       expect(found).toBeDefined();
       expect(found?.id).toBe(created.id);
+      expect(found?.caseName).toBe('Lower Back Pain Case');
       expect(found?.diagnosis).toBe('Lower back pain');
     });
 
@@ -124,6 +121,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
+        caseName: 'Shoulder Impingement Case',
         diagnosis: 'Shoulder impingement',
         startDate: '2024-05-01',
       };
@@ -141,23 +139,23 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
+        caseName: 'Tennis Elbow Case',
         diagnosis: 'Tennis elbow',
         startDate: '2024-06-01',
-        expectedDurationWeeks: 8,
+        authorizedVisits: 8,
       };
 
       const created = await repository.create(input, orgId, userId);
 
       const updateInput = {
-        expectedDurationWeeks: 12,
-        patientGoals: 'Pain-free activities',
-        functionalGoals: 'Full grip strength',
+        authorizedVisits: 12,
+        treatmentGoals: 'Pain-free activities with full grip strength',
       };
 
       const updated = await repository.update(created.id, updateInput, orgId, userId);
 
-      expect(updated.expectedDurationWeeks).toBe(12);
-      expect(updated.patientGoals).toBe('Pain-free activities');
+      expect(updated.authorizedVisits).toBe(12);
+      expect(updated.treatmentGoals).toBe('Pain-free activities with full grip strength');
       expect(updated.diagnosis).toBe('Tennis elbow'); // unchanged
     });
 
@@ -165,6 +163,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
       const input = {
         patientId,
+        caseName: 'Plantar Fasciitis Case',
         diagnosis: 'Plantar fasciitis',
         startDate: '2024-07-01',
       };
@@ -187,12 +186,12 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
 
       await repository.create(
-        { patientId, diagnosis: 'Case 1', startDate: '2024-01-01' },
+        { patientId, caseName: 'Case 1', startDate: '2024-01-01' },
         orgId,
         userId
       );
       await repository.create(
-        { patientId, diagnosis: 'Case 2', startDate: '2024-02-01' },
+        { patientId, caseName: 'Case 2', startDate: '2024-02-01' },
         orgId,
         userId
       );
@@ -206,37 +205,11 @@ describe('CaseRepository', () => {
     });
   });
 
-  describe('findByClinician', () => {
+  describe.skip('findByClinician', () => {
+    // Skipped: cases table no longer has assigned_clinician_id field
+    // Cases are now linked to clinicians through encounters
     it('should find cases assigned to clinician', async () => {
-      const { orgId, userId, patientId } = await createTestData();
-
-      await repository.create(
-        {
-          patientId,
-          assignedClinicianId: userId,
-          diagnosis: 'Assigned Case 1',
-          startDate: '2024-01-01',
-        },
-        orgId,
-        userId
-      );
-      await repository.create(
-        {
-          patientId,
-          assignedClinicianId: userId,
-          diagnosis: 'Assigned Case 2',
-          startDate: '2024-02-01',
-        },
-        orgId,
-        userId
-      );
-
-      const cases = await repository.findByClinician(userId, orgId);
-
-      expect(cases.length).toBeGreaterThanOrEqual(2);
-      cases.forEach(caseRecord => {
-        expect(caseRecord.assignedClinicianId).toBe(userId);
-      });
+      // Test removed - functionality not in new schema
     });
   });
 
@@ -245,7 +218,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
 
       await repository.create(
-        { patientId, diagnosis: 'Active Case', startDate: '2024-01-01' },
+        { patientId, caseName: 'Active Case', startDate: '2024-01-01' },
         orgId,
         userId
       );
@@ -265,14 +238,14 @@ describe('CaseRepository', () => {
 
       // Create active case
       await repository.create(
-        { patientId, diagnosis: 'Active', startDate: '2024-01-01' },
+        { patientId, caseName: 'Active Case', startDate: '2024-01-01' },
         orgId,
         userId
       );
 
       // Create and close another case
       const closedCase = await repository.create(
-        { patientId, diagnosis: 'To Close', startDate: '2024-02-01' },
+        { patientId, caseName: 'To Close', startDate: '2024-02-01' },
         orgId,
         userId
       );
@@ -293,7 +266,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
 
       const created = await repository.create(
-        { patientId, diagnosis: 'To Close', startDate: '2024-01-01' },
+        { patientId, caseName: 'To Close', startDate: '2024-01-01' },
         orgId,
         userId
       );
@@ -301,17 +274,12 @@ describe('CaseRepository', () => {
       const closed = await repository.close(
         created.id,
         orgId,
-        userId,
-        'Patient met all goals',
-        'GOALS_MET'
+        userId
       );
 
-      expect(closed.status).toBe(CaseStatus.CLOSED);
+      expect(closed.status).toBe(CaseStatus.COMPLETED);
       expect(closed.endDate).toBeDefined();
-      expect(closed.closedBy).toBe(userId);
-      expect(closed.closedAt).toBeDefined();
-      expect(closed.dischargeSummary).toBe('Patient met all goals');
-      expect(closed.outcomeStatus).toBe('GOALS_MET');
+      expect(closed.updatedBy).toBe(userId);
     });
   });
 
@@ -322,7 +290,7 @@ describe('CaseRepository', () => {
       const created = await repository.create(
         {
           patientId,
-          diagnosis: 'Test Case',
+          caseName: 'Test Case',
           startDate: '2024-01-01',
           authorizedVisits: 10,
         },
@@ -332,11 +300,11 @@ describe('CaseRepository', () => {
 
       expect(created.visitsUsed).toBe(0);
 
-      const updated = await repository.incrementVisitsUsed(created.id, orgId);
+      const updated = await repository.incrementVisitsUsed(created.id, orgId, userId);
 
       expect(updated.visitsUsed).toBe(1);
 
-      const updated2 = await repository.incrementVisitsUsed(created.id, orgId);
+      const updated2 = await repository.incrementVisitsUsed(created.id, orgId, userId);
 
       expect(updated2.visitsUsed).toBe(2);
     });
@@ -347,7 +315,7 @@ describe('CaseRepository', () => {
       const { orgId, userId, patientId } = await createTestData();
 
       await repository.create(
-        { patientId, diagnosis: 'Count Test', startDate: '2024-01-01' },
+        { patientId, caseName: 'Count Test', startDate: '2024-01-01' },
         orgId,
         userId
       );

@@ -14,13 +14,57 @@ export const patientSchema = `#graphql
     userId: ID
     user: User
 
-    # Demographics
+    # Name fields (USCDI v3)
     firstName: String!
+    middleName: String
     lastName: String!
+    suffix: String
+    previousFirstName: String
+    previousMiddleName: String
+    previousLastName: String
+
+    # Demographics (USCDI v3)
     dateOfBirth: String!
-    gender: String
+    sex: String  # BREAKING: renamed from 'gender'
+    dateOfDeath: String
+
+    # Contact
     email: String
     phone: String
+
+    # Address (current)
+    addressLine1: String
+    addressLine2: String
+    city: String
+    state: String  # 2-letter USPS code
+    zipCode: String
+    country: String  # ISO 3166-1 alpha-2
+
+    # Address (previous)
+    previousAddressLine1: String
+    previousAddressLine2: String
+    previousCity: String
+    previousState: String
+    previousZipCode: String
+    previousCountry: String
+
+    # Language & Communication (USCDI v3)
+    preferredLanguage: String  # ISO 639-2 code
+    interpreterNeeded: Boolean
+
+    # Race & Ethnicity (USCDI v3 - Data Class #9)
+    raceCode: String
+    raceDisplay: String
+    ethnicityCode: String
+    ethnicityDisplay: String
+    tribalAffiliation: [String!]
+
+    # Health Status (USCDI v3 - Data Class #10)
+    disabilityStatus: String  # none/mild/moderate/severe/profound
+    disabilityDescription: String
+    isPregnant: Boolean
+    estimatedDueDate: String
+    pregnancyStatusLastUpdated: String
 
     # Clinical
     medicalRecordNumber: String
@@ -55,27 +99,123 @@ export const patientSchema = `#graphql
   }
 
   input CreatePatientInput {
+    # Name fields (USCDI v3)
     firstName: String!
+    middleName: String
     lastName: String!
+    suffix: String
+    previousFirstName: String
+    previousMiddleName: String
+    previousLastName: String
+
+    # Demographics (USCDI v3)
     dateOfBirth: String!
-    gender: String
+    sex: String  # BREAKING: renamed from 'gender'
+    dateOfDeath: String
+
+    # Contact
     email: String
     phone: String
+
+    # Address (current)
+    addressLine1: String
+    addressLine2: String
+    city: String
+    state: String
+    zipCode: String
+    country: String
+
+    # Address (previous)
+    previousAddressLine1: String
+    previousAddressLine2: String
+    previousCity: String
+    previousState: String
+    previousZipCode: String
+    previousCountry: String
+
+    # Language & Communication (USCDI v3)
+    preferredLanguage: String
+    interpreterNeeded: Boolean
+
+    # Race & Ethnicity (USCDI v3)
+    raceCode: String
+    raceDisplay: String
+    ethnicityCode: String
+    ethnicityDisplay: String
+    tribalAffiliation: [String!]
+
+    # Health Status (USCDI v3)
+    disabilityStatus: String
+    disabilityDescription: String
+    isPregnant: Boolean
+    estimatedDueDate: String
+    pregnancyStatusLastUpdated: String
+
+    # Clinical
     medicalRecordNumber: String
     assignedClinicianId: ID
     medicalHistory: JSON
   }
 
   input UpdatePatientInput {
+    # Name fields (USCDI v3)
     firstName: String
+    middleName: String
     lastName: String
+    suffix: String
+    previousFirstName: String
+    previousMiddleName: String
+    previousLastName: String
+
+    # Demographics (USCDI v3)
     dateOfBirth: String
-    gender: String
+    sex: String  # BREAKING: renamed from 'gender'
+    dateOfDeath: String
+
+    # Contact
     email: String
     phone: String
+
+    # Address (current)
+    addressLine1: String
+    addressLine2: String
+    city: String
+    state: String
+    zipCode: String
+    country: String
+
+    # Address (previous)
+    previousAddressLine1: String
+    previousAddressLine2: String
+    previousCity: String
+    previousState: String
+    previousZipCode: String
+    previousCountry: String
+
+    # Language & Communication (USCDI v3)
+    preferredLanguage: String
+    interpreterNeeded: Boolean
+
+    # Race & Ethnicity (USCDI v3)
+    raceCode: String
+    raceDisplay: String
+    ethnicityCode: String
+    ethnicityDisplay: String
+    tribalAffiliation: [String!]
+
+    # Health Status (USCDI v3)
+    disabilityStatus: String
+    disabilityDescription: String
+    isPregnant: Boolean
+    estimatedDueDate: String
+    pregnancyStatusLastUpdated: String
+
+    # Clinical
     medicalRecordNumber: String
     assignedClinicianId: ID
     medicalHistory: JSON
+
+    # Status
     isActive: Boolean
   }
 

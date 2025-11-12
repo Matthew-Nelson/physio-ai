@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { nonEmptyString, optionalPositiveInt, uuid } from '../validators/common.js';
+import { nonEmptyString, uuid } from '../validators/common.js';
 
 /**
  * Enum for exercise categories
@@ -25,22 +25,22 @@ export const DifficultyLevelEnum = z.enum(['beginner', 'intermediate', 'advanced
 
 /**
  * Schema for createExercise mutation
- * Validates exercise creation with enums and instruction arrays
+ * Validates exercise creation with enums
+ * Note: instructions is a single TEXT field in database, not an array
  */
 export const CreateExerciseSchema = z.object({
-  name: nonEmptyString('Exercise name', 200),
-  description: z.string().max(1000).optional(),
-  category: ExerciseCategoryEnum,
-  joint: z.string().max(100).optional(),
-  movement: z.string().max(200).optional(),
-  movementType: MovementTypeEnum.optional(),
-  bodyPart: nonEmptyString('Body part', 100),
-  difficultyLevel: DifficultyLevelEnum,
-  equipmentNeeded: z.array(z.string().max(100)).optional(),
-  instructions: z.array(z.string().trim().min(1).max(500)).min(1, 'At least one instruction is required'),
-  precautions: z.array(z.string().max(500)).optional(),
-  contraindications: z.array(z.string().max(500)).optional(),
-  durationMinutes: optionalPositiveInt('Duration'),
+  name: nonEmptyString('Exercise name', 255),
+  description: z.string().max(5000).optional(),
+  category: ExerciseCategoryEnum.optional(),
+  bodyPart: z.string().max(100).optional(),
+  muscleGroups: z.array(z.string().max(100)).optional(),
+  difficultyLevel: DifficultyLevelEnum.optional(),
+  instructions: z.string().max(10000).optional(),
+  precautions: z.string().max(5000).optional(),
+  contraindications: z.string().max(5000).optional(),
+  videoUrl: z.string().url().optional().or(z.literal('')),
+  imageUrl: z.string().url().optional().or(z.literal('')),
+  demonstrationMediaId: uuid.optional(),
   isShared: z.boolean().optional(),
 });
 

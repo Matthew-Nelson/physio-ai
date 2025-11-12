@@ -42,8 +42,10 @@ describe('OrganizationRepository', () => {
       expect(org.type).toBe(OrganizationType.SMALL_CLINIC);
       expect(org.email).toBe('contact@testclinic.com');
       expect(org.phone).toBe('+1234567890');
-      expect(org.hipaaAgreed).toBe(false);
-      expect(org.hipaaAgreedDate).toBeUndefined();
+      expect(org.hipaaPrivacyRuleAgreed).toBe(false);
+      expect(org.hipaaSecurityRuleCompliant).toBe(false);
+      expect(org.baaSigned).toBe(false);
+      expect(org.hipaaPrivacyRuleAgreedDate).toBeUndefined();
       expect(org.createdAt).toBeDefined();
       expect(org.updatedAt).toBeDefined();
     });
@@ -59,12 +61,14 @@ describe('OrganizationRepository', () => {
       expect(org.phone).toBeUndefined();
     });
 
-    it('should default hipaaAgreed to false', async () => {
+    it('should default HIPAA flags to false', async () => {
       const org = await createTestOrg('Test HIPAA');
 
-      expect(org.hipaaAgreed).toBe(false);
-      expect(org.hipaaAgreedDate).toBeUndefined();
-      expect(org.hipaaAgreedBy).toBeUndefined();
+      expect(org.hipaaPrivacyRuleAgreed).toBe(false);
+      expect(org.hipaaSecurityRuleCompliant).toBe(false);
+      expect(org.baaSigned).toBe(false);
+      expect(org.hipaaPrivacyRuleAgreedDate).toBeUndefined();
+      expect(org.baaSignedDate).toBeUndefined();
     });
   });
 
@@ -212,51 +216,82 @@ describe('OrganizationRepository', () => {
     });
   });
 
-  describe('acceptHipaaAgreement', () => {
-    it('should accept HIPAA agreement', async () => {
+  describe('acceptHipaaPrivacyRule', () => {
+    it('should accept HIPAA Privacy Rule', async () => {
       const org = await createTestOrg('Test HIPAA Accept');
-      // Create a test user ID (use the org ID as a valid UUID)
-      const adminId = org.id;
 
-      const updated = await repository.acceptHipaaAgreement(org.id, adminId);
+      const updated = await repository.acceptHipaaPrivacyRule(org.id);
 
-      expect(updated.hipaaAgreed).toBe(true);
-      expect(updated.hipaaAgreedDate).toBeDefined();
-      expect(updated.hipaaAgreedBy).toBe(adminId);
+      expect(updated.hipaaPrivacyRuleAgreed).toBe(true);
+      expect(updated.hipaaPrivacyRuleAgreedDate).toBeDefined();
     });
 
     it('should throw NotFoundError if organization does not exist', async () => {
       // Use a random UUID that definitely doesn't exist
       const fakeUuid = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
       await expect(
-        repository.acceptHipaaAgreement(fakeUuid, fakeUuid)
+        repository.acceptHipaaPrivacyRule(fakeUuid)
       ).rejects.toThrow(NotFoundError);
     });
   });
 
-  describe('hasAcceptedHipaa', () => {
-    it('should return false for new organization', async () => {
-      const org = await createTestOrg('Test HIPAA Status');
+  describe('signBaa', () => {
+    it('should sign BAA', async () => {
+      const org = await createTestOrg('Test BAA Sign');
 
-      const hasAccepted = await repository.hasAcceptedHipaa(org.id);
+      const updated = await repository.signBaa(org.id, 'https://example.com/baa.pdf');
 
-      expect(hasAccepted).toBe(false);
-    });
-
-    it('should return true after accepting', async () => {
-      const org = await createTestOrg('Test HIPAA Accepted');
-      const adminId = org.id; // Use valid UUID
-      await repository.acceptHipaaAgreement(org.id, adminId);
-
-      const hasAccepted = await repository.hasAcceptedHipaa(org.id);
-
-      expect(hasAccepted).toBe(true);
+      expect(updated.baaSigned).toBe(true);
+      expect(updated.baaSignedDate).toBeDefined();
+      expect(updated.baaDocumentLocation).toBe('https://example.com/baa.pdf');
     });
 
     it('should throw NotFoundError if organization does not exist', async () => {
-      // Use a random UUID that definitely doesn't exist
       const fakeUuid = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
-      await expect(repository.hasAcceptedHipaa(fakeUuid)).rejects.toThrow(
+      await expect(repository.signBaa(fakeUuid)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('isHipaaCompliant', () => {
+    it('should return false for new organization', async () => {
+      const org = await createTestOrg('Test HIPAA Status');
+
+      const isCompliant = await repository.isHipaaCompliant(org.id);
+
+      expect(isCompliant).toBe(false);
+    });
+
+    it('should return true after all HIPAA requirements met', async () => {
+      const org = await createTestOrg('Test HIPAA Complete');
+
+      // Accept Privacy Rule
+      await repository.acceptHipaaPrivacyRule(org.id);
+
+      // Sign BAA
+      await repository.signBaa(org.id);
+
+      // Mark Security Rule compliant
+      await repository.update(org.id, { hipaaSecurityRuleCompliant: true }, org.id);
+
+      const isCompliant = await repository.isHipaaCompliant(org.id);
+
+      expect(isCompliant).toBe(true);
+    });
+
+    it('should return false if only some requirements met', async () => {
+      const org = await createTestOrg('Test HIPAA Partial');
+
+      // Only accept Privacy Rule
+      await repository.acceptHipaaPrivacyRule(org.id);
+
+      const isCompliant = await repository.isHipaaCompliant(org.id);
+
+      expect(isCompliant).toBe(false);
+    });
+
+    it('should throw NotFoundError if organization does not exist', async () => {
+      const fakeUuid = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+      await expect(repository.isHipaaCompliant(fakeUuid)).rejects.toThrow(
         NotFoundError
       );
     });

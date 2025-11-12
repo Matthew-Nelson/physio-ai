@@ -63,15 +63,12 @@ describe('Migration System', () => {
         ORDER BY applied_at
       `);
 
-      // Should have 5 migrations from Week 1
-      expect(result.rows.length).toBeGreaterThanOrEqual(5);
+      // Should have at least 1 migration (the consolidated baseline)
+      expect(result.rows.length).toBeGreaterThanOrEqual(1);
 
       const filenames = result.rows.map(r => r.filename);
-      expect(filenames).toContain('001_fresh_mvp_schema.sql');
-      expect(filenames).toContain('002_add_cases_table.sql');
-      expect(filenames).toContain('003_add_rom_keyframes.sql');
-      expect(filenames).toContain('004_add_exercise_prescription.sql');
-      expect(filenames).toContain('005_add_performance_indexes.sql');
+      // After migration consolidation (Nov 2025), we have one baseline migration
+      expect(filenames).toContain('001_uscdi_v3_complete_baseline.sql');
     });
 
     it('should have execution time for all migrations', async () => {

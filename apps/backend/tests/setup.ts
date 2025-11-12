@@ -11,7 +11,7 @@ dotenv.config();
 
 // Override DATABASE_URL to use test database
 process.env.DATABASE_URL = process.env.DATABASE_URL?.replace(
-  'physio_ai_hipaa',
+  'physio_ai',
   'physio_ai_test'
 ) || 'postgresql://matthewnelson@localhost:5432/physio_ai_test';
 
@@ -94,16 +94,17 @@ export async function cleanDatabase(client?: Client): Promise<void> {
     await dbClient.query('DELETE FROM encounters');
 
     // Exercise and prescription tables
-    await dbClient.query('DELETE FROM exercise_sessions');
+    await dbClient.query('DELETE FROM exercise_logs');
     await dbClient.query('DELETE FROM prescribed_exercises');
     await dbClient.query('DELETE FROM exercise_prescriptions');
-    await dbClient.query('DELETE FROM exercises WHERE organization_id IS NOT NULL'); // Keep shared exercises
+    await dbClient.query('DELETE FROM exercises'); // Delete all exercises (org-specific and shared)
 
     // ROM tables (DROPPED in Migration 006 - kept commented for reference)
     // await dbClient.query('DELETE FROM rom_keyframes');
     // await dbClient.query('DELETE FROM rom_sessions');
 
-    // Core clinical tables
+    // Core clinical tables (delete children first)
+    await dbClient.query('DELETE FROM encounters');
     await dbClient.query('DELETE FROM appointments');
     await dbClient.query('DELETE FROM cases');
     await dbClient.query('DELETE FROM patients');
@@ -157,18 +158,19 @@ const SYSTEM_UUID = '12000000-1200-1200-1200-120000000000';
 export async function seedOrganization(org: any): Promise<any> {
   const client = getTestClient();
   const result = await client.query(
-    `INSERT INTO organizations (id, name, type, email, phone, hipaa_agreed, hipaa_agreed_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO organizations (id, name, type, email, phone, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
      RETURNING *`,
     [
       org.id,
       org.name || 'Test Organization',
-      org.type || 'SMALL_CLINIC', // Valid values: 'SOLO', 'SMALL_CLINIC', 'LARGE_CLINIC'
+      org.type || 'SMALL_CLINIC',
       org.email || 'test@example.com',
       org.phone || '+1234567890',
-      org.hipaa_agreed !== undefined ? org.hipaa_agreed : true,
-      org.hipaa_agreed_by || SYSTEM_UUID
+      org.hipaa_privacy_rule_agreed !== undefined ? org.hipaa_privacy_rule_agreed : true,
+      org.hipaa_security_rule_compliant !== undefined ? org.hipaa_security_rule_compliant : true,
+      org.baa_signed !== undefined ? org.baa_signed : true
     ]
   );
   return result.rows[0];
@@ -177,15 +179,16 @@ export async function seedOrganization(org: any): Promise<any> {
 export async function seedUser(user: any): Promise<any> {
   const client = getTestClient();
   const result = await client.query(
-    `INSERT INTO users (id, email, password_hash, name, role, organization_id, is_active)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO users (id, email, password_hash, first_name, last_name, role, organization_id, is_active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email
      RETURNING *`,
     [
       user.id,
       user.email,
       user.password_hash || '$2a$10$hashedpassword', // Default bcrypt hash
-      user.name || 'Test User',
+      user.first_name || user.name?.split(' ')[0] || 'Test',
+      user.last_name || user.name?.split(' ').slice(1).join(' ') || 'User',
       user.role || 'CLINICIAN',
       user.organization_id,
       user.is_active !== undefined ? user.is_active : true
@@ -197,8 +200,8 @@ export async function seedUser(user: any): Promise<any> {
 export async function seedPatient(patient: any): Promise<any> {
   const client = getTestClient();
   const result = await client.query(
-    `INSERT INTO patients (id, organization_id, first_name, last_name, date_of_birth, assigned_clinician_id, is_active, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO patients (id, organization_id, first_name, last_name, date_of_birth, assigned_clinician_id, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (id) DO UPDATE SET first_name = EXCLUDED.first_name
      RETURNING *`,
     [
@@ -208,7 +211,6 @@ export async function seedPatient(patient: any): Promise<any> {
       patient.last_name || 'Patient',
       patient.date_of_birth || '1990-01-01',
       patient.assigned_clinician_id || null,
-      patient.is_active !== undefined ? patient.is_active : true,
       patient.created_by || SYSTEM_UUID
     ]
   );
@@ -218,19 +220,18 @@ export async function seedPatient(patient: any): Promise<any> {
 export async function seedCase(caseData: any): Promise<any> {
   const client = getTestClient();
   const result = await client.query(
-    `INSERT INTO cases (id, organization_id, patient_id, case_number, diagnosis, status, start_date, assigned_clinician_id, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO cases (id, organization_id, patient_id, case_name, diagnosis, status, start_date, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (id) DO UPDATE SET diagnosis = EXCLUDED.diagnosis
      RETURNING *`,
     [
       caseData.id,
       caseData.organization_id,
       caseData.patient_id,
-      caseData.case_number || `CASE-${Date.now()}`,
+      caseData.case_name || caseData.case_number || `CASE-${Date.now()}`,
       caseData.diagnosis || 'Test diagnosis',
-      caseData.status || 'ACTIVE',
+      caseData.status || 'active',
       caseData.start_date || new Date().toISOString(),
-      caseData.assigned_clinician_id || null,
       caseData.created_by || SYSTEM_UUID
     ]
   );

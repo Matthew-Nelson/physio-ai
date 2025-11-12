@@ -4,7 +4,7 @@
 import { Pool } from 'pg';
 
 // Test database configuration
-const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://matthewnelson@localhost:5432/physio_ai_hipaa';
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://matthewnelson@localhost:5432/physio_ai';
 
 // Global test setup
 beforeAll(async () => {

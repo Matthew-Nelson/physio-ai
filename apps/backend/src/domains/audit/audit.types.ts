@@ -12,10 +12,10 @@ export interface AuditLog {
   id: string;
   timestamp: string; // ISO string
 
-  // Who (denormalized for audit integrity)
+  // Who (denormalized for audit integrity - preserved even if user deleted)
   userId: string;
-  userRole: string;
-  userEmail: string;
+  userRole?: string; // CLINICIAN, CLINIC_ADMIN, PATIENT
+  userEmail?: string; // Email at time of action
 
   // What
   action: string;
@@ -31,11 +31,11 @@ export interface AuditLog {
   // Technical
   ipAddress?: string;
   userAgent?: string;
-  requestId?: string;
+  endpoint?: string; // FIXED: Renamed from requestId to match database
 
   // Integrity (blockchain-style)
-  hash: string;
-  previousHash?: string;
+  hash: string; // Mapped from DB log_hash
+  previousHash?: string; // Mapped from DB previous_log_hash
   riskLevel?: string;
 }
 
@@ -44,22 +44,32 @@ export interface AuditLog {
  */
 export interface DbAuditLog {
   id: string;
-  timestamp: Date;
+  created_at: Date; // FIXED: Migration 001 uses 'created_at'
+
+  // Who (denormalized for audit integrity)
   user_id: string;
-  user_role: string;
-  user_email: string;
+  user_role: string | null; // Denormalized
+  user_email: string | null; // Denormalized
+
+  // What
   action: string;
   resource_type: string;
   resource_id: string | null;
+
+  // Context
   organization_id: string;
   contains_phi: boolean;
   status: string;
   error_message: string | null;
+
+  // Technical
   ip_address: string | null;
   user_agent: string | null;
-  request_id: string | null;
-  hash: string;
-  previous_hash: string | null;
+  endpoint: string | null; // FIXED: Migration 001 uses 'endpoint' not 'request_id'
+
+  // Integrity (blockchain-style)
+  log_hash: string; // FIXED: Migration 001 uses 'log_hash'
+  previous_log_hash: string | null; // FIXED: Migration 001 uses 'previous_log_hash'
   risk_level: string | null;
 }
 

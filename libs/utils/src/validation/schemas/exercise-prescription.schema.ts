@@ -12,13 +12,19 @@ import { date, uuid, nonEmptyString, nonNegativeInt, optionalPositiveInt } from 
  * Enum for exercise intensity levels
  * Values match database storage (lowercase)
  */
-export const IntensityEnum = z.enum(['low', 'moderate', 'high']);
+export const IntensityEnum = z.enum(['low', 'moderate', 'high', 'max']);
+
+/**
+ * Enum for resistance units
+ * Values match database storage (lowercase)
+ */
+export const ResistanceUnitEnum = z.enum(['lbs', 'kg', 'band-color', 'body-weight']);
 
 /**
  * Enum for prescription status
  * Values match database storage (lowercase)
  */
-export const PrescriptionStatusEnum = z.enum(['active', 'completed', 'cancelled']);
+export const PrescriptionStatusEnum = z.enum(['active', 'completed', 'discontinued', 'on-hold']);
 
 /**
  * Schema for createExercisePrescription mutation
@@ -28,15 +34,15 @@ export const CreateExercisePrescriptionSchema = z
   .object({
     patientId: uuid,
     caseId: uuid.optional(),
-    prescriptionName: nonEmptyString('Prescription name', 200),
+    encounterId: uuid.optional(),
+    name: nonEmptyString('Prescription name', 255),
+    description: z.string().max(2000).optional(),
     startDate: date,
     endDate: date.optional(),
-    frequencyPerWeek: z
-      .number()
-      .int()
-      .min(1, 'Frequency per week must be at least 1')
-      .max(7, 'Frequency per week cannot exceed 7'),
-    notes: z.string().max(2000).optional(),
+    frequency: z.string().max(100).optional(),
+    durationWeeks: z.number().int().min(1).max(52).optional(),
+    generalInstructions: z.string().max(5000).optional(),
+    totalSessionsTarget: z.number().int().min(1).optional(),
   })
   .refine(
     (data: { startDate: string; endDate?: string }) => {
@@ -63,47 +69,21 @@ export const UpdateExercisePrescriptionSchema = CreateExercisePrescriptionSchema
 
 /**
  * Schema for addPrescribedExercise mutation
- * Validates exercise addition with conditional custom exercise validation
+ * Validates exercise addition to a prescription
  */
-export const AddPrescribedExerciseSchema = z
-  .object({
-    prescriptionId: uuid,
-    exerciseId: uuid.optional(),
-    customExerciseName: z.string().trim().max(200).optional(),
-    customExerciseDescription: z.string().max(1000).optional(),
-    customExerciseInstructions: z.array(z.string().max(500)).optional(),
-    sets: optionalPositiveInt('Sets'),
-    reps: optionalPositiveInt('Reps'),
-    durationSeconds: optionalPositiveInt('Duration'),
-    restSeconds: optionalPositiveInt('Rest'),
-    intensity: IntensityEnum.optional(),
-    clinicianNotes: z.string().max(1000).optional(),
-    progressionNotes: z.string().max(1000).optional(),
-    orderIndex: nonNegativeInt('Order index'),
-  })
-  .refine(
-    (data: { exerciseId?: string; customExerciseName?: string }) => {
-      // Must have either exerciseId OR customExerciseName
-      return data.exerciseId || data.customExerciseName;
-    },
-    {
-      message: 'Either exerciseId or customExerciseName must be provided',
-      path: ['exerciseId'],
-    }
-  )
-  .refine(
-    (data: { customExerciseName?: string; customExerciseInstructions?: string[] }) => {
-      // If customExerciseName provided, customExerciseInstructions is required
-      if (data.customExerciseName) {
-        return data.customExerciseInstructions && data.customExerciseInstructions.length > 0;
-      }
-      return true;
-    },
-    {
-      message: 'Custom exercise instructions are required when using a custom exercise',
-      path: ['customExerciseInstructions'],
-    }
-  );
+export const AddPrescribedExerciseSchema = z.object({
+  prescriptionId: uuid,
+  exerciseId: uuid,
+  sets: optionalPositiveInt('Sets'),
+  repetitions: optionalPositiveInt('Repetitions'),
+  holdDurationSeconds: optionalPositiveInt('Hold duration'),
+  restDurationSeconds: optionalPositiveInt('Rest duration'),
+  resistanceAmount: z.number().min(0).optional(),
+  resistanceUnit: ResistanceUnitEnum.optional(),
+  intensityLevel: IntensityEnum.optional(),
+  progressionNotes: z.string().max(2000).optional(),
+  exerciseOrder: nonNegativeInt('Exercise order').optional(),
+});
 
 /**
  * Schema for updatePrescribedExercise mutation
@@ -111,9 +91,6 @@ export const AddPrescribedExerciseSchema = z
  */
 export const UpdatePrescribedExerciseSchema = AddPrescribedExerciseSchema.partial().omit({
   prescriptionId: true,
-  orderIndex: true,
-}).extend({
-  orderIndex: nonNegativeInt('Order index').optional(),
 });
 
 // Export inferred types

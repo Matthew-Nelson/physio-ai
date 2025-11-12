@@ -11,7 +11,8 @@
 export enum PrescriptionStatus {
   ACTIVE = 'active',
   COMPLETED = 'completed',
-  CANCELLED = 'cancelled',
+  DISCONTINUED = 'discontinued',
+  ON_HOLD = 'on-hold',
 }
 
 /**
@@ -21,6 +22,17 @@ export enum ExerciseIntensity {
   LOW = 'low',
   MODERATE = 'moderate',
   HIGH = 'high',
+  MAX = 'max',
+}
+
+/**
+ * Resistance Unit
+ */
+export enum ResistanceUnit {
+  LBS = 'lbs',
+  KG = 'kg',
+  BAND_COLOR = 'band-color',
+  BODY_WEIGHT = 'body-weight',
 }
 
 /**
@@ -30,20 +42,32 @@ export interface ExercisePrescription {
   id: string;
   organizationId: string;
   patientId: string;
-  clinicianId: string;
+  prescribedBy: string;
   caseId?: string;
+  encounterId?: string;
 
   // Prescription details
-  prescriptionName: string;
+  name: string;
+  description?: string;
   startDate: string;
   endDate?: string;
   status: PrescriptionStatus;
-  frequencyPerWeek: number;
-  notes?: string;
+
+  // Schedule
+  frequency?: string;
+  durationWeeks?: number;
+
+  // Instructions
+  generalInstructions?: string;
+
+  // Progress
+  completedSessions: number;
+  totalSessionsTarget?: number;
 
   // Audit
   createdAt: string;
   updatedAt: string;
+  createdBy?: string;
 }
 
 /**
@@ -53,18 +77,27 @@ export interface DbExercisePrescription {
   id: string;
   organization_id: string;
   patient_id: string;
-  clinician_id: string;
+  prescribed_by: string;
   case_id: string | null;
+  encounter_id: string | null;
 
-  prescription_name: string;
+  name: string;
+  description: string | null;
   start_date: Date | string;
   end_date: Date | string | null;
   status: string;
-  frequency_per_week: number;
-  notes: string | null;
+
+  frequency: string | null;
+  duration_weeks: number | null;
+
+  general_instructions: string | null;
+
+  completed_sessions: number;
+  total_sessions_target: number | null;
 
   created_at: Date;
   updated_at: Date;
+  created_by: string | null;
 }
 
 /**
@@ -73,32 +106,28 @@ export interface DbExercisePrescription {
 export interface PrescribedExercise {
   id: string;
   prescriptionId: string;
-  exerciseId?: string;
+  exerciseId: string;
 
-  // Free-form exercise details (when exerciseId is null)
-  customExerciseName?: string;
-  customExerciseDescription?: string;
-  customExerciseInstructions?: string[];
-
-  // Prescription parameters
+  // Exercise dosage
   sets?: number;
-  reps?: number;
-  durationSeconds?: number;
-  restSeconds?: number;
-  intensity?: ExerciseIntensity;
+  repetitions?: number;
+  holdDurationSeconds?: number;
+  restDurationSeconds?: number;
 
-  // Clinician notes
-  clinicianNotes?: string;
+  // Resistance/intensity
+  resistanceAmount?: number;
+  resistanceUnit?: ResistanceUnit;
+  intensityLevel?: ExerciseIntensity;
+
+  // Progression
   progressionNotes?: string;
 
   // Order
-  orderIndex: number;
+  exerciseOrder?: number;
 
   // Audit
   createdAt: string;
   updatedAt: string;
-  createdBy: string;
-  updatedBy?: string;
 }
 
 /**
@@ -107,27 +136,23 @@ export interface PrescribedExercise {
 export interface DbPrescribedExercise {
   id: string;
   prescription_id: string;
-  exercise_id: string | null;
-
-  custom_exercise_name: string | null;
-  custom_exercise_description: string | null;
-  custom_exercise_instructions: string[] | null;
+  exercise_id: string;
 
   sets: number | null;
-  reps: number | null;
-  duration_seconds: number | null;
-  rest_seconds: number | null;
-  intensity: string | null;
+  repetitions: number | null;
+  hold_duration_seconds: number | null;
+  rest_duration_seconds: number | null;
 
-  clinician_notes: string | null;
+  resistance_amount: number | null;
+  resistance_unit: string | null;
+  intensity_level: string | null;
+
   progression_notes: string | null;
 
-  order_index: number;
+  exercise_order: number | null;
 
   created_at: Date;
   updated_at: Date;
-  created_by: string;
-  updated_by: string | null;
 }
 
 /**
@@ -137,64 +162,52 @@ export interface DbPrescribedExercise {
 export interface CreateExercisePrescriptionInput {
   patientId: string;
   caseId?: string;
-  prescriptionName: string;
+  encounterId?: string;
+  name: string;
+  description?: string;
   startDate: string;
   endDate?: string;
-  frequencyPerWeek: number;
-  notes?: string;
+  frequency?: string;
+  durationWeeks?: number;
+  generalInstructions?: string;
+  totalSessionsTarget?: number;
 }
 
 export interface UpdateExercisePrescriptionInput {
-  prescriptionName?: string;
+  name?: string;
+  description?: string;
   endDate?: string;
-  frequencyPerWeek?: number;
-  notes?: string;
+  frequency?: string;
+  durationWeeks?: number;
+  generalInstructions?: string;
   status?: PrescriptionStatus;
+  completedSessions?: number;
+  totalSessionsTarget?: number;
 }
 
 export interface AddPrescribedExerciseInput {
   prescriptionId: string;
-  exerciseId?: string;
-
-  // Free-form exercise
-  customExerciseName?: string;
-  customExerciseDescription?: string;
-  customExerciseInstructions?: string[];
-
-  // Parameters
+  exerciseId: string;
   sets?: number;
-  reps?: number;
-  durationSeconds?: number;
-  restSeconds?: number;
-  intensity?: ExerciseIntensity;
-
-  // Notes
-  clinicianNotes?: string;
+  repetitions?: number;
+  holdDurationSeconds?: number;
+  restDurationSeconds?: number;
+  resistanceAmount?: number;
+  resistanceUnit?: ResistanceUnit;
+  intensityLevel?: ExerciseIntensity;
   progressionNotes?: string;
-
-  // Order
-  orderIndex: number;
+  exerciseOrder?: number;
 }
 
 export interface UpdatePrescribedExerciseInput {
   exerciseId?: string;
-
-  // Free-form exercise
-  customExerciseName?: string;
-  customExerciseDescription?: string;
-  customExerciseInstructions?: string[];
-
-  // Parameters
   sets?: number;
-  reps?: number;
-  durationSeconds?: number;
-  restSeconds?: number;
-  intensity?: ExerciseIntensity;
-
-  // Notes
-  clinicianNotes?: string;
+  repetitions?: number;
+  holdDurationSeconds?: number;
+  restDurationSeconds?: number;
+  resistanceAmount?: number;
+  resistanceUnit?: ResistanceUnit;
+  intensityLevel?: ExerciseIntensity;
   progressionNotes?: string;
-
-  // Order
-  orderIndex?: number;
+  exerciseOrder?: number;
 }

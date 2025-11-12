@@ -36,8 +36,8 @@ describe('Audit Logging', () => {
   beforeEach(async () => {
     // Create test organization
     const orgResult = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('Audit Test Clinic', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('Audit Test Clinic', 'SOLO', true, true, true)
       RETURNING id
     `);
     testOrgId = orgResult.rows[0].id;
@@ -45,8 +45,8 @@ describe('Audit Logging', () => {
     // Create test user
     const passwordHash = await bcrypt.hash('Password123!', 10);
     const userResult = await client.query(`
-      INSERT INTO users (email, password_hash, name, role, organization_id)
-      VALUES ('auditor@test.com', $1, 'Dr. Auditor', 'CLINICIAN', $2)
+      INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+      VALUES ($2, 'auditor@test.com', $1, 'Dr.', 'Auditor', 'CLINICIAN')
       RETURNING id
     `, [passwordHash, testOrgId]);
     testUserId = userResult.rows[0].id;
@@ -82,7 +82,7 @@ describe('Audit Logging', () => {
         WHERE user_id = $1
           AND action = 'VIEW_PATIENT'
           AND resource_id = $2
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId, testPatientId]);
 
@@ -190,7 +190,7 @@ describe('Audit Logging', () => {
         SELECT * FROM audit_logs
         WHERE user_id = $1
           AND action = 'LOGIN_SUCCESS'
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -211,7 +211,7 @@ describe('Audit Logging', () => {
         SELECT * FROM audit_logs
         WHERE user_id = $1
           AND action = 'LOGIN_FAILED'
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -272,10 +272,10 @@ describe('Audit Logging', () => {
       );
 
       const result = await client.query(`
-        SELECT hash, previous_hash, timestamp
+        SELECT log_hash, previous_log_hash, created_at
         FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 2
       `, [testUserId]);
 
@@ -283,12 +283,12 @@ describe('Audit Logging', () => {
 
       const [newerLog, olderLog] = result.rows;
 
-      // Each log should have a hash
-      expect(newerLog.hash).toBeDefined();
-      expect(olderLog.hash).toBeDefined();
+      // Each log should have a log_hash
+      expect(newerLog.log_hash).toBeDefined();
+      expect(olderLog.log_hash).toBeDefined();
 
-      // Newer log's previous_hash should match older log's hash
-      expect(newerLog.previous_hash).toBe(olderLog.hash);
+      // Newer log's previous_log_hash should match older log's log_hash
+      expect(newerLog.previous_log_hash).toBe(olderLog.log_hash);
     });
 
     it('should detect tampered audit logs by broken hash chain', async () => {
@@ -301,13 +301,13 @@ describe('Audit Logging', () => {
       );
 
       const beforeResult = await client.query(`
-        SELECT id, hash, previous_hash FROM audit_logs
+        SELECT id, log_hash, previous_log_hash FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
-      const originalHash = beforeResult.rows[0].hash;
+      const originalHash = beforeResult.rows[0].log_hash;
 
       // Tamper with the log (simulate attack)
       await client.query(`
@@ -317,14 +317,14 @@ describe('Audit Logging', () => {
       `, [beforeResult.rows[0].id]);
 
       const afterResult = await client.query(`
-        SELECT hash FROM audit_logs
+        SELECT log_hash FROM audit_logs
         WHERE id = $1
       `, [beforeResult.rows[0].id]);
 
       // Hash is now invalid because action changed
       // (in production, calculate hash and compare to detect tampering)
       // The hash stayed the same but data changed - TAMPER DETECTED!
-      expect(afterResult.rows[0].hash).toBe(originalHash);
+      expect(afterResult.rows[0].log_hash).toBe(originalHash);
 
       // If we were to recalculate hash with new data, it would NOT match
       // This is how we detect tampering
@@ -339,13 +339,13 @@ describe('Audit Logging', () => {
       );
 
       const result = await client.query(`
-        SELECT previous_hash FROM audit_logs
+        SELECT previous_log_hash FROM audit_logs
         WHERE organization_id = $1
-        ORDER BY timestamp ASC
+        ORDER BY created_at ASC
         LIMIT 1
       `, [testOrgId]);
 
-      expect(result.rows[0].previous_hash).toBe('GENESIS');
+      expect(result.rows[0].previous_log_hash).toBe('GENESIS');
     });
   });
 
@@ -361,7 +361,7 @@ describe('Audit Logging', () => {
       const result = await client.query(`
         SELECT user_role FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -379,7 +379,7 @@ describe('Audit Logging', () => {
       const result = await client.query(`
         SELECT user_email FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -397,7 +397,7 @@ describe('Audit Logging', () => {
       const result = await client.query(`
         SELECT contains_phi FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -417,13 +417,13 @@ describe('Audit Logging', () => {
       const afterTime = new Date();
 
       const result = await client.query(`
-        SELECT timestamp FROM audit_logs
+        SELECT created_at FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
-      const logTime = new Date(result.rows[0].timestamp);
+      const logTime = new Date(result.rows[0].created_at);
 
       // Log timestamp should be between before and after
       expect(logTime.getTime()).toBeGreaterThanOrEqual(beforeTime.getTime());
@@ -446,7 +446,7 @@ describe('Audit Logging', () => {
       const result = await client.query(`
         SELECT ip_address, user_agent FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -462,8 +462,8 @@ describe('Audit Logging', () => {
     beforeEach(async () => {
       // Create second organization
       const org2Result = await client.query(`
-        INSERT INTO organizations (name, type, hipaa_agreed)
-        VALUES ('Org 2 Clinic', 'SOLO', true)
+        INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+        VALUES ('Org 2 Clinic', 'SOLO', true, true, true)
         RETURNING id
       `);
       org2Id = org2Result.rows[0].id;
@@ -471,8 +471,8 @@ describe('Audit Logging', () => {
       // Create user in second org
       const passwordHash = await bcrypt.hash('Password123!', 10);
       const user2Result = await client.query(`
-        INSERT INTO users (email, password_hash, name, role, organization_id)
-        VALUES ('org2@test.com', $1, 'Org 2 User', 'CLINICIAN', $2)
+        INSERT INTO users (organization_id, email, password_hash, first_name, last_name, role)
+        VALUES ($2, 'org2@test.com', $1, 'Org 2', 'User', 'CLINICIAN')
         RETURNING id
       `, [passwordHash, org2Id]);
       user2Id = user2Result.rows[0].id;
@@ -531,26 +531,26 @@ describe('Audit Logging', () => {
         userId: user2Id,
       });
 
-      // Org 1's first log should have previous_hash = GENESIS
+      // Org 1's first log should have previous_log_hash = GENESIS
       const org1Logs = await client.query(`
-        SELECT previous_hash FROM audit_logs
+        SELECT previous_log_hash FROM audit_logs
         WHERE organization_id = $1
-        ORDER BY timestamp ASC
+        ORDER BY created_at ASC
         LIMIT 1
       `, [testOrgId]);
 
-      expect(org1Logs.rows[0].previous_hash).toBe('GENESIS');
+      expect(org1Logs.rows[0].previous_log_hash).toBe('GENESIS');
 
-      // Org 2's first log should also have previous_hash = GENESIS
+      // Org 2's first log should also have previous_log_hash = GENESIS
       // (separate hash chain)
       const org2Logs = await client.query(`
-        SELECT previous_hash FROM audit_logs
+        SELECT previous_log_hash FROM audit_logs
         WHERE organization_id = $1
-        ORDER BY timestamp ASC
+        ORDER BY created_at ASC
         LIMIT 1
       `, [org2Id]);
 
-      expect(org2Logs.rows[0].previous_hash).toBe('GENESIS');
+      expect(org2Logs.rows[0].previous_log_hash).toBe('GENESIS');
     });
   });
 
@@ -574,7 +574,7 @@ describe('Audit Logging', () => {
         SELECT * FROM audit_logs
         WHERE contains_phi = true
           AND organization_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
       `, [testOrgId]);
 
       expect(result.rows.length).toBeGreaterThanOrEqual(2);
@@ -590,9 +590,9 @@ describe('Audit Logging', () => {
       const result = await client.query(`
         SELECT * FROM audit_logs
         WHERE user_id = $1
-          AND timestamp >= $2
-          AND timestamp <= $3
-        ORDER BY timestamp DESC
+          AND created_at >= $2
+          AND created_at <= $3
+        ORDER BY created_at DESC
       `, [testUserId, startDate, endDate]);
 
       expect(result.rows.length).toBeGreaterThanOrEqual(3);
@@ -671,16 +671,16 @@ describe('Audit Logging', () => {
         INSERT INTO audit_logs (
           user_id, user_role, user_email, action, resource_type,
           organization_id, contains_phi, status, risk_level,
-          timestamp, hash, previous_hash
+          created_at, log_hash, previous_log_hash
         )
         VALUES ($1, 'CLINICIAN', 'old@test.com', 'OLD_ACTION', 'patient',
-                $2, true, 'SUCCESS', 'LOW', $3, 'old-hash', 'old-previous')
+                $2, true, 'SUCCESS', 'medium', $3, 'old-hash', 'old-previous')
       `, [testUserId, testOrgId, sevenYearsAgo]);
 
       const result = await client.query(`
         SELECT * FROM audit_logs
         WHERE user_id = $1
-          AND timestamp < NOW() - INTERVAL '6 years'
+          AND created_at < NOW() - INTERVAL '6 years'
       `, [testUserId]);
 
       // Old log exists (not automatically deleted)

@@ -76,174 +76,119 @@ describe('DifficultyLevelEnum', () => {
 describe('CreateExerciseSchema', () => {
   const validInput = {
     name: 'Shoulder Press',
-    category: 'strength' as const,
-    bodyPart: 'shoulders',
-    difficultyLevel: 'intermediate' as const,
-    instructions: ['Stand with feet shoulder-width apart', 'Press weights overhead'],
   };
+
+  it('should accept minimal valid exercise', () => {
+    expect(() => CreateExerciseSchema.parse(validInput)).not.toThrow();
+  });
 
   it('should accept valid exercise with all fields', () => {
     const fullInput = {
       ...validInput,
       description: 'A compound upper body exercise',
-      joint: 'shoulder',
-      movement: 'pressing',
-      movementType: 'compound' as const,
-      equipmentNeeded: ['dumbbells', 'bench'],
-      precautions: ['Avoid if shoulder pain'],
-      contraindications: ['Rotator cuff injury'],
-      durationMinutes: 15,
+      category: 'strength' as const,
+      bodyPart: 'shoulders',
+      muscleGroups: ['deltoids', 'triceps'],
+      difficultyLevel: 'intermediate' as const,
+      instructions: 'Stand with feet shoulder-width apart. Press weights overhead. Lower with control.',
+      precautions: 'Avoid if shoulder pain present',
+      contraindications: 'Rotator cuff injury',
+      videoUrl: 'https://example.com/video.mp4',
+      imageUrl: 'https://example.com/image.jpg',
+      demonstrationMediaId: '123e4567-e89b-12d3-a456-426614174000',
       isShared: true,
     };
     expect(() => CreateExerciseSchema.parse(fullInput)).not.toThrow();
   });
 
-  it('should accept valid exercise with required fields only', () => {
-    expect(() => CreateExerciseSchema.parse(validInput)).not.toThrow();
-  });
-
   it('should reject missing name', () => {
-    const { name, ...input } = validInput;
+    expect(() => CreateExerciseSchema.parse({})).toThrow();
+  });
+
+  it('should reject name that is too long', () => {
+    const input = { name: 'a'.repeat(256) };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing category', () => {
-    const { category, ...input } = validInput;
+  it('should reject invalid category', () => {
+    const input = { ...validInput, category: 'INVALID' };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing bodyPart', () => {
-    const { bodyPart, ...input } = validInput;
+  it('should reject invalid difficulty level', () => {
+    const input = { ...validInput, difficultyLevel: 'EXPERT' };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing difficultyLevel', () => {
-    const { difficultyLevel, ...input } = validInput;
+  it('should reject description that is too long', () => {
+    const input = { ...validInput, description: 'a'.repeat(5001) };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing instructions', () => {
-    const { instructions, ...input } = validInput;
+  it('should reject instructions that are too long', () => {
+    const input = { ...validInput, instructions: 'a'.repeat(10001) };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject empty instructions array', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, instructions: [] })
-    ).toThrow('At least one instruction is required');
+  it('should reject invalid videoUrl format', () => {
+    const input = { ...validInput, videoUrl: 'not-a-url' };
+    expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject invalid category enum value', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, category: 'INVALID' })
-    ).toThrow();
+  it('should reject invalid imageUrl format', () => {
+    const input = { ...validInput, imageUrl: 'not-a-url' };
+    expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject invalid movementType enum value', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, movementType: 'INVALID' })
-    ).toThrow();
+  it('should accept empty string for videoUrl', () => {
+    const input = { ...validInput, videoUrl: '' };
+    expect(() => CreateExerciseSchema.parse(input)).not.toThrow();
   });
 
-  it('should reject invalid difficultyLevel enum value', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, difficultyLevel: 'EXPERT' })
-    ).toThrow();
+  it('should accept empty string for imageUrl', () => {
+    const input = { ...validInput, imageUrl: '' };
+    expect(() => CreateExerciseSchema.parse(input)).not.toThrow();
   });
 
-  it('should reject empty name after trim', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, name: '   ' })
-    ).toThrow('Exercise name is required');
+  it('should reject invalid demonstrationMediaId format', () => {
+    const input = { ...validInput, demonstrationMediaId: 'not-a-uuid' };
+    expect(() => CreateExerciseSchema.parse(input)).toThrow('Invalid ID format');
   });
 
-  it('should reject name exceeding 200 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, name: 'a'.repeat(201) })
-    ).toThrow('Exercise name must be 200 characters or less');
-  });
-
-  it('should reject description exceeding 1000 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, description: 'a'.repeat(1001) })
-    ).toThrow();
-  });
-
-  it('should reject equipmentNeeded item exceeding 100 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, equipmentNeeded: ['a'.repeat(101)] })
-    ).toThrow();
-  });
-
-  it('should reject instruction item exceeding 500 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, instructions: ['a'.repeat(501)] })
-    ).toThrow();
-  });
-
-  it('should reject precaution item exceeding 500 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, precautions: ['a'.repeat(501)] })
-    ).toThrow();
-  });
-
-  it('should reject contraindication item exceeding 500 characters', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, contraindications: ['a'.repeat(501)] })
-    ).toThrow();
-  });
-
-  it('should reject durationMinutes zero or negative', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, durationMinutes: 0 })
-    ).toThrow('Duration must be a positive integer');
-  });
-
-  it('should accept isShared as boolean', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, isShared: false })
-    ).not.toThrow();
-  });
-
-  it('should reject isShared non-boolean', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, isShared: 'yes' })
-    ).toThrow();
-  });
-
-  it('should reject empty bodyPart after trim', () => {
-    expect(() =>
-      CreateExerciseSchema.parse({ ...validInput, bodyPart: '   ' })
-    ).toThrow('Body part is required');
+  it('should accept muscleGroups as array of strings', () => {
+    const input = { ...validInput, muscleGroups: ['deltoids', 'triceps', 'core'] };
+    expect(() => CreateExerciseSchema.parse(input)).not.toThrow();
   });
 });
 
 describe('UpdateExerciseSchema', () => {
-  it('should accept empty object for partial update', () => {
-    expect(() => UpdateExerciseSchema.parse({})).not.toThrow();
+  it('should accept partial updates', () => {
+    expect(() => UpdateExerciseSchema.parse({ name: 'Updated Name' })).not.toThrow();
   });
 
-  it('should accept partial update with only name', () => {
+  it('should accept category update', () => {
+    expect(() => UpdateExerciseSchema.parse({ category: 'flexibility' })).not.toThrow();
+  });
+
+  it('should accept difficultyLevel update', () => {
+    expect(() => UpdateExerciseSchema.parse({ difficultyLevel: 'advanced' })).not.toThrow();
+  });
+
+  it('should accept instructions update', () => {
     expect(() =>
-      UpdateExerciseSchema.parse({ name: 'Updated Exercise' })
+      UpdateExerciseSchema.parse({ instructions: 'Updated step-by-step instructions' })
     ).not.toThrow();
   });
 
-  it('should apply enum validation when fields provided', () => {
-    expect(() =>
-      UpdateExerciseSchema.parse({ category: 'INVALID' })
-    ).toThrow();
+  it('should accept empty object (no updates)', () => {
+    expect(() => UpdateExerciseSchema.parse({})).not.toThrow();
   });
 
-  it('should apply array validation when fields provided', () => {
-    expect(() =>
-      UpdateExerciseSchema.parse({ instructions: [] })
-    ).toThrow('At least one instruction is required');
+  it('should reject invalid category in update', () => {
+    expect(() => UpdateExerciseSchema.parse({ category: 'INVALID' })).toThrow();
   });
 
-  it('should apply length validation when fields provided', () => {
-    expect(() =>
-      UpdateExerciseSchema.parse({ name: 'a'.repeat(201) })
-    ).toThrow('Exercise name must be 200 characters or less');
+  it('should reject invalid difficulty level in update', () => {
+    expect(() => UpdateExerciseSchema.parse({ difficultyLevel: 'EXPERT' })).toThrow();
   });
 });

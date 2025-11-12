@@ -64,6 +64,7 @@ export enum AuditAction {
 export enum ResourceType {
   PATIENT = 'PATIENT',
   CASE = 'CASE',
+  ENCOUNTER = 'ENCOUNTER',
   ROM_SESSION = 'ROM_SESSION',
   ROM_KEYFRAMES = 'ROM_KEYFRAMES',
   EXERCISE = 'EXERCISE',

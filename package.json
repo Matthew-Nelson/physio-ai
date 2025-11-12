@@ -19,6 +19,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage --forceExit",
     "test:ci": "jest --ci --coverage --forceExit",
+    "test:backend": "npm test --workspace=@physio-ai/backend",
+    "test:web": "npm test --workspace=@physio-ai/clinician-web",
     "setup:hooks": "bash scripts/setup-git-hooks.sh",
     "epic:import": "node scripts/epic/csv-to-json.js",
     "epic:list": "node scripts/epic/list-epics.js",

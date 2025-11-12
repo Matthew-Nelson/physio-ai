@@ -7,48 +7,27 @@
 
 import { query } from '../../database/db';
 import { BaseRepository } from '../shared/base-repository';
-import { Exercise, DbExercise, CreateExerciseInput, UpdateExerciseInput, ExerciseCategory, DifficultyLevel, MovementType } from './exercise.types';
+import { Exercise, DbExercise, CreateExerciseInput, UpdateExerciseInput, ExerciseCategory, DifficultyLevel } from './exercise.types';
 
 export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
   protected tableName = 'exercises';
 
   /**
    * Map database row to domain entity
-   * Normalizes enum values to uppercase to match GraphQL schema
-   * Note: GraphQL enum expects uppercase names (STRENGTH), but TypeScript enum has lowercase values
    */
   protected mapToEntity(row: DbExercise): Exercise {
-    // Normalize category to uppercase string for GraphQL enum serialization
-    // GraphQL enum names are uppercase (STRENGTH), even though TypeScript enum values are lowercase
-    let normalizedCategory: ExerciseCategory;
-    if (typeof row.category === 'string') {
+    // Map category string to enum
+    let category: ExerciseCategory | undefined;
+    if (row.category) {
       const upper = row.category.toUpperCase();
-      // Map uppercase string back to TypeScript enum value (which is lowercase)
-      // This ensures type safety while allowing GraphQL to serialize correctly
-      normalizedCategory = ExerciseCategory[upper as keyof typeof ExerciseCategory] || row.category as ExerciseCategory;
-    } else {
-      normalizedCategory = row.category;
+      category = ExerciseCategory[upper as keyof typeof ExerciseCategory] as ExerciseCategory;
     }
 
-    // Normalize difficulty level similarly
-    let normalizedDifficulty: DifficultyLevel;
-    if (typeof row.difficulty_level === 'string') {
+    // Map difficulty level string to enum
+    let difficultyLevel: DifficultyLevel | undefined;
+    if (row.difficulty_level) {
       const upper = row.difficulty_level.toUpperCase();
-      normalizedDifficulty = (DifficultyLevel[upper as keyof typeof DifficultyLevel] || row.difficulty_level) as DifficultyLevel;
-    } else {
-      normalizedDifficulty = row.difficulty_level;
-    }
-
-    // Normalize movement type similarly (handles snake_case like "single_joint")
-    let normalizedMovementType: MovementType | undefined;
-    if (row.movement_type) {
-      if (typeof row.movement_type === 'string') {
-        // Convert snake_case to UPPER_SNAKE_CASE for GraphQL enum
-        const upper = row.movement_type.toUpperCase();
-        normalizedMovementType = (MovementType[upper as keyof typeof MovementType] || row.movement_type) as MovementType;
-      } else {
-        normalizedMovementType = row.movement_type;
-      }
+      difficultyLevel = DifficultyLevel[upper as keyof typeof DifficultyLevel] as DifficultyLevel;
     }
 
     return {
@@ -56,19 +35,20 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
       organizationId: row.organization_id || undefined,
       name: row.name,
       description: row.description || undefined,
-      category: normalizedCategory,
-      joint: row.joint || undefined,
-      movement: row.movement || undefined,
-      movementType: normalizedMovementType,
-      bodyPart: row.body_part,
-      difficultyLevel: normalizedDifficulty,
-      equipmentNeeded: row.equipment_needed || undefined,
-      instructions: row.instructions,
+      category: category || ExerciseCategory.OTHER,
+      bodyPart: row.body_part || undefined,
+      muscleGroups: row.muscle_groups || undefined,
+      difficultyLevel: difficultyLevel,
+      instructions: row.instructions || undefined,
       precautions: row.precautions || undefined,
       contraindications: row.contraindications || undefined,
-      durationMinutes: row.duration_minutes || undefined,
+      videoUrl: row.video_url || undefined,
+      imageUrl: row.image_url || undefined,
+      demonstrationMediaId: row.demonstration_media_id || undefined,
       isShared: row.is_shared,
-      createdBy: row.created_by,
+      isActive: row.is_active,
+      createdBy: row.created_by || undefined,
+      updatedBy: row.updated_by || undefined,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
     };
@@ -86,7 +66,7 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
       );
 
       return result.rows[0] ? this.mapToEntity(result.rows[0]) : null;
-    } catch (error) {
+    } catch {
       return null;
     }
   }
@@ -102,28 +82,26 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
     try {
       const result = await query(
         `INSERT INTO ${this.tableName} (
-          organization_id, name, description, category, joint, movement,
-          movement_type, body_part, difficulty_level, equipment_needed,
-          instructions, precautions, contraindications, duration_minutes,
+          organization_id, name, description, category, body_part, muscle_groups,
+          difficulty_level, instructions, precautions, contraindications,
+          video_url, image_url, demonstration_media_id,
           is_shared, created_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
         RETURNING *`,
         [
           organizationId,
           input.name,
           input.description || null,
-          // Normalize category, difficultyLevel, and movementType to uppercase before storing
-          typeof input.category === 'string' ? input.category.toUpperCase() : input.category,
-          input.joint || null,
-          input.movement || null,
-          input.movementType ? (typeof input.movementType === 'string' ? input.movementType.toUpperCase() : input.movementType) : null,
-          input.bodyPart,
-          typeof input.difficultyLevel === 'string' ? input.difficultyLevel.toUpperCase() : input.difficultyLevel,
-          input.equipmentNeeded || null,
-          input.instructions,
+          input.category || null,
+          input.bodyPart || null,
+          input.muscleGroups || null,
+          input.difficultyLevel || null,
+          input.instructions || null,
           input.precautions || null,
           input.contraindications || null,
-          input.durationMinutes || null,
+          input.videoUrl || null,
+          input.imageUrl || null,
+          input.demonstrationMediaId || null,
           input.isShared || false,
           userId,
         ]
@@ -141,27 +119,28 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
   override async update(
     id: string,
     input: UpdateExerciseInput,
-    organizationId: string
+    organizationId: string,
+    userId?: string
   ): Promise<Exercise> {
     try {
       const fieldMap: Record<string, string> = {
         name: 'name',
         description: 'description',
         category: 'category',
-        joint: 'joint',
-        movement: 'movement',
-        movementType: 'movement_type',
         bodyPart: 'body_part',
+        muscleGroups: 'muscle_groups',
         difficultyLevel: 'difficulty_level',
-        equipmentNeeded: 'equipment_needed',
         instructions: 'instructions',
         precautions: 'precautions',
         contraindications: 'contraindications',
-        durationMinutes: 'duration_minutes',
+        videoUrl: 'video_url',
+        imageUrl: 'image_url',
+        demonstrationMediaId: 'demonstration_media_id',
+        isActive: 'is_active',
       };
 
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       // Map input fields to database columns
@@ -169,16 +148,7 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
         const dbField = fieldMap[key];
         if (dbField && value !== undefined) {
           updates.push(`${dbField} = $${paramIndex++}`);
-          // Normalize category, difficultyLevel, and movementType to uppercase before storing
-          if (key === 'category' && typeof value === 'string') {
-            values.push(value.toUpperCase());
-          } else if (key === 'difficultyLevel' && typeof value === 'string') {
-            values.push(value.toUpperCase());
-          } else if (key === 'movementType' && typeof value === 'string') {
-            values.push(value.toUpperCase());
-          } else {
-            values.push(value);
-          }
+          values.push(value);
         }
       });
 
@@ -186,8 +156,12 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
         throw new Error('No fields to update');
       }
 
-      // Add audit fields (exercises table doesn't have updated_by, only updated_at)
+      // Add audit fields
       updates.push('updated_at = CURRENT_TIMESTAMP');
+      if (userId) {
+        updates.push(`updated_by = $${paramIndex++}`);
+        values.push(userId);
+      }
 
       // Add WHERE clause parameters (must be organization-specific, not shared)
       values.push(id, organizationId);
@@ -259,16 +233,11 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
     category: ExerciseCategory,
     organizationId: string
   ): Promise<Exercise[]> {
-    // Normalize category to uppercase to match database storage
-    const normalizedCategory = typeof category === 'string'
-      ? category.toUpperCase()
-      : category;
-
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE category = $1 AND (organization_id = $2 OR is_shared = true)
        ORDER BY name`,
-      [normalizedCategory, organizationId]  // ← Use normalized value
+      [category, organizationId]
     );
 
     return result.rows.map(row => this.mapToEntity(row));
@@ -343,6 +312,19 @@ export class ExerciseRepository extends BaseRepository<Exercise, DbExercise> {
     } catch (error) {
       throw new Error(`Failed to delete exercise: ${error}`);
     }
+  }
+
+  /**
+   * Count exercises for an organization
+   */
+  async countByOrganization(organizationId: string): Promise<number> {
+    const result = await query(
+      `SELECT COUNT(*) as count FROM ${this.tableName}
+       WHERE organization_id = $1 OR is_shared = true`,
+      [organizationId]
+    );
+
+    return parseInt(result.rows[0].count, 10);
   }
 }
 

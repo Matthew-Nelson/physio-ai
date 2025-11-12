@@ -6,12 +6,13 @@
  */
 
 /**
- * Case status enum
+ * Case status enum (lowercase to match DB CHECK constraint)
  */
 export enum CaseStatus {
-  ACTIVE = 'ACTIVE',
-  CLOSED = 'CLOSED',
-  ON_HOLD = 'ON_HOLD',
+  ACTIVE = 'active',
+  ON_HOLD = 'on-hold',
+  COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
 }
 
 /**
@@ -30,91 +31,73 @@ export enum CaseOutcomeStatus {
  */
 export interface Case {
   id: string;
-  patientId: string;
   organizationId: string;
-  assignedClinicianId?: string;
+  patientId: string;
 
-  // Case identification
-  caseNumber?: string;
-
-  // Clinical
-  diagnosis: string;
-  icd10Code?: string;
+  // Case details
+  caseName: string;
   chiefComplaint?: string;
-  injuryDate?: string;
+  diagnosis?: string;
 
   // Status
   status: CaseStatus;
 
-  // Timeline
-  startDate: string;
-  endDate?: string;
-  expectedDurationWeeks?: number;
+  // Dates
+  startDate: string; // ISO string
+  endDate?: string; // ISO string
 
-  // Goals & Outcomes
-  patientGoals?: string;
-  functionalGoals?: string;
-  dischargeSummary?: string;
-  outcomeStatus?: CaseOutcomeStatus;
-
-  // Insurance & Authorization
-  insuranceAuthorization?: string;
+  // Insurance (links to coverage table)
+  primaryCoverageId?: string;
+  authorizationNumber?: string;
   authorizedVisits?: number;
   visitsUsed: number;
-  insuranceCaseId?: string;
+  authorizationExpiryDate?: string; // ISO string
 
-  // Audit
-  createdAt: string;
-  updatedAt: string;
+  // Clinical goals
+  treatmentGoals?: string;
+
+  // Metadata
+  createdAt: string; // ISO string
+  updatedAt: string; // ISO string
   createdBy: string;
-  closedBy?: string;
-  closedAt?: string;
+  updatedBy?: string;
 }
 
 /**
- * Database representation (snake_case)
+ * Database representation (snake_case) - matches actual cases table schema
  */
 export interface DbCase {
   id: string;
-  patient_id: string;
   organization_id: string;
-  assigned_clinician_id?: string;
+  patient_id: string;
 
-  // Case identification
-  case_number?: string;
-
-  // Clinical
-  diagnosis: string;
-  icd_10_code?: string;
-  chief_complaint?: string;
-  injury_date?: string;
+  // Case details
+  case_name: string;
+  chief_complaint: string | null;
+  diagnosis: string | null;
 
   // Status
-  status: CaseStatus;
+  status: string;
 
-  // Timeline
-  start_date: string;
-  end_date?: string;
-  expected_duration_weeks?: number;
+  // Dates
+  start_date: Date;
+  end_date: Date | null;
 
-  // Goals & Outcomes
-  patient_goals?: string;
-  functional_goals?: string;
-  discharge_summary?: string;
-  outcome_status?: CaseOutcomeStatus;
-
-  // Insurance & Authorization
-  insurance_authorization?: string;
-  authorized_visits?: number;
+  // Insurance (links to coverage table)
+  primary_coverage_id: string | null;
+  authorization_number: string | null;
+  authorized_visits: number | null;
   visits_used: number;
-  insurance_case_id?: string;
+  authorization_expiry_date: Date | null;
 
-  // Audit
+  // Clinical goals
+  treatment_goals: string | null;
+
+  // Metadata
   created_at: Date;
   updated_at: Date;
   created_by: string;
-  closed_by?: string;
-  closed_at?: Date;
+  updated_by: string | null;
 }
 
 /**
@@ -122,40 +105,30 @@ export interface DbCase {
  */
 export interface CreateCaseInput {
   patientId: string;
-  assignedClinicianId?: string;
-  caseNumber?: string;
-  diagnosis: string;
-  icd10Code?: string;
+  caseName: string; // Required field
   chiefComplaint?: string;
-  injuryDate?: string;
-  startDate: string;
-  expectedDurationWeeks?: number;
-  patientGoals?: string;
-  functionalGoals?: string;
-  insuranceAuthorization?: string;
+  diagnosis?: string;
+  startDate: string; // ISO string for DATE field
+  primaryCoverageId?: string;
+  authorizationNumber?: string;
   authorizedVisits?: number;
-  insuranceCaseId?: string;
+  authorizationExpiryDate?: string; // ISO string for DATE field
+  treatmentGoals?: string;
 }
 
 /**
  * Input for updating an existing case
  */
 export interface UpdateCaseInput {
-  assignedClinicianId?: string;
-  caseNumber?: string;
-  diagnosis?: string;
-  icd10Code?: string;
+  caseName?: string;
   chiefComplaint?: string;
-  injuryDate?: string;
+  diagnosis?: string;
   status?: CaseStatus;
-  endDate?: string;
-  expectedDurationWeeks?: number;
-  patientGoals?: string;
-  functionalGoals?: string;
-  dischargeSummary?: string;
-  outcomeStatus?: CaseOutcomeStatus;
-  insuranceAuthorization?: string;
+  endDate?: string; // ISO string for DATE field
+  primaryCoverageId?: string;
+  authorizationNumber?: string;
   authorizedVisits?: number;
   visitsUsed?: number;
-  insuranceCaseId?: string;
+  authorizationExpiryDate?: string; // ISO string for DATE field
+  treatmentGoals?: string;
 }

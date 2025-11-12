@@ -12,7 +12,8 @@ export enum MedicationStatus {
   ACTIVE = 'active',
   COMPLETED = 'completed',
   STOPPED = 'stopped',
-  ON_HOLD = 'on_hold',
+  ON_HOLD = 'on-hold',
+  INTENDED = 'intended',
 }
 
 /**
@@ -56,6 +57,14 @@ export interface Medication {
   effectiveStartDate?: string;
   effectiveEndDate?: string;
 
+  // Indication (USCDI Required)
+  indicationCode?: string;
+  indicationText?: string;
+  indicationConditionId?: string;
+
+  // Medication Adherence (USCDI Required)
+  adherenceStatus?: string;
+
   // Metadata
   recordedBy: string;
   recordedDate: string;
@@ -89,8 +98,16 @@ export interface DbMedication {
   route?: string;
 
   // Dates
-  effective_start_date?: string;
-  effective_end_date?: string;
+  effective_start_date?: Date;
+  effective_end_date?: Date;
+
+  // Indication (USCDI Required)
+  indication_code?: string;
+  indication_text?: string;
+  indication_condition_id?: string;
+
+  // Medication Adherence (USCDI Required)
+  adherence_status?: string;
 
   // Metadata
   recorded_by: string;
@@ -117,6 +134,10 @@ export interface CreateMedicationInput {
   status?: MedicationStatus;
   effectiveStartDate?: string;
   effectiveEndDate?: string;
+  indicationCode?: string;
+  indicationText?: string;
+  indicationConditionId?: string;
+  adherenceStatus?: string;
 }
 
 /**
@@ -136,6 +157,10 @@ export interface UpdateMedicationInput {
   status?: MedicationStatus;
   effectiveStartDate?: string;
   effectiveEndDate?: string;
+  indicationCode?: string;
+  indicationText?: string;
+  indicationConditionId?: string;
+  adherenceStatus?: string;
 }
 
 /**

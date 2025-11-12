@@ -24,18 +24,18 @@ describe('AllergyIntoleranceRepository', () => {
    * Helper to create test organization, user, and patient for each test
    */
   async function createTestData() {
-    // Create organization
+    // Create organization (using new schema fields)
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed)
-       VALUES ('Test Allergy Org ' || gen_random_uuid(), 'SMALL_CLINIC', true)
+      `INSERT INTO organizations (name, type, subdomain, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant)
+       VALUES ('Test Allergy Org ' || gen_random_uuid(), 'SMALL_CLINIC', 'test-allergy-' || gen_random_uuid(), true, true)
        RETURNING id`
     );
     const orgId = orgResult.rows[0].id;
 
     // Create clinician user
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test Clinician', 'CLINICIAN', $1)
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('clinician-' || gen_random_uuid() || '@test.com', 'hash', 'Test', 'Clinician', 'CLINICIAN', $1)
        RETURNING id`,
       [orgId]
     );
@@ -64,7 +64,7 @@ describe('AllergyIntoleranceRepository', () => {
         rxnormCode: '7980',
         rxnormDisplay: 'Penicillin',
         reactionManifestation: ['rash', 'hives'],
-        reactionSeverity: 'moderate' as any,
+        reactionSeverity: 'moderate',
         reactionDescription: 'Developed rash and hives after taking penicillin',
       };
 
@@ -177,7 +177,7 @@ describe('AllergyIntoleranceRepository', () => {
 
       const updateInput = {
         reactionManifestation: ['nausea', 'vomiting'],
-        reactionSeverity: 'mild' as any,
+        reactionSeverity: 'mild' as 'mild' | 'moderate' | 'severe',
         reactionDescription: 'Updated after consultation',
       };
 

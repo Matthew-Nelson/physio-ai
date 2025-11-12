@@ -13,6 +13,7 @@ import {
   DbOrganization,
   CreateOrganizationInput,
   UpdateOrganizationInput,
+  OrganizationType,
 } from './organization.types';
 
 /**
@@ -30,12 +31,30 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
     return {
       id: row.id,
       name: row.name,
-      type: row.type,
+      type: row.type as OrganizationType,
+      subdomain: row.subdomain || undefined,
       email: row.email || undefined,
       phone: row.phone || undefined,
-      hipaaAgreed: row.hipaa_agreed,
-      hipaaAgreedDate: this.mapDate(row.hipaa_agreed_date),
-      hipaaAgreedBy: row.hipaa_agreed_by || undefined,
+      address: row.address || undefined,
+
+      // HIPAA Privacy Rule
+      hipaaPrivacyRuleAgreed: row.hipaa_privacy_rule_agreed,
+      hipaaPrivacyRuleAgreedDate: this.mapDate(row.hipaa_privacy_rule_agreed_date),
+
+      // HIPAA Security Rule
+      hipaaSecurityRuleCompliant: row.hipaa_security_rule_compliant,
+      lastHipaaSecurityAuditDate: this.mapDate(row.last_hipaa_security_audit_date),
+
+      // Business Associate Agreement (BAA)
+      baaSigned: row.baa_signed,
+      baaSignedDate: this.mapDate(row.baa_signed_date),
+      baaDocumentLocation: row.baa_document_location || undefined,
+
+      // HIPAA Compliance Officers
+      designatedPrivacyOfficial: row.designated_privacy_official || undefined,
+      designatedSecurityOfficial: row.designated_security_official || undefined,
+
+      // Audit
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
     };
@@ -94,10 +113,18 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
     try {
       const result = await query(
         `INSERT INTO organizations (
-          name, type, email, phone, hipaa_agreed
-        ) VALUES ($1, $2, $3, $4, false)
+          name, type, subdomain, email, phone, address,
+          hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed
+        ) VALUES ($1, $2, $3, $4, $5, $6, false, false, false)
         RETURNING *`,
-        [data.name, data.type, data.email || null, data.phone || null]
+        [
+          data.name,
+          data.type,
+          data.subdomain || null,
+          data.email || null,
+          data.phone || null,
+          data.address || null,
+        ]
       );
 
       return this.mapToEntity(result.rows[0]);
@@ -130,6 +157,11 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
         values.push(data.type);
       }
 
+      if (data.subdomain !== undefined) {
+        updates.push(`subdomain = $${paramIndex++}`);
+        values.push(data.subdomain || null);
+      }
+
       if (data.email !== undefined) {
         updates.push(`email = $${paramIndex++}`);
         values.push(data.email || null);
@@ -138,6 +170,58 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
       if (data.phone !== undefined) {
         updates.push(`phone = $${paramIndex++}`);
         values.push(data.phone || null);
+      }
+
+      if (data.address !== undefined) {
+        updates.push(`address = $${paramIndex++}`);
+        values.push(data.address || null);
+      }
+
+      // HIPAA Compliance fields
+      if (data.hipaaPrivacyRuleAgreed !== undefined) {
+        updates.push(`hipaa_privacy_rule_agreed = $${paramIndex++}`);
+        values.push(data.hipaaPrivacyRuleAgreed);
+        if (data.hipaaPrivacyRuleAgreed) {
+          updates.push(`hipaa_privacy_rule_agreed_date = CURRENT_TIMESTAMP`);
+        }
+      }
+
+      if (data.hipaaSecurityRuleCompliant !== undefined) {
+        updates.push(`hipaa_security_rule_compliant = $${paramIndex++}`);
+        values.push(data.hipaaSecurityRuleCompliant);
+      }
+
+      if (data.lastHipaaSecurityAuditDate !== undefined) {
+        updates.push(`last_hipaa_security_audit_date = $${paramIndex++}`);
+        values.push(data.lastHipaaSecurityAuditDate || null);
+      }
+
+      if (data.baaSigned !== undefined) {
+        updates.push(`baa_signed = $${paramIndex++}`);
+        values.push(data.baaSigned);
+        if (data.baaSigned && data.baaSignedDate === undefined) {
+          updates.push(`baa_signed_date = CURRENT_TIMESTAMP`);
+        }
+      }
+
+      if (data.baaSignedDate !== undefined) {
+        updates.push(`baa_signed_date = $${paramIndex++}`);
+        values.push(data.baaSignedDate || null);
+      }
+
+      if (data.baaDocumentLocation !== undefined) {
+        updates.push(`baa_document_location = $${paramIndex++}`);
+        values.push(data.baaDocumentLocation || null);
+      }
+
+      if (data.designatedPrivacyOfficial !== undefined) {
+        updates.push(`designated_privacy_official = $${paramIndex++}`);
+        values.push(data.designatedPrivacyOfficial || null);
+      }
+
+      if (data.designatedSecurityOfficial !== undefined) {
+        updates.push(`designated_security_official = $${paramIndex++}`);
+        values.push(data.designatedSecurityOfficial || null);
       }
 
       // Always update timestamp (no updated_by for organizations)
@@ -174,23 +258,21 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
   }
 
   /**
-   * Accept HIPAA agreement
+   * Accept HIPAA Privacy Rule agreement
    * Called during organization setup
    */
-  async acceptHipaaAgreement(
-    organizationId: string,
-    acceptedBy: string
+  async acceptHipaaPrivacyRule(
+    organizationId: string
   ): Promise<Organization> {
     try {
       const result = await query(
         `UPDATE organizations
-         SET hipaa_agreed = true,
-             hipaa_agreed_date = CURRENT_TIMESTAMP,
-             hipaa_agreed_by = $2,
+         SET hipaa_privacy_rule_agreed = true,
+             hipaa_privacy_rule_agreed_date = CURRENT_TIMESTAMP,
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $1
          RETURNING *`,
-        [organizationId, acceptedBy]
+        [organizationId]
       );
 
       if (result.rows.length === 0) {
@@ -202,17 +284,52 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
       if (error instanceof NotFoundError) {
         throw error;
       }
-      throw new Error(`Failed to accept HIPAA agreement: ${error}`);
+      throw new Error(`Failed to accept HIPAA Privacy Rule: ${error}`);
     }
   }
 
   /**
-   * Check if organization has accepted HIPAA agreement
+   * Sign Business Associate Agreement (BAA)
+   * Called during organization setup
    */
-  async hasAcceptedHipaa(organizationId: string): Promise<boolean> {
+  async signBaa(
+    organizationId: string,
+    documentLocation?: string
+  ): Promise<Organization> {
     try {
       const result = await query(
-        'SELECT hipaa_agreed FROM organizations WHERE id = $1',
+        `UPDATE organizations
+         SET baa_signed = true,
+             baa_signed_date = CURRENT_TIMESTAMP,
+             baa_document_location = $2,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1
+         RETURNING *`,
+        [organizationId, documentLocation || null]
+      );
+
+      if (result.rows.length === 0) {
+        throw new NotFoundError('Organization', organizationId);
+      }
+
+      return this.mapToEntity(result.rows[0]);
+    } catch (error) {
+      if (error instanceof NotFoundError) {
+        throw error;
+      }
+      throw new Error(`Failed to sign BAA: ${error}`);
+    }
+  }
+
+  /**
+   * Check if organization is HIPAA compliant
+   * Requires: Privacy Rule agreed + BAA signed + Security Rule compliant
+   */
+  async isHipaaCompliant(organizationId: string): Promise<boolean> {
+    try {
+      const result = await query(
+        `SELECT hipaa_privacy_rule_agreed, baa_signed, hipaa_security_rule_compliant
+         FROM organizations WHERE id = $1`,
         [organizationId]
       );
 
@@ -220,12 +337,17 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
         throw new NotFoundError('Organization', organizationId);
       }
 
-      return result.rows[0].hipaa_agreed;
+      const row = result.rows[0];
+      return (
+        row.hipaa_privacy_rule_agreed &&
+        row.baa_signed &&
+        row.hipaa_security_rule_compliant
+      );
     } catch (error) {
       if (error instanceof NotFoundError) {
         throw error;
       }
-      throw new Error(`Failed to check HIPAA status: ${error}`);
+      throw new Error(`Failed to check HIPAA compliance: ${error}`);
     }
   }
 

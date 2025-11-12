@@ -54,10 +54,9 @@ apps/backend/
 │   └── services/
 │       └── feature-gating-service.ts    # Feature service (disabled for MVP)
 ├── migrations/
-│   ├── 001_fresh_mvp_schema.sql         # 10-table MVP schema
-│   ├── 002_add_cases_table.sql          # Episodes of care
-│   ├── 003_add_rom_keyframes.sql        # Encrypted pose data
-│   └── 004_add_exercise_prescription.sql # Exercise management
+│   ├── 001_uscdi_v3_complete_baseline.sql  # Complete USCDI v3 baseline (52 tables)
+│   └── archive/                             # Archived migrations (001-017)
+│       └── MIGRATION_HISTORY.md             # Consolidation history
 ├── dist/                                 # Compiled output (gitignored)
 ├── package.json
 ├── tsconfig.json                         # Root TypeScript config
@@ -90,22 +89,38 @@ apps/backend/
 
 ## Database Architecture
 
-### 10-Table MVP Schema
+### 52-Table USCDI v3 Complete Schema (Migration 001)
 
-**Core Tables:**
+**Migration:** `001_uscdi_v3_complete_baseline.sql` (Consolidated from previous 001-017)
+
+**USCDI v3 Compliance:** 22/22 data classes (100%)
+
+**Core Table Categories:**
+
+**Foundation (4 tables):**
 1. **organizations** - Multi-tenant isolation, HIPAA agreements
 2. **users** - 3 roles (CLINICIAN, CLINIC_ADMIN, PATIENT), single `role` field
-3. **patients** - Demographics, medical history, MRN, assigned clinician
-4. **cases** - Episodes of care with insurance tracking, goals, diagnosis
-5. **rom_sessions** - Range of motion assessments with SOAP notes
-6. **rom_keyframes** - Encrypted pose data (AES-256-GCM)
-7. **exercises** - Exercise library (shared or organization-specific)
-8. **exercise_prescriptions** - Treatment plans
-9. **prescribed_exercises** - Individual exercises in prescriptions
-10. **exercise_sessions** - Patient compliance logs
-11. **exercise_progress** - Weekly adherence tracking
-12. **appointments** - Scheduling with ROM session linking
-13. **audit_logs** - HIPAA compliance logging with hash chain
+3. **user_sessions** - JWT session tracking
+4. **audit_logs** - HIPAA compliance logging
+
+**Patient Demographics (2 tables):**
+5. **patients** - Full USCDI demographics (name, address, race, ethnicity, occupation, disability, pregnancy, suffix)
+6. **patient_occupations** - Occupation and industry tracking
+
+**Clinical Core (9 tables):**
+7. **locations** - Facility information
+8. **encounters** - Clinical visits with SOAP notes
+9. **cases** - Episodes of care
+10. **appointments** - Scheduling
+11. **conditions** - Diagnosis/problem list (ICD-10)
+12. **allergy_intolerances** - Patient safety
+13. **medications** - Current medications (RxNorm)
+14. **goals** - Treatment goals
+15. **coverage** - Insurance coverage
+
+Plus 37 more tables for observations, imaging, documents, care coordination, provenance, devices, and exercises.
+
+**See root CLAUDE.md for complete 52-table list.**
 
 ### Database Connection (db.ts)
 
@@ -129,10 +144,14 @@ async function query(text: string, params?: any[]) {
 
 ### Migration System
 
-**Important:** Migrations run ALL `.sql` files alphabetically every time (no tracking table). Migrations must be idempotent or use `CREATE TABLE IF NOT EXISTS`, `DROP TABLE IF EXISTS` patterns.
+**Current Status:** Single consolidated baseline migration (November 2025)
+- **Migration 001**: `001_uscdi_v3_complete_baseline.sql` (52 tables, 100% USCDI v3 compliant)
+- **Previous migrations 001-017**: Archived in `migrations/archive/` (see `MIGRATION_HISTORY.md`)
+
+**Migration Runner:** `migrate-database.js` runs all `.sql` files alphabetically and tracks them in `schema_migrations` table.
 
 **Creating New Migrations:**
-1. Create `00X_description.sql` in `migrations/` (next sequential number)
+1. Create `00X_description.sql` in `migrations/` (next sequential number: `002`)
 2. Use `IF NOT EXISTS` clauses to avoid errors on re-run
 3. Test locally: `node migrate-database.js`
 4. Migrations run automatically during `npm run build:backend` and Render deployments
@@ -141,6 +160,10 @@ async function query(text: string, params?: any[]) {
 ```bash
 node migrate-database.js  # From apps/backend/
 ```
+
+**Migration History:**
+- See `migrations/archive/MIGRATION_HISTORY.md` for complete consolidation rationale
+- Previous migrations 001-017 were consolidated on 2025-11-09 to achieve 100% USCDI v3 compliance
 
 ## GraphQL Architecture
 

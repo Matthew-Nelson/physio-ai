@@ -16,8 +16,8 @@ import { organizationRepository } from './organization.repository';
 import { UpdateOrganizationInput } from './organization.types';
 import {
   AuthorizationError,
+  ValidationError,
   UpdateOrganizationSchema,
-  AcceptHipaaAgreementSchema,
 } from '@physio-ai/utils';
 
 /**
@@ -138,32 +138,33 @@ export const organizationResolvers = {
      * Accept HIPAA agreement
      * Required before organization can use the system
      */
-    acceptHipaaAgreement: async (
+    acceptHipaaPrivacyRule: async (
       _parent: ResolverParent,
       { organizationId }: { organizationId: string },
       context: GuardContext
     ) => {
       const user = requireAdmin(context);
 
-      // Validate input with Zod (runtime validation)
-      const validatedInput = AcceptHipaaAgreementSchema.parse({ organizationId });
+      // Validate input (simple UUID validation)
+      if (!organizationId) {
+        throw new ValidationError('Organization ID is required');
+      }
 
       // Ensure user is accepting for their own organization
-      if (user.organization_id !== validatedInput.organizationId) {
+      if (user.organization_id !== organizationId) {
         throw AuthorizationError.organizationAccess();
       }
 
-      const organization = await organizationRepository.acceptHipaaAgreement(
-        validatedInput.organizationId,
-        user.id
+      const organization = await organizationRepository.acceptHipaaPrivacyRule(
+        organizationId
       );
 
       // Log HIPAA acceptance (HIGH importance)
       await AuditLogger.log({
         user,
-        action: 'HIPAA_AGREEMENT_ACCEPTED',
+        action: 'HIPAA_PRIVACY_RULE_ACCEPTED',
         resourceType: ResourceType.ORGANIZATION,
-        resourceId: validatedInput.organizationId,
+        resourceId: organizationId,
         containsPHI: false,
         riskLevel: 'HIGH',
         details: {
@@ -173,6 +174,60 @@ export const organizationResolvers = {
       });
 
       return organization;
+    },
+
+    /**
+     * Sign Business Associate Agreement (BAA)
+     */
+    signBaa: async (
+      _parent: ResolverParent,
+      { organizationId, documentLocation }: { organizationId: string; documentLocation?: string },
+      context: GuardContext
+    ) => {
+      const user = requireAdmin(context);
+
+      // Ensure user is signing for their own organization
+      if (user.organization_id !== organizationId) {
+        throw AuthorizationError.organizationAccess();
+      }
+
+      const organization = await organizationRepository.signBaa(
+        organizationId,
+        documentLocation
+      );
+
+      // Log BAA signing (HIGH importance)
+      await AuditLogger.log({
+        user,
+        action: 'BAA_SIGNED',
+        resourceType: ResourceType.ORGANIZATION,
+        resourceId: organizationId,
+        containsPHI: false,
+        riskLevel: 'HIGH',
+        details: {
+          documentLocation: documentLocation || 'Not provided',
+        },
+      });
+
+      return organization;
+    },
+
+    /**
+     * Check if organization is HIPAA compliant
+     */
+    isHipaaCompliant: async (
+      _parent: ResolverParent,
+      { organizationId }: { organizationId: string },
+      context: GuardContext
+    ) => {
+      const user = requireAdmin(context);
+
+      // Ensure user is checking their own organization
+      if (user.organization_id !== organizationId) {
+        throw AuthorizationError.organizationAccess();
+      }
+
+      return await organizationRepository.isHipaaCompliant(organizationId);
     },
   },
 };

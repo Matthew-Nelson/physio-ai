@@ -17,6 +17,7 @@ import {
   DbPrescribedExercise,
   AddPrescribedExerciseInput,
   UpdatePrescribedExerciseInput,
+  ResistanceUnit,
   ExerciseIntensity,
 } from './exercise-prescription.types';
 
@@ -31,25 +32,17 @@ export class ExercisePrescriptionRepository extends BaseRepository<
 
   /**
    * Map database row to domain entity
-   * Normalizes enum values to uppercase to match GraphQL schema
    */
   protected mapToEntity(row: DbExercisePrescription): ExercisePrescription {
-    // Normalize status to uppercase for GraphQL enum serialization
-    let normalizedStatus: PrescriptionStatus;
-    if (typeof row.status === 'string') {
-      const upper = row.status.toUpperCase();
-      normalizedStatus = (PrescriptionStatus[upper as keyof typeof PrescriptionStatus] || row.status) as PrescriptionStatus;
-    } else {
-      normalizedStatus = row.status as PrescriptionStatus;
-    }
-
     return {
       id: row.id,
       organizationId: row.organization_id,
       patientId: row.patient_id,
-      clinicianId: row.clinician_id,
+      prescribedBy: row.prescribed_by,
       caseId: row.case_id || undefined,
-      prescriptionName: row.prescription_name,
+      encounterId: row.encounter_id || undefined,
+      name: row.name,
+      description: row.description || undefined,
       startDate:
         row.start_date instanceof Date
           ? row.start_date.toISOString()
@@ -59,11 +52,15 @@ export class ExercisePrescriptionRepository extends BaseRepository<
           ? row.end_date.toISOString()
           : row.end_date
         : undefined,
-      status: normalizedStatus,
-      frequencyPerWeek: row.frequency_per_week,
-      notes: row.notes || undefined,
+      status: row.status as PrescriptionStatus,
+      frequency: row.frequency || undefined,
+      durationWeeks: row.duration_weeks || undefined,
+      generalInstructions: row.general_instructions || undefined,
+      completedSessions: row.completed_sessions,
+      totalSessionsTarget: row.total_sessions_target || undefined,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
+      createdBy: row.created_by || undefined,
     };
   }
 
@@ -73,27 +70,35 @@ export class ExercisePrescriptionRepository extends BaseRepository<
   async create(
     input: CreateExercisePrescriptionInput,
     organizationId: string,
-    clinicianId: string
+    prescribedBy: string,
+    createdBy: string
   ): Promise<ExercisePrescription> {
     try {
       const result = await query(
         `INSERT INTO ${this.tableName} (
-          organization_id, patient_id, clinician_id, case_id,
-          prescription_name, start_date, end_date, status,
-          frequency_per_week, notes
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          organization_id, patient_id, prescribed_by, case_id, encounter_id,
+          name, description, start_date, end_date, status,
+          frequency, duration_weeks, general_instructions,
+          completed_sessions, total_sessions_target, created_by
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
         RETURNING *`,
         [
           organizationId,
           input.patientId,
-          clinicianId,
+          prescribedBy,
           input.caseId || null,
-          input.prescriptionName,
+          input.encounterId || null,
+          input.name,
+          input.description || null,
           input.startDate,
           input.endDate || null,
-          PrescriptionStatus.ACTIVE.toUpperCase(), // Normalize to uppercase for database consistency
-          input.frequencyPerWeek,
-          input.notes || null,
+          PrescriptionStatus.ACTIVE,
+          input.frequency || null,
+          input.durationWeeks || null,
+          input.generalInstructions || null,
+          0, // completed_sessions default
+          input.totalSessionsTarget || null,
+          createdBy,
         ]
       );
 
@@ -109,31 +114,31 @@ export class ExercisePrescriptionRepository extends BaseRepository<
   override async update(
     id: string,
     input: UpdateExercisePrescriptionInput,
-    organizationId: string
+    organizationId: string,
+    _userId: string
   ): Promise<ExercisePrescription> {
     try {
       const fieldMap: Record<string, string> = {
-        prescriptionName: 'prescription_name',
+        name: 'name',
+        description: 'description',
         endDate: 'end_date',
-        frequencyPerWeek: 'frequency_per_week',
-        notes: 'notes',
+        frequency: 'frequency',
+        durationWeeks: 'duration_weeks',
+        generalInstructions: 'general_instructions',
         status: 'status',
+        completedSessions: 'completed_sessions',
+        totalSessionsTarget: 'total_sessions_target',
       };
 
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       Object.entries(input).forEach(([key, value]) => {
         const dbField = fieldMap[key];
         if (dbField && value !== undefined) {
           updates.push(`${dbField} = $${paramIndex++}`);
-          // Normalize status to uppercase before storing
-          if (key === 'status' && typeof value === 'string') {
-            values.push(value.toUpperCase());
-          } else {
-            values.push(value);
-          }
+          values.push(value);
         }
       });
 
@@ -173,16 +178,11 @@ export class ExercisePrescriptionRepository extends BaseRepository<
     status?: PrescriptionStatus
   ): Promise<ExercisePrescription[]> {
     let sql = `SELECT * FROM ${this.tableName} WHERE patient_id = $1 AND organization_id = $2`;
-    const params: any[] = [patientId, organizationId];
+    const params: unknown[] = [patientId, organizationId];
 
     if (status) {
-      // Normalize status to uppercase to match database storage
-      const normalizedStatus = typeof status === 'string'
-        ? status.toUpperCase()
-        : status;
-
       sql += ` AND status = $3`;
-      params.push(normalizedStatus);  // ← Use normalized value
+      params.push(status);
     }
 
     sql += ' ORDER BY start_date DESC';
@@ -226,7 +226,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
   }
 
   /**
-   * Cancel a prescription (update status)
+   * Cancel a prescription (update status to discontinued)
    */
   async cancel(
     id: string,
@@ -237,7 +237,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
        SET status = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 AND organization_id = $3
        RETURNING *`,
-      [PrescriptionStatus.CANCELLED.toUpperCase(), id, organizationId]
+      [PrescriptionStatus.DISCONTINUED, id, organizationId]
     );
 
     if (result.rows.length === 0) {
@@ -259,7 +259,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
        SET status = $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2 AND organization_id = $3
        RETURNING *`,
-      [PrescriptionStatus.COMPLETED.toUpperCase(), id, organizationId]
+      [PrescriptionStatus.COMPLETED, id, organizationId]
     );
 
     if (result.rows.length === 0) {
@@ -301,29 +301,18 @@ export class PrescribedExerciseRepository extends BaseRepository<
     return {
       id: row.id,
       prescriptionId: row.prescription_id,
-      exerciseId: row.exercise_id || undefined,
-      customExerciseName: row.custom_exercise_name || undefined,
-      customExerciseDescription: row.custom_exercise_description || undefined,
-      customExerciseInstructions: row.custom_exercise_instructions || undefined,
+      exerciseId: row.exercise_id,
       sets: row.sets || undefined,
-      reps: row.reps || undefined,
-      durationSeconds: row.duration_seconds || undefined,
-      restSeconds: row.rest_seconds || undefined,
-      intensity: row.intensity ? (() => {
-        // Normalize intensity to uppercase for GraphQL enum serialization
-        if (typeof row.intensity === 'string') {
-          const upper = row.intensity.toUpperCase();
-          return (ExerciseIntensity[upper as keyof typeof ExerciseIntensity] || row.intensity) as ExerciseIntensity;
-        }
-        return row.intensity as ExerciseIntensity;
-      })() : undefined,
-      clinicianNotes: row.clinician_notes || undefined,
+      repetitions: row.repetitions || undefined,
+      holdDurationSeconds: row.hold_duration_seconds || undefined,
+      restDurationSeconds: row.rest_duration_seconds || undefined,
+      resistanceAmount: row.resistance_amount || undefined,
+      resistanceUnit: (row.resistance_unit as ResistanceUnit | null) || undefined,
+      intensityLevel: (row.intensity_level as ExerciseIntensity | null) || undefined,
       progressionNotes: row.progression_notes || undefined,
-      orderIndex: row.order_index,
+      exerciseOrder: row.exercise_order || undefined,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
-      createdBy: row.created_by,
-      updatedBy: row.updated_by || undefined,
     };
   }
 
@@ -332,33 +321,29 @@ export class PrescribedExerciseRepository extends BaseRepository<
    */
   async create(
     input: AddPrescribedExerciseInput,
-    userId: string
+    _userId: string
   ): Promise<PrescribedExercise> {
     try {
       const result = await query(
         `INSERT INTO ${this.tableName} (
           prescription_id, exercise_id,
-          custom_exercise_name, custom_exercise_description, custom_exercise_instructions,
-          sets, reps, duration_seconds, rest_seconds, intensity,
-          clinician_notes, progression_notes,
-          order_index, created_by
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+          sets, repetitions, hold_duration_seconds, rest_duration_seconds,
+          resistance_amount, resistance_unit, intensity_level,
+          progression_notes, exercise_order
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING *`,
         [
           input.prescriptionId,
-          input.exerciseId || null,
-          input.customExerciseName || null,
-          input.customExerciseDescription || null,
-          input.customExerciseInstructions || null,
+          input.exerciseId,
           input.sets || null,
-          input.reps || null,
-          input.durationSeconds || null,
-          input.restSeconds || null,
-          input.intensity ? (typeof input.intensity === 'string' ? input.intensity.toUpperCase() : input.intensity) : null,
-          input.clinicianNotes || null,
+          input.repetitions || null,
+          input.holdDurationSeconds || null,
+          input.restDurationSeconds || null,
+          input.resistanceAmount || null,
+          input.resistanceUnit || null,
+          input.intensityLevel || null,
           input.progressionNotes || null,
-          input.orderIndex,
-          userId,
+          input.exerciseOrder || null,
         ]
       );
 
@@ -374,39 +359,32 @@ export class PrescribedExerciseRepository extends BaseRepository<
   override async update(
     id: string,
     input: UpdatePrescribedExerciseInput,
-    userId: string,
+    _userId: string,
     organizationId: string
   ): Promise<PrescribedExercise> {
     try {
       const fieldMap: Record<string, string> = {
         exerciseId: 'exercise_id',
-        customExerciseName: 'custom_exercise_name',
-        customExerciseDescription: 'custom_exercise_description',
-        customExerciseInstructions: 'custom_exercise_instructions',
         sets: 'sets',
-        reps: 'reps',
-        durationSeconds: 'duration_seconds',
-        restSeconds: 'rest_seconds',
-        intensity: 'intensity',
-        clinicianNotes: 'clinician_notes',
+        repetitions: 'repetitions',
+        holdDurationSeconds: 'hold_duration_seconds',
+        restDurationSeconds: 'rest_duration_seconds',
+        resistanceAmount: 'resistance_amount',
+        resistanceUnit: 'resistance_unit',
+        intensityLevel: 'intensity_level',
         progressionNotes: 'progression_notes',
-        orderIndex: 'order_index',
+        exerciseOrder: 'exercise_order',
       };
 
       const updates: string[] = [];
-      const values: any[] = [];
+      const values: unknown[] = [];
       let paramIndex = 1;
 
       Object.entries(input).forEach(([key, value]) => {
         const dbField = fieldMap[key];
         if (dbField && value !== undefined) {
           updates.push(`${dbField} = $${paramIndex++}`);
-          // Normalize intensity to uppercase before storing
-          if (key === 'intensity' && typeof value === 'string') {
-            values.push(value.toUpperCase());
-          } else {
-            values.push(value);
-          }
+          values.push(value);
         }
       });
 
@@ -414,11 +392,7 @@ export class PrescribedExerciseRepository extends BaseRepository<
         throw new Error('No fields to update');
       }
 
-      updates.push(
-        `updated_at = CURRENT_TIMESTAMP`,
-        `updated_by = $${paramIndex++}`
-      );
-      values.push(userId);
+      updates.push('updated_at = CURRENT_TIMESTAMP');
 
       values.push(id, organizationId);
 
@@ -453,7 +427,7 @@ export class PrescribedExerciseRepository extends BaseRepository<
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE prescription_id = $1
-       ORDER BY order_index ASC`,
+       ORDER BY exercise_order ASC NULLS LAST`,
       [prescriptionId]
     );
 

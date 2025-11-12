@@ -11,6 +11,7 @@ import { auditSchema } from './domains/audit';
 import { authSchema } from './domains/auth';
 import { patientSchema } from './domains/patients';
 import { caseSchema } from './domains/cases';
+import { encounterSchema } from './domains/encounters';
 import { exerciseSchema } from './domains/exercises';
 import { exercisePrescriptionSchema } from './domains/exercise-prescriptions';
 import { allergyIntoleranceSchema } from './domains/allergy-intolerances';
@@ -27,26 +28,18 @@ const baseSchema = `#graphql
   type User {
     id: ID!
     email: String!
-    name: String!
+    firstName: String!
+    lastName: String!
     role: UserRole!
     organizationId: ID!
     organization: Organization
-
-    # Professional info (for clinicians)
-    licenseNumber: String
-    licenseState: String
-    licenseExpiry: String
-    npi: String
-    specialization: String
+    phone: String
 
     # Security
     mfaEnabled: Boolean!
     lastLogin: String
     isActive: Boolean!
-
-    # HIPAA training
-    hipaaTrainingCompleted: Boolean!
-    hipaaTrainingDate: String
+    emailVerified: Boolean!
 
     # Audit
     createdAt: String!
@@ -80,6 +73,7 @@ export const typeDefs = [
   authSchema,
   patientSchema,
   caseSchema,
+  encounterSchema,
   exerciseSchema,
   exercisePrescriptionSchema,
   allergyIntoleranceSchema,

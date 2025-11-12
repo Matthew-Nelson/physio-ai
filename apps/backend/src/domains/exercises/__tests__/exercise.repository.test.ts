@@ -6,44 +6,29 @@
 
 import { query } from '../../../database/db';
 import { exerciseRepository } from '../exercise.repository';
-import { ExerciseCategory, DifficultyLevel, MovementType } from '../exercise.types';
+import { ExerciseCategory, DifficultyLevel } from '../exercise.types';
 
 describe('ExerciseRepository', () => {
   // Test data helper
   async function createTestData() {
-    // Create organization
+    // Create organization with unique name
     const orgResult = await query(
-      `INSERT INTO organizations (name, type, hipaa_agreed, hipaa_agreed_date)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
-      ['Test Clinic', 'SMALL_CLINIC', true, new Date()]
+      `INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+       VALUES ('Test Clinic ' || gen_random_uuid(), 'SMALL_CLINIC', true, true, true) RETURNING *`,
+      []
     );
     const organization = orgResult.rows[0];
 
-    // Create user
+    // Create user with unique email
     const userResult = await query(
-      `INSERT INTO users (email, password_hash, name, role, organization_id)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      ['staff@test.com', 'hashedpass', 'Test Staff', 'CLINIC_ADMIN', organization.id]
+      `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+       VALUES ('staff-' || gen_random_uuid() || '@test.com', 'hashedpass', 'Test', 'Staff', 'CLINIC_ADMIN', $1) RETURNING *`,
+      [organization.id]
     );
     const user = userResult.rows[0];
 
     return { organization, user };
   }
-
-  // Clean up test data
-  async function cleanupTestData() {
-    await query('DELETE FROM exercises');
-    await query('DELETE FROM users');
-    await query('DELETE FROM organizations');
-  }
-
-  beforeEach(async () => {
-    await cleanupTestData();
-  });
-
-  afterAll(async () => {
-    await cleanupTestData();
-  });
 
   describe('create', () => {
     it('should create organization-specific exercise', async () => {
@@ -56,7 +41,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Shoulder',
           difficultyLevel: DifficultyLevel.INTERMEDIATE,
-          instructions: ['Stand tall', 'Press overhead'],
+          instructions: 'Stand tall and press overhead',
           isShared: false,
         },
         organization.id,
@@ -80,7 +65,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Chest',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Stand near wall', 'Push away'],
+          instructions: 'Stand near wall and push away',
           isShared: true,
         },
         null, // Shared exercise
@@ -101,29 +86,26 @@ describe('ExerciseRepository', () => {
           name: 'Squat',
           description: 'Lower body exercise',
           category: ExerciseCategory.STRENGTH,
-          joint: 'Knee',
-          movement: 'Flexion/Extension',
-          movementType: MovementType.COMPOUND,
           bodyPart: 'Legs',
+          muscleGroups: ['Quadriceps', 'Glutes', 'Hamstrings'],
           difficultyLevel: DifficultyLevel.INTERMEDIATE,
-          equipmentNeeded: ['Barbell', 'Squat Rack'],
-          instructions: ['Stand with feet shoulder-width', 'Lower down', 'Stand up'],
-          precautions: ['Keep back straight', 'Don\'t let knees cave in'],
-          contraindications: ['Knee injury', 'Back injury'],
-          durationMinutes: 15,
+          instructions: 'Stand with feet shoulder-width, lower down, and stand up',
+          precautions: 'Keep back straight and knees aligned',
+          contraindications: 'Knee or back injury',
+          videoUrl: 'https://example.com/squat.mp4',
+          imageUrl: 'https://example.com/squat.jpg',
           isShared: false,
         },
         organization.id,
         user.id
       );
 
-      expect(exercise.joint).toBe('Knee');
-      expect(exercise.movement).toBe('Flexion/Extension');
-      expect(exercise.movementType).toBe(MovementType.COMPOUND);
-      expect(exercise.equipmentNeeded).toEqual(['Barbell', 'Squat Rack']);
-      expect(exercise.precautions).toEqual(['Keep back straight', 'Don\'t let knees cave in']);
-      expect(exercise.contraindications).toEqual(['Knee injury', 'Back injury']);
-      expect(exercise.durationMinutes).toBe(15);
+      expect(exercise.name).toBe('Squat');
+      expect(exercise.muscleGroups).toEqual(['Quadriceps', 'Glutes', 'Hamstrings']);
+      expect(exercise.precautions).toBe('Keep back straight and knees aligned');
+      expect(exercise.contraindications).toBe('Knee or back injury');
+      expect(exercise.videoUrl).toBe('https://example.com/squat.mp4');
+      expect(exercise.imageUrl).toBe('https://example.com/squat.jpg');
     });
   });
 
@@ -137,7 +119,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Core',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Lie on back', 'Raise legs'],
+          instructions: 'Lie on back and raise legs',
         },
         organization.id,
         user.id
@@ -167,7 +149,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
         organization.id,
         user.id
@@ -180,7 +162,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.FLEXIBILITY,
           bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Stretch'],
+          instructions: 'Stretch',
           isShared: true,
         },
         null,
@@ -195,46 +177,40 @@ describe('ExerciseRepository', () => {
     });
 
     it('should not return other organizations exercises', async () => {
-      const { organization, user } = await createTestData();
+      const data1 = await createTestData();
+      const data2 = await createTestData();
 
-      // Create second organization
-      const org2Result = await query(
-        `INSERT INTO organizations (name, type, hipaa_agreed, hipaa_agreed_date)
-         VALUES ($1, $2, $3, $4) RETURNING *`,
-        ['Other Clinic', 'SMALL_CLINIC', true, new Date()]
-      );
-      const org2 = org2Result.rows[0];
-
-      // Create exercise for org1
+      // Create exercise for org 1
       await exerciseRepository.create(
         {
-          name: 'Org1 Exercise',
+          name: 'Org 1 Exercise',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
-        organization.id,
-        user.id
+        data1.organization.id,
+        data1.user.id
       );
 
-      // Create exercise for org2
+      // Create exercise for org 2
       await exerciseRepository.create(
         {
-          name: 'Org2 Exercise',
-          category: ExerciseCategory.STRENGTH,
+          name: 'Org 2 Exercise',
+          category: ExerciseCategory.FLEXIBILITY,
           bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Stretch',
         },
-        org2.id,
-        user.id
+        data2.organization.id,
+        data2.user.id
       );
 
-      const exercises = await exerciseRepository.findAvailableForOrganization(organization.id);
+      const exercises = await exerciseRepository.findAvailableForOrganization(data1.organization.id);
 
-      expect(exercises.some(e => e.name === 'Org1 Exercise')).toBe(true);
-      expect(exercises.some(e => e.name === 'Org2 Exercise')).toBe(false);
+      // Should only see org 1's exercise (not org 2's)
+      expect(exercises.some(e => e.name === 'Org 1 Exercise')).toBe(true);
+      expect(exercises.some(e => e.name === 'Org 2 Exercise')).toBe(false);
     });
   });
 
@@ -242,40 +218,27 @@ describe('ExerciseRepository', () => {
     it('should return only shared exercises', async () => {
       const { organization, user } = await createTestData();
 
-      // Create org-specific exercise
+      // Create organization-specific exercise
       await exerciseRepository.create(
         {
-          name: 'Custom Exercise',
+          name: 'Org Exercise',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
         organization.id,
         user.id
       );
 
-      // Create shared exercises
+      // Create shared exercise
       await exerciseRepository.create(
         {
-          name: 'Shared Exercise 1',
+          name: 'Shared Exercise',
           category: ExerciseCategory.FLEXIBILITY,
           bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Stretch'],
-          isShared: true,
-        },
-        null,
-        user.id
-      );
-
-      await exerciseRepository.create(
-        {
-          name: 'Shared Exercise 2',
-          category: ExerciseCategory.BALANCE,
-          bodyPart: 'Core',
-          difficultyLevel: DifficultyLevel.INTERMEDIATE,
-          instructions: ['Balance'],
+          instructions: 'Stretch',
           isShared: true,
         },
         null,
@@ -284,9 +247,10 @@ describe('ExerciseRepository', () => {
 
       const exercises = await exerciseRepository.findShared();
 
-      expect(exercises).toHaveLength(2);
-      expect(exercises.every(e => e.isShared)).toBe(true);
-      expect(exercises.some(e => e.name === 'Custom Exercise')).toBe(false);
+      // Should only see shared exercise
+      expect(exercises.every(e => e.isShared === true)).toBe(true);
+      expect(exercises.some(e => e.name === 'Shared Exercise')).toBe(true);
+      expect(exercises.some(e => e.name === 'Org Exercise')).toBe(false);
     });
   });
 
@@ -294,38 +258,40 @@ describe('ExerciseRepository', () => {
     it('should return exercises filtered by category', async () => {
       const { organization, user } = await createTestData();
 
+      // Create strength exercise
       await exerciseRepository.create(
         {
-          name: 'Strength Exercise',
+          name: 'Push-up',
           category: ExerciseCategory.STRENGTH,
-          bodyPart: 'Arms',
+          bodyPart: 'Chest',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Lift'],
+          instructions: 'Lower and raise body',
         },
         organization.id,
         user.id
       );
 
+      // Create flexibility exercise
       await exerciseRepository.create(
         {
-          name: 'Flexibility Exercise',
+          name: 'Hamstring Stretch',
           category: ExerciseCategory.FLEXIBILITY,
           bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Stretch'],
+          instructions: 'Stretch hamstrings',
         },
         organization.id,
         user.id
       );
 
-      const strengthExercises = await exerciseRepository.findByCategory(
+      const exercises = await exerciseRepository.findByCategory(
         ExerciseCategory.STRENGTH,
         organization.id
       );
 
-      expect(strengthExercises).toHaveLength(1);
-      expect(strengthExercises[0].name).toBe('Strength Exercise');
-      expect(strengthExercises[0].category).toBe(ExerciseCategory.STRENGTH);
+      expect(exercises.every(e => e.category === ExerciseCategory.STRENGTH)).toBe(true);
+      expect(exercises.some(e => e.name === 'Push-up')).toBe(true);
+      expect(exercises.some(e => e.name === 'Hamstring Stretch')).toBe(false);
     });
   });
 
@@ -333,35 +299,37 @@ describe('ExerciseRepository', () => {
     it('should return exercises filtered by body part', async () => {
       const { organization, user } = await createTestData();
 
+      // Create shoulder exercise
       await exerciseRepository.create(
         {
-          name: 'Shoulder Exercise',
+          name: 'Shoulder Press',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Shoulder',
-          difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Press'],
+          difficultyLevel: DifficultyLevel.INTERMEDIATE,
+          instructions: 'Press overhead',
         },
         organization.id,
         user.id
       );
 
+      // Create leg exercise
       await exerciseRepository.create(
         {
-          name: 'Leg Exercise',
+          name: 'Squat',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Legs',
-          difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Squat'],
+          difficultyLevel: DifficultyLevel.INTERMEDIATE,
+          instructions: 'Lower and raise',
         },
         organization.id,
         user.id
       );
 
-      const shoulderExercises = await exerciseRepository.findByBodyPart('Shoulder', organization.id);
+      const exercises = await exerciseRepository.findByBodyPart('Shoulder', organization.id);
 
-      expect(shoulderExercises).toHaveLength(1);
-      expect(shoulderExercises[0].name).toBe('Shoulder Exercise');
-      expect(shoulderExercises[0].bodyPart).toBe('Shoulder');
+      expect(exercises.every(e => e.bodyPart === 'Shoulder')).toBe(true);
+      expect(exercises.some(e => e.name === 'Shoulder Press')).toBe(true);
+      expect(exercises.some(e => e.name === 'Squat')).toBe(false);
     });
   });
 
@@ -371,23 +339,11 @@ describe('ExerciseRepository', () => {
 
       await exerciseRepository.create(
         {
-          name: 'Push-Up',
-          category: ExerciseCategory.STRENGTH,
-          bodyPart: 'Chest',
-          difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Push up'],
-        },
-        organization.id,
-        user.id
-      );
-
-      await exerciseRepository.create(
-        {
           name: 'Wall Push-Up',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Chest',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Push against wall'],
+          instructions: 'Push against wall',
         },
         organization.id,
         user.id
@@ -398,17 +354,18 @@ describe('ExerciseRepository', () => {
           name: 'Squat',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Legs',
-          difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Squat down'],
+          difficultyLevel: DifficultyLevel.INTERMEDIATE,
+          instructions: 'Lower down',
         },
         organization.id,
         user.id
       );
 
-      const results = await exerciseRepository.searchByName('push', organization.id);
+      const exercises = await exerciseRepository.searchByName('push', organization.id);
 
-      expect(results).toHaveLength(2);
-      expect(results.every(e => e.name.toLowerCase().includes('push'))).toBe(true);
+      expect(exercises.length).toBeGreaterThan(0);
+      expect(exercises.some(e => e.name === 'Wall Push-Up')).toBe(true);
+      expect(exercises.some(e => e.name === 'Squat')).toBe(false);
     });
 
     it('should be case insensitive', async () => {
@@ -416,20 +373,20 @@ describe('ExerciseRepository', () => {
 
       await exerciseRepository.create(
         {
-          name: 'Push-Up',
+          name: 'Wall Push-Up',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Chest',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Push up'],
+          instructions: 'Push against wall',
         },
         organization.id,
         user.id
       );
 
-      const results = await exerciseRepository.searchByName('PUSH', organization.id);
+      const exercises = await exerciseRepository.searchByName('WALL', organization.id);
 
-      expect(results).toHaveLength(1);
-      expect(results[0].name).toBe('Push-Up');
+      expect(exercises.length).toBeGreaterThan(0);
+      expect(exercises.some(e => e.name === 'Wall Push-Up')).toBe(true);
     });
   });
 
@@ -443,16 +400,20 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
         organization.id,
         user.id
       );
 
-      const found = await exerciseRepository.findByIdForOrganization(created.id, organization.id);
+      const found = await exerciseRepository.findByIdForOrganization(
+        created.id,
+        organization.id
+      );
 
       expect(found).not.toBeNull();
       expect(found?.id).toBe(created.id);
+      expect(found?.name).toBe('Custom Exercise');
     });
 
     it('should find shared exercise', async () => {
@@ -461,46 +422,46 @@ describe('ExerciseRepository', () => {
       const created = await exerciseRepository.create(
         {
           name: 'Shared Exercise',
-          category: ExerciseCategory.STRENGTH,
-          bodyPart: 'Arms',
+          category: ExerciseCategory.FLEXIBILITY,
+          bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Stretch',
           isShared: true,
         },
         null,
         user.id
       );
 
-      const found = await exerciseRepository.findByIdForOrganization(created.id, organization.id);
+      const found = await exerciseRepository.findByIdForOrganization(
+        created.id,
+        organization.id
+      );
 
       expect(found).not.toBeNull();
       expect(found?.id).toBe(created.id);
+      expect(found?.name).toBe('Shared Exercise');
     });
 
     it('should not find other organizations exercise', async () => {
-      const { organization, user } = await createTestData();
-
-      // Create second organization
-      const org2Result = await query(
-        `INSERT INTO organizations (name, type, hipaa_agreed, hipaa_agreed_date)
-         VALUES ($1, $2, $3, $4) RETURNING *`,
-        ['Other Clinic', 'SMALL_CLINIC', true, new Date()]
-      );
-      const org2 = org2Result.rows[0];
+      const data1 = await createTestData();
+      const data2 = await createTestData();
 
       const created = await exerciseRepository.create(
         {
-          name: 'Org2 Exercise',
+          name: 'Org 1 Exercise',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
-        org2.id,
-        user.id
+        data1.organization.id,
+        data1.user.id
       );
 
-      const found = await exerciseRepository.findByIdForOrganization(created.id, organization.id);
+      const found = await exerciseRepository.findByIdForOrganization(
+        created.id,
+        data2.organization.id
+      );
 
       expect(found).toBeNull();
     });
@@ -512,12 +473,11 @@ describe('ExerciseRepository', () => {
 
       const created = await exerciseRepository.create(
         {
-          name: 'Original Name',
-          description: 'Original description',
+          name: 'Old Name',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Original'],
+          instructions: 'Old instructions',
         },
         organization.id,
         user.id
@@ -526,44 +486,40 @@ describe('ExerciseRepository', () => {
       const updated = await exerciseRepository.update(
         created.id,
         {
-          name: 'Updated Name',
-          description: 'Updated description',
-          difficultyLevel: DifficultyLevel.ADVANCED,
+          name: 'New Name',
+          instructions: 'New instructions',
         },
-        organization.id
-      );
-
-      expect(updated.name).toBe('Updated Name');
-      expect(updated.description).toBe('Updated description');
-      expect(updated.difficultyLevel).toBe(DifficultyLevel.ADVANCED);
-      expect(updated.bodyPart).toBe('Arms'); // Unchanged
-    });
-
-    it('should not update exercise from different organization', async () => {
-      const { organization, user } = await createTestData();
-
-      // Create second organization
-      const org2Result = await query(
-        `INSERT INTO organizations (name, type, hipaa_agreed, hipaa_agreed_date)
-         VALUES ($1, $2, $3, $4) RETURNING *`,
-        ['Other Clinic', 'SMALL_CLINIC', true, new Date()]
-      );
-      const org2 = org2Result.rows[0];
-
-      const created = await exerciseRepository.create(
-        {
-          name: 'Exercise',
-          category: ExerciseCategory.STRENGTH,
-          bodyPart: 'Arms',
-          difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
-        },
-        org2.id,
+        organization.id,
         user.id
       );
 
+      expect(updated.name).toBe('New Name');
+      expect(updated.instructions).toBe('New instructions');
+    });
+
+    it('should not update exercise from different organization', async () => {
+      const data1 = await createTestData();
+      const data2 = await createTestData();
+
+      const created = await exerciseRepository.create(
+        {
+          name: 'Org 1 Exercise',
+          category: ExerciseCategory.STRENGTH,
+          bodyPart: 'Arms',
+          difficultyLevel: DifficultyLevel.BEGINNER,
+          instructions: 'Do it',
+        },
+        data1.organization.id,
+        data1.user.id
+      );
+
       await expect(
-        exerciseRepository.update(created.id, { name: 'Updated' }, organization.id)
+        exerciseRepository.update(
+          created.id,
+          { name: 'Hacked' },
+          data2.organization.id,
+          data2.user.id
+        )
       ).rejects.toThrow();
     });
   });
@@ -574,46 +530,45 @@ describe('ExerciseRepository', () => {
 
       const created = await exerciseRepository.create(
         {
-          name: 'Exercise to Delete',
+          name: 'To Delete',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
         organization.id,
         user.id
       );
 
-      await exerciseRepository.delete(created.id, organization.id);
+      await exerciseRepository.hardDelete(created.id, organization.id, 'Exercise');
 
       const found = await exerciseRepository.findById(created.id);
       expect(found).toBeNull();
     });
 
     it('should not delete exercise from different organization', async () => {
-      const { organization, user } = await createTestData();
-
-      // Create second organization
-      const org2Result = await query(
-        `INSERT INTO organizations (name, type, hipaa_agreed, hipaa_agreed_date)
-         VALUES ($1, $2, $3, $4) RETURNING *`,
-        ['Other Clinic', 'SMALL_CLINIC', true, new Date()]
-      );
-      const org2 = org2Result.rows[0];
+      const data1 = await createTestData();
+      const data2 = await createTestData();
 
       const created = await exerciseRepository.create(
         {
-          name: 'Exercise',
+          name: 'Org 1 Exercise',
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
-        org2.id,
-        user.id
+        data1.organization.id,
+        data1.user.id
       );
 
-      await expect(exerciseRepository.delete(created.id, organization.id)).rejects.toThrow();
+      await expect(
+        exerciseRepository.hardDelete(
+          created.id,
+          data2.organization.id,
+          'Exercise'
+        )
+      ).rejects.toThrow();
     });
   });
 
@@ -628,7 +583,7 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.STRENGTH,
           bodyPart: 'Arms',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Do it'],
+          instructions: 'Do it',
         },
         organization.id,
         user.id
@@ -640,15 +595,15 @@ describe('ExerciseRepository', () => {
           category: ExerciseCategory.FLEXIBILITY,
           bodyPart: 'Legs',
           difficultyLevel: DifficultyLevel.BEGINNER,
-          instructions: ['Stretch'],
+          instructions: 'Stretch',
         },
         organization.id,
         user.id
       );
 
-      const count = await exerciseRepository.count(organization.id);
+      const count = await exerciseRepository.countByOrganization(organization.id);
 
-      expect(count).toBe(2);
+      expect(count).toBeGreaterThanOrEqual(2);
     });
   });
 });

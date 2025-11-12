@@ -39,50 +39,38 @@ type ResolverParent = Record<string, never>;
 function mapUser(row: {
   id: string;
   email: string;
-  name: string;
+  first_name: string;
+  last_name: string;
   role: string;
   organization_id: string;
-  license_number?: string;
-  license_state?: string;
-  license_expiry?: Date | string;
-  npi?: string;
-  specialization?: string;
+  phone?: string;
   mfa_enabled?: boolean;
   last_login?: Date | string;
   is_active?: boolean;
-  hipaa_training_completed?: boolean;
-  hipaa_training_date?: Date | string;
+  email_verified?: boolean;
   created_at?: Date;
   updated_at?: Date;
 }) {
   return {
     id: row.id,
     email: row.email,
-    name: row.name,
+    firstName: row.first_name,
+    lastName: row.last_name,
     role: row.role,
     organizationId: row.organization_id,
-    licenseNumber: row.license_number,
-    licenseState: row.license_state,
-    licenseExpiry: row.license_expiry instanceof Date
-      ? row.license_expiry.toISOString()
-      : row.license_expiry,
-    npi: row.npi,
-    specialization: row.specialization,
+    phone: row.phone,
     mfaEnabled: row.mfa_enabled ?? false,
     lastLogin: row.last_login instanceof Date
       ? row.last_login.toISOString()
       : row.last_login,
     isActive: row.is_active ?? true,
-    hipaaTrainingCompleted: row.hipaa_training_completed ?? false,
-    hipaaTrainingDate: row.hipaa_training_date instanceof Date
-      ? row.hipaa_training_date.toISOString()
-      : row.hipaa_training_date,
+    emailVerified: row.email_verified ?? false,
     createdAt: row.created_at instanceof Date
       ? row.created_at.toISOString()
-      : row.created_at,
+      : (row.created_at as string | undefined),
     updatedAt: row.updated_at instanceof Date
       ? row.updated_at.toISOString()
-      : row.updated_at,
+      : (row.updated_at as string | undefined),
   };
 }
 
@@ -96,23 +84,24 @@ function mapAuthResult(result: {
   user: {
     id: string;
     email: string;
-    name: string;
+    first_name?: string;
+    last_name?: string;
+    name?: string;  // Legacy field for backwards compatibility
     role: string;
-    organization_id?: string;  // Optional to match service response
-    license_number?: string;
-    license_state?: string;
-    license_expiry?: Date | string;
-    npi?: string;
-    specialization?: string;
+    organization_id?: string;
+    phone?: string;
     mfa_enabled?: boolean;
     last_login?: Date | string;
     is_active?: boolean;
-    hipaa_training_completed?: boolean;
-    hipaa_training_date?: Date | string;
+    email_verified?: boolean;
     created_at?: Date;
     updated_at?: Date;
   };
 }): AuthResult {
+  // Support both new schema (first_name/last_name) and legacy (name)
+  const firstName = result.user.first_name || result.user.name?.split(' ')[0] || '';
+  const lastName = result.user.last_name || result.user.name?.split(' ').slice(1).join(' ') || '';
+
   return {
     token: result.token,
     refreshToken: result.refreshToken,
@@ -120,31 +109,23 @@ function mapAuthResult(result: {
     user: {
       id: result.user.id,
       email: result.user.email,
-      name: result.user.name,
+      firstName,
+      lastName,
       role: result.user.role,
       organizationId: result.user.organization_id || '',
-      licenseNumber: result.user.license_number,
-      licenseState: result.user.license_state,
-      licenseExpiry: result.user.license_expiry instanceof Date
-        ? result.user.license_expiry.toISOString()
-        : result.user.license_expiry,
-      npi: result.user.npi,
-      specialization: result.user.specialization,
+      phone: result.user.phone,
       mfaEnabled: result.user.mfa_enabled ?? false,
       lastLogin: result.user.last_login instanceof Date
         ? result.user.last_login.toISOString()
         : result.user.last_login,
       isActive: result.user.is_active ?? true,
-      hipaaTrainingCompleted: result.user.hipaa_training_completed ?? false,
-      hipaaTrainingDate: result.user.hipaa_training_date instanceof Date
-        ? result.user.hipaa_training_date.toISOString()
-        : result.user.hipaa_training_date,
+      emailVerified: result.user.email_verified ?? false,
       createdAt: result.user.created_at instanceof Date
         ? result.user.created_at.toISOString()
-        : result.user.created_at,
+        : (result.user.created_at as string | undefined),
       updatedAt: result.user.updated_at instanceof Date
         ? result.user.updated_at.toISOString()
-        : result.user.updated_at,
+        : (result.user.updated_at as string | undefined),
     },
   };
 }

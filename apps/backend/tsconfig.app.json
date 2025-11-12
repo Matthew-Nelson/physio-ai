@@ -21,7 +21,7 @@
       "@physio-ai/utils": ["libs/utils/dist/index.d.ts"]
     }
   },
-  "include": ["src/**/*.ts", "tests/unit/hipaa-compliance.test.ts"],
+  "include": ["src/**/*.ts"],
   "exclude": [
     "out-tsc",
     "dist",

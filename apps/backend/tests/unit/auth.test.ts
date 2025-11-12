@@ -36,8 +36,8 @@ describe('Authentication & Session Security', () => {
   beforeEach(async () => {
     // Create test organization
     const orgResult = await client.query(`
-      INSERT INTO organizations (name, type, hipaa_agreed)
-      VALUES ('Test Clinic', 'SOLO', true)
+      INSERT INTO organizations (name, type, hipaa_privacy_rule_agreed, hipaa_security_rule_compliant, baa_signed)
+      VALUES ('Test Clinic', 'SOLO', true, true, true)
       RETURNING id
     `);
     testOrgId = orgResult.rows[0].id;
@@ -389,7 +389,7 @@ describe('Authentication & Session Security', () => {
       const result = await client.query(`
         SELECT * FROM audit_logs
         WHERE user_id = $1 AND action = 'LOGIN_SUCCESS'
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -409,7 +409,7 @@ describe('Authentication & Session Security', () => {
       const result = await client.query(`
         SELECT * FROM audit_logs
         WHERE user_id = $1 AND action = 'LOGIN_FAILED'
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 1
       `, [testUserId]);
 
@@ -432,20 +432,20 @@ describe('Authentication & Session Security', () => {
       });
 
       const result = await client.query(`
-        SELECT hash, previous_hash FROM audit_logs
+        SELECT log_hash, previous_log_hash FROM audit_logs
         WHERE user_id = $1
-        ORDER BY timestamp DESC
+        ORDER BY created_at DESC
         LIMIT 2
       `, [testUserId]);
 
-      // Each log should have hash and previous_hash
-      expect(result.rows[0].hash).toBeDefined();
-      expect(result.rows[0].previous_hash).toBeDefined();
-      expect(result.rows[1].hash).toBeDefined();
-      expect(result.rows[1].previous_hash).toBeDefined();
+      // Each log should have log_hash and previous_log_hash
+      expect(result.rows[0].log_hash).toBeDefined();
+      expect(result.rows[0].previous_log_hash).toBeDefined();
+      expect(result.rows[1].log_hash).toBeDefined();
+      expect(result.rows[1].previous_log_hash).toBeDefined();
 
-      // Second log's previous_hash should reference first log's hash
-      expect(result.rows[0].previous_hash).toBe(result.rows[1].hash);
+      // Second log's previous_log_hash should reference first log's log_hash
+      expect(result.rows[0].previous_log_hash).toBe(result.rows[1].log_hash);
     });
   });
 

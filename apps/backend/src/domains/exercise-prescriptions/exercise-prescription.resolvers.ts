@@ -64,7 +64,7 @@ export const exercisePrescriptionQueries = {
         ResourceType.EXERCISE_PRESCRIPTION,
         id,
         'VIEW',
-        { prescriptionName: prescription.prescriptionName }
+        { prescriptionName: prescription.name }
       );
     }
 
@@ -187,7 +187,8 @@ export const exercisePrescriptionMutations = {
     const prescription = await exercisePrescriptionRepository.create(
       validatedInput,
       orgId,
-      userId
+      userId, // prescribedBy
+      userId  // createdBy
     );
 
     if (context.user) {
@@ -197,7 +198,7 @@ export const exercisePrescriptionMutations = {
         prescription.id,
         {
           patientId: input.patientId,
-          prescriptionName: input.prescriptionName,
+          prescriptionName: validatedInput.name,
         }
       );
     }
@@ -212,6 +213,7 @@ export const exercisePrescriptionMutations = {
   ) => {
     requireStaff(context);
     const orgId = getOrganizationId(context);
+    const userId = getUserId(context);
 
     // Validate input with Zod (runtime validation)
     const validatedInput = UpdateExercisePrescriptionSchema.parse(input) as UpdateExercisePrescriptionInput;
@@ -219,7 +221,8 @@ export const exercisePrescriptionMutations = {
     const prescription = await exercisePrescriptionRepository.update(
       id,
       validatedInput,
-      orgId
+      orgId,
+      userId
     );
 
     if (context.user) {
@@ -336,7 +339,6 @@ export const exercisePrescriptionMutations = {
         {
           prescriptionId: input.prescriptionId,
           exerciseId: input.exerciseId,
-          customExerciseName: input.customExerciseName,
         }
       );
     }

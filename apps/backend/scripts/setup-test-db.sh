@@ -12,7 +12,7 @@ DB_USER="matthewnelson"
 DB_HOST="localhost"
 DB_PORT="5432"
 TEST_DB_NAME="physio_ai_test"
-MAIN_DB_NAME="physio_ai_hipaa"
+MAIN_DB_NAME="physio_ai"
 
 # Check if PostgreSQL is running
 if ! pg_isready -h $DB_HOST -p $DB_PORT > /dev/null 2>&1; then

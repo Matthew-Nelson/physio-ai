@@ -9,65 +9,44 @@ import { z } from 'zod';
 import { uuid, dateTime, nonEmptyString } from '../validators/common.js';
 
 /**
- * Enum for appointment status values
+ * Enum for appointment status values (lowercase to match database)
  */
 export const AppointmentStatusEnum = z.enum([
-  'SCHEDULED',
-  'CONFIRMED',
-  'IN_PROGRESS',
-  'COMPLETED',
-  'CANCELLED',
-  'NO_SHOW',
+  'scheduled',
+  'confirmed',
+  'arrived',
+  'completed',
+  'cancelled',
+  'no-show',
 ]);
 
 /**
  * Schema for createAppointment mutation
- * Validates appointment creation with time range validation
+ * Validates appointment creation with date and duration
  */
-export const CreateAppointmentSchema = z
-  .object({
-    patientId: uuid,
-    caseId: uuid.optional(),
-    scheduledStart: dateTime,
-    scheduledEnd: dateTime,
-    appointmentType: nonEmptyString('Appointment type', 100),
-    notes: z.string().max(2000).optional(),
-  })
-  .refine(
-    (data: { scheduledStart: string; scheduledEnd: string }) => {
-      return new Date(data.scheduledEnd) > new Date(data.scheduledStart);
-    },
-    {
-      message: 'Scheduled end must be after scheduled start',
-      path: ['scheduledEnd'],
-    }
-  );
+export const CreateAppointmentSchema = z.object({
+  patientId: uuid,
+  caseId: uuid.optional(),
+  appointmentDate: dateTime,
+  durationMinutes: z.number().int().min(1, 'Duration must be at least 1 minute').max(480, 'Duration cannot exceed 8 hours').optional(),
+  appointmentType: nonEmptyString('Appointment type', 100).optional(),
+  reason: z.string().max(1000).optional(),
+  notes: z.string().max(2000).optional(),
+});
 
 /**
  * Schema for updateAppointment mutation
- * Validates partial appointment updates with conditional time validation
+ * Validates partial appointment updates
  */
-export const UpdateAppointmentSchema = z
-  .object({
-    scheduledStart: dateTime.optional(),
-    scheduledEnd: dateTime.optional(),
-    status: AppointmentStatusEnum.optional(),
-    notes: z.string().max(2000).optional(),
-    actualStart: dateTime.optional(),
-    actualEnd: dateTime.optional(),
-  })
-  .refine(
-    (data: { scheduledStart?: string; scheduledEnd?: string }) => {
-      if (data.scheduledStart && data.scheduledEnd) {
-        return new Date(data.scheduledEnd) > new Date(data.scheduledStart);
-      }
-      return true;
-    },
-    {
-      message: 'Scheduled end must be after scheduled start',
-      path: ['scheduledEnd'],
-    }
-  );
+export const UpdateAppointmentSchema = z.object({
+  appointmentDate: dateTime.optional(),
+  durationMinutes: z.number().int().min(1).max(480).optional(),
+  status: AppointmentStatusEnum.optional(),
+  appointmentType: z.string().max(100).optional(),
+  reason: z.string().max(1000).optional(),
+  notes: z.string().max(2000).optional(),
+  encounterId: uuid.optional(),
+});
 
 /**
  * Schema for cancelAppointment mutation

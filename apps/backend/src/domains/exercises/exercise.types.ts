@@ -43,18 +43,19 @@ export interface Exercise {
   name: string;
   description?: string;
   category: ExerciseCategory;
-  joint?: string;
-  movement?: string;
-  movementType?: MovementType;
-  bodyPart: string;
-  difficultyLevel: DifficultyLevel;
-  equipmentNeeded?: string[];
-  instructions: string[];
-  precautions?: string[];
-  contraindications?: string[];
-  durationMinutes?: number;
+  bodyPart?: string;
+  muscleGroups?: string[];
+  difficultyLevel?: DifficultyLevel;
+  instructions?: string;
+  precautions?: string;
+  contraindications?: string;
+  videoUrl?: string;
+  imageUrl?: string;
+  demonstrationMediaId?: string;
   isShared: boolean;
-  createdBy: string;
+  isActive: boolean;
+  createdBy?: string;
+  updatedBy?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,22 +65,23 @@ export interface Exercise {
  */
 export interface DbExercise {
   id: string;
-  organization_id?: string;
+  organization_id: string | null;
   name: string;
-  description?: string;
-  category: ExerciseCategory;
-  joint?: string;
-  movement?: string;
-  movement_type?: MovementType;
-  body_part: string;
-  difficulty_level: DifficultyLevel;
-  equipment_needed?: string[];
-  instructions: string[];
-  precautions?: string[];
-  contraindications?: string[];
-  duration_minutes?: number;
+  description: string | null;
+  category: string | null;
+  body_part: string | null;
+  muscle_groups: string[] | null;
+  difficulty_level: string | null;
+  instructions: string | null;
+  precautions: string | null;
+  contraindications: string | null;
+  video_url: string | null;
+  image_url: string | null;
+  demonstration_media_id: string | null;
   is_shared: boolean;
-  created_by: string;
+  is_active: boolean;
+  created_by: string | null;
+  updated_by: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -90,17 +92,16 @@ export interface DbExercise {
 export interface CreateExerciseInput {
   name: string;
   description?: string;
-  category: ExerciseCategory;
-  joint?: string;
-  movement?: string;
-  movementType?: MovementType;
-  bodyPart: string;
-  difficultyLevel: DifficultyLevel;
-  equipmentNeeded?: string[];
-  instructions: string[];
-  precautions?: string[];
-  contraindications?: string[];
-  durationMinutes?: number;
+  category?: ExerciseCategory;
+  bodyPart?: string;
+  muscleGroups?: string[];
+  difficultyLevel?: DifficultyLevel;
+  instructions?: string;
+  precautions?: string;
+  contraindications?: string;
+  videoUrl?: string;
+  imageUrl?: string;
+  demonstrationMediaId?: string;
   isShared?: boolean;
 }
 
@@ -111,14 +112,14 @@ export interface UpdateExerciseInput {
   name?: string;
   description?: string;
   category?: ExerciseCategory;
-  joint?: string;
-  movement?: string;
-  movementType?: MovementType;
   bodyPart?: string;
+  muscleGroups?: string[];
   difficultyLevel?: DifficultyLevel;
-  equipmentNeeded?: string[];
-  instructions?: string[];
-  precautions?: string[];
-  contraindications?: string[];
-  durationMinutes?: number;
+  instructions?: string;
+  precautions?: string;
+  contraindications?: string;
+  videoUrl?: string;
+  imageUrl?: string;
+  demonstrationMediaId?: string;
+  isActive?: boolean;
 }
