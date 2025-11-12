@@ -159,10 +159,30 @@ jobs:
           done
           echo "✅ PostgreSQL is ready!"
 
-      - name: 🗄️ Run database migrations
+      - name: 🗄️ Initialize test database (run migrations)
         run: |
           echo "Running migrations on test database..."
           node apps/backend/migrate-database.js
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
+
+      - name: ✅ Verify migrations succeeded
+        run: |
+          echo "Verifying migration success..."
+          TABLE_COUNT=$(psql $DATABASE_URL -t -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE';")
+          echo "Found $TABLE_COUNT tables in database"
+
+          # Verify schema_migrations table exists
+          echo "Checking for schema_migrations table..."
+          psql $DATABASE_URL -t -c "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_schema='public' AND table_name='schema_migrations');" | grep -q 't' || (echo "❌ schema_migrations table not found!" && exit 1)
+
+          # Verify at least the expected number of tables exist (should be 46+ based on migration 001)
+          if [ "$TABLE_COUNT" -lt 40 ]; then
+            echo "❌ Expected at least 40 tables, found $TABLE_COUNT"
+            exit 1
+          fi
+
+          echo "✅ Database initialization verified: $TABLE_COUNT tables created"
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
 
@@ -171,6 +191,26 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/physio_ai_test
           NODE_ENV: test
+
+      - name: 📋 Show test summary on failure
+        if: failure()
+        run: |
+          echo "::error::Tests failed. Check artifacts for detailed HTML report."
+          echo ""
+          echo "Failed test summary:"
+          if [ -f test-results/junit.xml ]; then
+            # Extract and display failed test names
+            grep -o 'name="[^"]*".*failures="[1-9][^"]*"' test-results/junit.xml | sed 's/name="\([^"]*\)".*/  ❌ \1/' || echo "No JUnit XML failures found"
+
+            # Show error messages if available
+            echo ""
+            echo "Error details:"
+            grep -A 2 "<failure" test-results/junit.xml | grep -v "^--$" || echo "No detailed error messages in JUnit XML"
+          else
+            echo "⚠️  test-results/junit.xml not found"
+          fi
+          echo ""
+          echo "💡 View full test report in artifacts: test-results/test-report.html"
 
       - name: 📊 Upload coverage reports
         uses: actions/upload-artifact@v4

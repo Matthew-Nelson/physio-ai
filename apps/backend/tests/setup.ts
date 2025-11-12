@@ -10,10 +10,15 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 // Override DATABASE_URL to use test database
-process.env.DATABASE_URL = process.env.DATABASE_URL?.replace(
-  'physio_ai',
-  'physio_ai_test'
-) || 'postgresql://matthewnelson@localhost:5432/physio_ai_test';
+// Check if DATABASE_URL already points to test database (avoid double replacement in CI)
+if (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('physio_ai_test')) {
+  // Local environment: Replace 'physio_ai' with 'physio_ai_test'
+  process.env.DATABASE_URL = process.env.DATABASE_URL.replace('physio_ai', 'physio_ai_test');
+} else if (!process.env.DATABASE_URL) {
+  // No DATABASE_URL set: Use default test database
+  process.env.DATABASE_URL = 'postgresql://matthewnelson@localhost:5432/physio_ai_test';
+}
+// else: DATABASE_URL already points to physio_ai_test (CI environment) - use as-is
 
 // Global test database client
 let testClient: Client | null = null;
@@ -32,6 +37,7 @@ export async function setupTestDatabase(): Promise<Client> {
   try {
     await testClient.connect();
     console.log('✅ Connected to test database:', process.env.DATABASE_URL?.split('@')[1]);
+    console.log('   Full connection string (masked):', process.env.DATABASE_URL?.replace(/\/\/[^:]+:[^@]+@/, '//****:****@'));
 
     // Verify schema_migrations table exists (indicates migrations have been run)
     const result = await testClient.query(`
