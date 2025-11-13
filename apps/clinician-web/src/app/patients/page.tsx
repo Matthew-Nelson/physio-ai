@@ -61,7 +61,7 @@ export default function PatientsPage() {
       dateOfBirth: p.dateOfBirth,
       medicalRecordNumber: p.medicalRecordNumber,
       status: p.isActive ? 'active' : 'inactive',
-      assignedClinician: p.assignedClinician?.name,
+      assignedClinician: p.assignedClinician ? `${p.assignedClinician.firstName} ${p.assignedClinician.lastName}` : null,
       assignedClinicianId: p.assignedClinicianId,
       activeCases: p.activeCases || [],
       activeCasesCount: p.activeCases?.length || 0,

@@ -58,7 +58,7 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
         email: patient.email || '',
         phone: patient.phone || '',
         dateOfBirth: patient.dateOfBirth?.split('T')[0] || '',
-        gender: patient.gender || '',
+        sex: patient.sex || '',
         medicalRecordNumber: patient.medicalRecordNumber || '',
         isActive: patient.isActive !== undefined ? patient.isActive : true,
         medicalHistory: {
@@ -94,7 +94,7 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
             email: data.email || undefined,
             phone: data.phone || undefined,
             dateOfBirth: data.dateOfBirth,
-            gender: data.gender || undefined,
+            sex: data.sex || undefined,
             medicalRecordNumber: data.medicalRecordNumber || undefined,
             isActive: data.isActive,
             medicalHistory: data.medicalHistory,
@@ -175,7 +175,7 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
             </div>
           </div>
 
-          {/* Date of Birth & Gender */}
+          {/* Date of Birth & Sex */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="edit-dateOfBirth" className="flex items-center gap-2">
@@ -196,9 +196,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-gender">Gender</Label>
+              <Label htmlFor="edit-sex">Sex</Label>
               <Controller
-                name="gender"
+                name="sex"
                 control={control}
                 render={({ field }) => (
                   <Select
@@ -206,8 +206,8 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
                     onValueChange={field.onChange}
                     disabled={isSubmitting}
                   >
-                    <SelectTrigger aria-invalid={errors.gender ? 'true' : 'false'}>
-                      <SelectValue placeholder="Select gender" />
+                    <SelectTrigger aria-invalid={errors.sex ? 'true' : 'false'}>
+                      <SelectValue placeholder="Select sex" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="male">Male</SelectItem>
@@ -218,9 +218,9 @@ export function EditPatientModal({ open, onOpenChange, patient }: EditPatientMod
                   </Select>
                 )}
               />
-              {errors.gender && (
+              {errors.sex && (
                 <p className="text-sm text-destructive mt-1">
-                  {errors.gender.message}
+                  {errors.sex.message}
                 </p>
               )}
             </div>

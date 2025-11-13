@@ -295,8 +295,8 @@ export default function PatientDetailPage() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Gender</p>
-                    <p className="text-base">{patient.gender || 'Not specified'}</p>
+                    <p className="text-sm font-medium text-muted-foreground">Sex</p>
+                    <p className="text-base">{patient.sex || 'Not specified'}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">Medical Record Number</p>
@@ -324,7 +324,7 @@ export default function PatientDetailPage() {
                       Assigned Clinician
                     </p>
                     <p className="text-base">
-                      {patient.assignedClinician?.name || 'Unassigned'}
+                      {patient.assignedClinician ? `${patient.assignedClinician.firstName} ${patient.assignedClinician.lastName}` : 'Unassigned'}
                       {patient.assignedClinician?.licenseNumber && (
                         <span className="text-sm text-muted-foreground ml-2">
                           ({patient.assignedClinician.licenseNumber})
@@ -504,7 +504,7 @@ export default function PatientDetailPage() {
                             )}
                           </div>
                           {caseItem.assignedClinician && (
-                            <span>Clinician: {caseItem.assignedClinician.name}</span>
+                            <span>Clinician: {caseItem.assignedClinician.firstName} {caseItem.assignedClinician.lastName}</span>
                           )}
                         </div>
                       </div>
@@ -682,7 +682,7 @@ export default function PatientDetailPage() {
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              {formatDate(session.sessionDate)} • {session.clinician.name}
+                              {formatDate(session.sessionDate)} • {session.clinician.firstName} {session.clinician.lastName}
                             </p>
                           </div>
                         </div>
@@ -824,7 +824,7 @@ export default function PatientDetailPage() {
                       )}
 
                       <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Prescribed by {rx.clinician?.name}</span>
+                        <span>Prescribed by {rx.clinician ? `${rx.clinician.firstName} ${rx.clinician.lastName}` : 'Unknown'}</span>
                         <span>{formatDate(rx.startDate)} - {rx.endDate ? formatDate(rx.endDate) : 'Ongoing'}</span>
                       </div>
                     </div>
@@ -863,7 +863,7 @@ export default function PatientDetailPage() {
                           <p className="text-sm font-medium">
                             {formatDate(session.sessionDate)} - {session.jointType}
                           </p>
-                          <p className="text-xs text-muted-foreground">{session.clinician.name}</p>
+                          <p className="text-xs text-muted-foreground">{session.clinician.firstName} {session.clinician.lastName}</p>
                         </div>
                         <div className="space-y-2 text-sm">
                           {session.subjective && (

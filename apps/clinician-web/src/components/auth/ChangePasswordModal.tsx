@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@apollo/client';
@@ -42,7 +42,7 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
     reValidateMode: 'onChange',  // After first submit, real-time validation
   });
 
-  const [changePassword] = useMutation(CHANGE_PASSWORD_MUTATION, {
+  const [changePassword, { error: mutationError }] = useMutation(CHANGE_PASSWORD_MUTATION, {
     onCompleted: () => {
       setSuccessMessage('Password changed successfully!');
       setServerError('');
@@ -53,11 +53,15 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
         onOpenChange(false);
       }, 2000);
     },
-    onError: (error) => {
-      setServerError(error.message || 'Failed to change password. Please try again.');
-      setSuccessMessage('');
-    },
   });
+
+  // Handle mutation errors using useEffect (Apollo v3.8+ pattern)
+  useEffect(() => {
+    if (mutationError) {
+      setServerError(mutationError.message || 'Failed to change password. Please try again.');
+      setSuccessMessage('');
+    }
+  }, [mutationError]);
 
   const onSubmit = async (data: ChangePasswordInput) => {
     setServerError('');
@@ -71,7 +75,7 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
         },
       });
     } catch (err) {
-      // Error handled by onError callback
+      // Error handled by useEffect watching mutationError
     }
   };
 

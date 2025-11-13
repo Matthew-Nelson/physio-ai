@@ -10,15 +10,14 @@ export const AUTHENTICATE_MUTATION = gql`
       user {
         id
         email
-        name
+        firstName
+        lastName
         role
         organizationId
         isActive
         mfaEnabled
+        emailVerified
         lastLogin
-        licenseNumber
-        licenseState
-        hipaaTrainingCompleted
         createdAt
       }
       token
@@ -34,11 +33,13 @@ export const REFRESH_TOKEN_MUTATION = gql`
       user {
         id
         email
-        name
+        firstName
+        lastName
         role
         organizationId
         isActive
         mfaEnabled
+        emailVerified
         lastLogin
         createdAt
       }
@@ -70,25 +71,32 @@ export const GET_ME = gql`
     me {
       id
       email
-      name
+      firstName
+      lastName
       role
       organizationId
       isActive
       mfaEnabled
+      emailVerified
       lastLogin
-      licenseNumber
-      licenseState
-      licenseExpiry
-      hipaaTrainingCompleted
-      hipaaTrainingDate
       createdAt
+      updatedAt
       organization {
         id
         name
         type
+        subdomain
         email
         phone
-        hipaaAgreed
+        address
+        hipaaPrivacyRuleAgreed
+        hipaaPrivacyRuleAgreedDate
+        hipaaSecurityRuleCompliant
+        lastHipaaSecurityAuditDate
+        baaSigned
+        baaSignedDate
+        designatedPrivacyOfficial
+        designatedSecurityOfficial
       }
     }
   }
@@ -99,11 +107,12 @@ export const CREATE_USER_MUTATION = gql`
     createUser(input: $input) {
       id
       email
-      name
+      firstName
+      lastName
       role
       organizationId
-      licenseNumber
       isActive
+      createdAt
     }
   }
 `;
@@ -113,10 +122,9 @@ export const UPDATE_USER_MUTATION = gql`
     updateUser(id: $id, input: $input) {
       id
       email
-      name
-      licenseNumber
-      licenseState
-      licenseExpiry
+      firstName
+      lastName
+      updatedAt
     }
   }
 `;
@@ -134,7 +142,7 @@ export const GET_PATIENTS = gql`
       email
       phone
       dateOfBirth
-      gender
+      sex
       medicalRecordNumber
       isActive
       createdAt
@@ -142,8 +150,8 @@ export const GET_PATIENTS = gql`
       assignedClinicianId
       assignedClinician {
         id
-        name
-        licenseNumber
+        firstName
+        lastName
       }
       organization {
         id
@@ -168,7 +176,7 @@ export const GET_PATIENT = gql`
       email
       phone
       dateOfBirth
-      gender
+      sex
       medicalRecordNumber
       medicalHistory
       isActive
@@ -177,9 +185,9 @@ export const GET_PATIENT = gql`
       assignedClinicianId
       assignedClinician {
         id
-        name
+        firstName
+        lastName
         email
-        licenseNumber
       }
       organization {
         id
@@ -200,7 +208,7 @@ export const GET_PATIENT_DETAIL = gql`
       email
       phone
       dateOfBirth
-      gender
+      sex
       medicalRecordNumber
       medicalHistory
       isActive
@@ -209,9 +217,9 @@ export const GET_PATIENT_DETAIL = gql`
       assignedClinicianId
       assignedClinician {
         id
-        name
+        firstName
+        lastName
         email
-        licenseNumber
       }
       organization {
         id
@@ -236,7 +244,8 @@ export const GET_PATIENT_DETAIL = gql`
         visitsUsed
         assignedClinician {
           id
-          name
+          firstName
+          lastName
         }
         createdAt
       }
@@ -254,7 +263,8 @@ export const GET_PATIENT_DETAIL = gql`
       notes
       createdAt
       clinician {
-        name
+        firstName
+        lastName
       }
     }
 
@@ -294,7 +304,8 @@ export const GET_PATIENT_DETAIL = gql`
       createdAt
       clinician {
         id
-        name
+        firstName
+        lastName
       }
       case {
         id
@@ -826,7 +837,8 @@ export const GET_EXERCISE_PRESCRIPTIONS = gql`
       }
       clinician {
         id
-        name
+        firstName
+        lastName
       }
       case {
         id
@@ -873,7 +885,8 @@ export const GET_EXERCISE_PRESCRIPTION = gql`
       }
       clinician {
         id
-        name
+        firstName
+        lastName
       }
       case {
         id
@@ -1080,7 +1093,8 @@ export const GET_MY_EXERCISE_PRESCRIPTIONS = gql`
       updatedAt
       clinician {
         id
-        name
+        firstName
+        lastName
       }
       case {
         id
@@ -1155,7 +1169,8 @@ export const GET_APPOINTMENTS = gql`
       }
       clinician {
         id
-        name
+        firstName
+        lastName
       }
     }
   }

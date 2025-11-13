@@ -138,7 +138,7 @@ describe('Form Validation - P0 Schemas', () => {
         dateOfBirth: '1985-05-20',
         email: 'jane.smith@example.com',
         phone: '+12025551234',
-        gender: 'female',
+        sex: 'female',
         medicalRecordNumber: 'MRN-12345',
       };
 

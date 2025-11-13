@@ -30,7 +30,7 @@ export const CreatePatientSchema = z.object({
   firstName: nonEmptyString('First name', 100),
   lastName: nonEmptyString('Last name', 100),
   dateOfBirth: date,
-  gender: z.string().trim().max(50).optional(),
+  sex: z.string().trim().max(50).optional(),
   email: emailValidator.optional(),
   phone: phoneValidator,
   medicalRecordNumber: z.string().trim().max(50).optional(),

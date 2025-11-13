@@ -20,7 +20,8 @@ export interface User {
   id: string;
   email: string;
   role: UserRole;
-  name: string;
+  firstName: string;
+  lastName: string;
   organizationId?: string;
   mfaEnabled: boolean;
   lastLogin?: string;
@@ -35,7 +36,8 @@ export interface AuthPayload {
 
 export interface CreateUserInput {
   email: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   role: UserRole;
   organizationId?: string;
   password?: string;
@@ -43,7 +45,8 @@ export interface CreateUserInput {
 
 export interface UpdateUserInput {
   id: string;
-  name?: string;
+  firstName?: string;
+  lastName?: string;
   email?: string;
 }
 

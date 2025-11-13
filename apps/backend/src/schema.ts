@@ -12,6 +12,7 @@ import { authSchema } from './domains/auth';
 import { patientSchema } from './domains/patients';
 import { caseSchema } from './domains/cases';
 import { encounterSchema } from './domains/encounters';
+import { locationSchema } from './domains/locations';
 import { exerciseSchema } from './domains/exercises';
 import { exercisePrescriptionSchema } from './domains/exercise-prescriptions';
 import { allergyIntoleranceSchema } from './domains/allergy-intolerances';
@@ -74,6 +75,7 @@ export const typeDefs = [
   patientSchema,
   caseSchema,
   encounterSchema,
+  locationSchema,
   exerciseSchema,
   exercisePrescriptionSchema,
   allergyIntoleranceSchema,

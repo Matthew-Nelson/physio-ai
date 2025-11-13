@@ -175,7 +175,7 @@ export const patientResolvers = {
       const user = context.user;
 
       // Validate input with Zod (runtime validation)
-      const validatedInput = CreatePatientSchema.parse(args.input);
+      const validatedInput = CreatePatientSchema.parse(args.input) as CreatePatientInput;
 
       const patient = await patientRepository.create(validatedInput, orgId, userId);
 
@@ -207,7 +207,7 @@ export const patientResolvers = {
       const user = context.user;
 
       // Validate input with Zod (runtime validation)
-      const validatedInput = UpdatePatientSchema.parse(args.input);
+      const validatedInput = UpdatePatientSchema.parse(args.input) as UpdatePatientInput;
 
       const patient = await patientRepository.update(args.id, validatedInput, orgId, userId);
 

@@ -31,10 +31,10 @@ export function MainLayout({
 
   // Transform user data for the layout components
   const layoutUser = user ? {
-    name: user.name,
+    name: `${user.firstName} ${user.lastName}`,
     email: user.email,
     role: user.role,
-    avatar: `/avatars/${user.name.toLowerCase().replace(/\s+/g, '-')}.jpg`
+    avatar: `/avatars/${user.firstName.toLowerCase()}-${user.lastName.toLowerCase()}.jpg`
   } : undefined;
 
   return (

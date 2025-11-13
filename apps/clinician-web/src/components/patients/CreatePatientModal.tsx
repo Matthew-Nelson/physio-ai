@@ -44,7 +44,7 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
       email: '',
       phone: '',
       dateOfBirth: '',
-      gender: '',
+      sex: '',
       medicalRecordNumber: '',
     },
   });
@@ -67,7 +67,7 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
             email: data.email || undefined,
             phone: data.phone || undefined,
             dateOfBirth: data.dateOfBirth,
-            gender: data.gender || undefined,
+            sex: data.sex || undefined,
             medicalRecordNumber: data.medicalRecordNumber || undefined,
           },
         },
@@ -148,7 +148,7 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
             </div>
           </div>
 
-          {/* Date of Birth & Gender */}
+          {/* Date of Birth & Sex */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="dateOfBirth" className="flex items-center gap-2">
@@ -169,9 +169,9 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gender">Gender</Label>
+              <Label htmlFor="sex">Sex</Label>
               <Controller
-                name="gender"
+                name="sex"
                 control={control}
                 render={({ field }) => (
                   <Select
@@ -179,8 +179,8 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
                     onValueChange={field.onChange}
                     disabled={isSubmitting}
                   >
-                    <SelectTrigger aria-invalid={errors.gender ? 'true' : 'false'}>
-                      <SelectValue placeholder="Select gender" />
+                    <SelectTrigger aria-invalid={errors.sex ? 'true' : 'false'}>
+                      <SelectValue placeholder="Select sex" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="male">Male</SelectItem>
@@ -191,9 +191,9 @@ export function CreatePatientModal({ open, onOpenChange }: CreatePatientModalPro
                   </Select>
                 )}
               />
-              {errors.gender && (
+              {errors.sex && (
                 <p className="text-sm text-destructive mt-1">
-                  {errors.gender.message}
+                  {errors.sex.message}
                 </p>
               )}
             </div>

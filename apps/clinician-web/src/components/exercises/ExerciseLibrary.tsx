@@ -42,20 +42,24 @@ export function ExerciseLibrary() {
   const { data, loading, error } = useQuery(GET_EXERCISES, {
     fetchPolicy: 'network-only', // Always fetch fresh, ignore cache to avoid stale variables
     notifyOnNetworkStatusChange: true,
-    onError: (err) => {
-      console.error('ExerciseLibrary query error:', err);
-      console.error('GraphQL Errors:', err.graphQLErrors);
-      console.error('Network Error:', err.networkError);
+  });
+
+  // Handle query errors using useEffect (Apollo v3.8+ pattern)
+  useEffect(() => {
+    if (error) {
+      console.error('ExerciseLibrary query error:', error);
+      console.error('GraphQL Errors:', error.graphQLErrors);
+      console.error('Network Error:', error.networkError);
       // Check if error is related to category enum
-      if (err.graphQLErrors?.some((e: any) => e.message?.includes('ExerciseCategory'))) {
+      if (error.graphQLErrors?.some((e: any) => e.message?.includes('ExerciseCategory'))) {
         console.error('⚠️ Category enum error detected. This may be due to cached query variables.');
         console.error('Clearing cache and retrying...');
         // Try to clear cache and retry
         apolloClient.cache.evict({ fieldName: 'exercises' });
         apolloClient.cache.gc();
       }
-    },
-  });
+    }
+  }, [error, apolloClient]);
 
   const exercises = data?.exercises || [];
 

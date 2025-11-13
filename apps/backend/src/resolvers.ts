@@ -12,6 +12,7 @@ import { authResolvers } from './domains/auth';
 import { patientResolvers } from './domains/patients';
 import { caseResolvers } from './domains/cases';
 import { encounterResolvers, encounterFieldResolvers } from './domains/encounters';
+import { locationResolvers } from './domains/locations';
 import { exerciseResolvers } from './domains/exercises';
 import { exercisePrescriptionResolvers } from './domains/exercise-prescriptions';
 import { allergyIntoleranceResolvers } from './domains/allergy-intolerances';
@@ -83,6 +84,7 @@ export const resolvers = {
     ...patientResolvers.Query,
     ...caseResolvers.Query,
     ...encounterResolvers.Query,
+    ...locationResolvers.Query,
     ...exerciseResolvers.Query,
     ...exercisePrescriptionResolvers.Query,
     ...allergyIntoleranceResolvers.Query,
@@ -100,6 +102,7 @@ export const resolvers = {
     ...patientResolvers.Mutation,
     ...caseResolvers.Mutation,
     ...encounterResolvers.Mutation,
+    ...locationResolvers.Mutation,
     ...exerciseResolvers.Mutation,
     ...exercisePrescriptionResolvers.Mutation,
     ...allergyIntoleranceResolvers.Mutation,

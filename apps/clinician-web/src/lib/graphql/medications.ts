@@ -37,7 +37,8 @@ export const GET_MEDICATIONS = gql`
       updatedAt
       recordedByUser {
         id
-        name
+        firstName
+        lastName
         email
       }
     }
@@ -71,7 +72,8 @@ export const GET_ACTIVE_MEDICATIONS = gql`
       updatedAt
       recordedByUser {
         id
-        name
+        firstName
+        lastName
         email
       }
     }
@@ -105,7 +107,8 @@ export const GET_MEDICATION = gql`
       updatedAt
       recordedByUser {
         id
-        name
+        firstName
+        lastName
         email
       }
       patient {
@@ -148,7 +151,8 @@ export const CREATE_MEDICATION = gql`
       updatedAt
       recordedByUser {
         id
-        name
+        firstName
+        lastName
         email
       }
     }
@@ -182,7 +186,8 @@ export const UPDATE_MEDICATION = gql`
       updatedAt
       recordedByUser {
         id
-        name
+        firstName
+        lastName
         email
       }
     }

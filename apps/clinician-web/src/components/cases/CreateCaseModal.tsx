@@ -242,7 +242,7 @@ export function CreateCaseModal({
                 <SelectContent>
                   {clinicians.map((clinician: any) => (
                     <SelectItem key={clinician.id} value={clinician.id}>
-                      {clinician.name} ({clinician.licenseNumber || 'No license'})
+                      {clinician.firstName} {clinician.lastName}
                     </SelectItem>
                   ))}
                 </SelectContent>

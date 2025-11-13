@@ -38,7 +38,8 @@ interface Medication {
   updatedAt?: string;
   recordedByUser?: {
     id: string;
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
   };
   patient?: {
@@ -241,7 +242,7 @@ export function MedicationDetailView({
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-muted-foreground">Recorded By</p>
-                  <p>{medication.recordedByUser?.name || 'Unknown'}</p>
+                  <p>{medication.recordedByUser ? `${medication.recordedByUser.firstName} ${medication.recordedByUser.lastName}` : 'Unknown'}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Recorded Date</p>

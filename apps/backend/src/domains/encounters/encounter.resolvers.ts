@@ -36,11 +36,8 @@ export const encounterFieldResolvers = {
     // Patient resolver (N+1 prevention via DataLoader)
     patient: FieldResolvers.generic('patientId', 'patients'),
 
-    // Location resolver (optional) - TODO: Create location DataLoader
-    location: async (_parent: unknown) => {
-      // Temporary implementation until location DataLoader is created
-      return null;
-    },
+    // Location resolver (optional field) - uses DataLoader for N+1 prevention
+    location: FieldResolvers.generic('locationId', 'locations'),
 
     // Appointment resolver (optional) - TODO: Create appointment DataLoader
     appointment: async (_parent: unknown) => {
