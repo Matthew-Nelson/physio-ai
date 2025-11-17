@@ -194,31 +194,29 @@ Each domain follows a consistent 5-file pattern:
 - `{domain}.resolvers.ts` - GraphQL resolvers with auth guards
 - `__tests__/{domain}.repository.test.ts` - Comprehensive tests
 
-**Domains** (as of Migration 006):
+**Backend Domains** (15 implemented, more planned):
 
-**Existing Domains**:
-- `organizations/` - Multi-tenant organization management
-- `appointments/` - Scheduling and appointment tracking
-- `audit/` - HIPAA audit logging
-- `auth/` - Authentication and session management
-- `patients/` - Patient demographics and medical history
-- `cases/` - Episodes of care with insurance tracking
-- `exercises/` - Exercise library
-- `exercise-prescriptions/` - Treatment plans and compliance
+**Foundation Domains (3)**:
 - `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
-
-**Domains** (Complete USCDI v3 Implementation):
 - `organizations/` - Multi-tenant organization management
 - `auth/` - Authentication and session management
 - `audit/` - HIPAA audit logging
+
+**Clinical Domains - Implemented (11)**:
 - `patients/` - Patient demographics with full USCDI fields
-- `locations/` - Facility information
 - `encounters/` - Clinical visits/encounters (FHIR Encounter resource)
 - `appointments/` - Scheduling and appointment tracking
 - `cases/` - Episodes of care with insurance tracking
-- `conditions/` - Diagnosis/problem list with ICD-10 codes (FHIR Condition resource)
-- `allergy-intolerances/` - Patient allergies with criticality/reactions (FHIR AllergyIntolerance resource)
+- `locations/` - Facility information
 - `medications/` - Current medication list with RxNorm codes (FHIR MedicationStatement resource)
+- `allergy-intolerances/` - Patient allergies with criticality/reactions (FHIR AllergyIntolerance resource)
+- `exercises/` - Exercise library
+- `exercise-prescriptions/` - Treatment plans and compliance
+- `rom-sessions/` - ROM analysis sessions (TEMP DISABLED - Migration 006)
+- `rom-keyframes/` - ROM keyframe data (TEMP DISABLED - Migration 006)
+
+**Clinical Domains - Planned (Database Tables Exist, Domains Not Yet Implemented)**:
+- `conditions/` - Diagnosis/problem list with ICD-10 codes (FHIR Condition resource)
 - `goals/` - Treatment goals with measurable targets (FHIR Goal resource)
 - `coverage/` - Insurance coverage information (FHIR Coverage resource)
 - `observations/` - Generic clinical observations: ROM, vitals, labs, assessments (FHIR Observation resource)
@@ -236,9 +234,8 @@ Each domain follows a consistent 5-file pattern:
 - `provenance/` - Data lineage and provenance tracking
 - `medical-devices/` - UDI tracking for implants and DME
 - `functional-assessments/` - Standardized outcome measures: ODI, LEFS, QuickDASH
-- `exercises/` - Exercise library
-- `exercise-prescriptions/` - Treatment plans and compliance
-- `shared/` - Base classes and utilities (BaseRepository, FieldResolvers, audit-logger, organization-guard)
+
+**Note**: Migration 001 created 46 database tables for 100% USCDI v3 compliance. Backend domain implementation is ongoing (15/31+ domains completed). See `apps/backend/src/domains/` for implemented domains.
 
 **Database**: FHIR-aligned schema with 3-role RBAC (CLINICIAN, CLINIC_ADMIN, PATIENT)
 

@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working in the 
 
 **Current Application:** GraphQL API Backend (Node.js + Express + Apollo Server + PostgreSQL)
 
+**Architecture:** Domain-Driven Design with modular resolvers and repositories
+
 **Important:** This CLAUDE.md assumes you are working from `/apps/backend/`. Commands are relative to this directory unless otherwise specified.
 
 ## Quick Start Commands
@@ -31,38 +33,51 @@ npm run build:backend    # Build libs + backend
 
 ## Application Architecture
 
-### Core Files Structure
+### Domain-Driven Design (Phase 2 Architecture)
+
+The backend uses a **modular domain-driven architecture** where each clinical or business domain is self-contained with its own schema, resolvers, repository, and tests.
 
 ```
 apps/backend/
 ├── src/
 │   ├── main.ts                          # Apollo Server entry point (HTTP server setup)
+│   ├── schema.ts                        # Merges schemas from all domains (87 lines)
+│   ├── resolvers.ts                     # Merges resolvers from all domains (114 lines)
 │   ├── auth.ts                          # Auth middleware & GraphQL context setup
-│   ├── schema-mvp.ts                    # GraphQL type definitions (1000+ lines)
-│   ├── resolvers-mvp.ts                 # All GraphQL resolvers (1996 lines)
-│   ├── ml-client.ts                     # ML service client (pose analysis)
-│   ├── test-setup.ts                    # Jest configuration
+│   ├── error-formatter.ts               # GraphQL error formatting (Zod validation)
 │   ├── database/
 │   │   ├── db.ts                        # PostgreSQL connection pool
 │   │   ├── auth-repositories.ts         # User/session/audit repositories
-│   │   ├── clinical-repositories.ts     # Clinical data interfaces
 │   │   ├── context-middleware.ts        # Organization context & RLS
-│   │   ├── hipaa-security-services.ts   # AES-256 encryption services
-│   │   └── hipaa-compliance.test.ts     # HIPAA compliance tests
-│   ├── resolvers/
-│   │   └── feature-gating-resolvers.ts  # Feature flags (disabled for MVP)
-│   └── services/
-│       └── feature-gating-service.ts    # Feature service (disabled for MVP)
+│   │   └── hipaa-security-services.ts   # AES-256 encryption services
+│   ├── domains/                         # 🔥 Domain modules (15 domains)
+│   │   ├── shared/                      # Base classes & utilities
+│   │   │   ├── base-repository.ts       # Abstract repository with CRUD
+│   │   │   ├── field-resolver-helpers.ts # DataLoader integration
+│   │   │   ├── organization-guard.ts    # Auth utilities
+│   │   │   ├── audit-logger.ts          # HIPAA audit logging
+│   │   │   └── errors.ts                # Custom error classes
+│   │   ├── organizations/
+│   │   ├── auth/
+│   │   ├── audit/
+│   │   ├── patients/
+│   │   ├── encounters/
+│   │   ├── appointments/
+│   │   ├── cases/
+│   │   ├── locations/
+│   │   ├── exercises/
+│   │   ├── exercise-prescriptions/
+│   │   ├── medications/
+│   │   ├── allergy-intolerances/
+│   │   ├── rom-sessions/              # TEMP DISABLED (Migration 006)
+│   │   └── rom-keyframes/             # TEMP DISABLED (Migration 006)
 ├── migrations/
-│   ├── 001_uscdi_v3_complete_baseline.sql  # Complete USCDI v3 baseline (52 tables)
+│   ├── 001_uscdi_v3_complete_baseline.sql  # Complete USCDI v3 baseline (46 tables)
 │   └── archive/                             # Archived migrations (001-017)
-│       └── MIGRATION_HISTORY.md             # Consolidation history
 ├── dist/                                 # Compiled output (gitignored)
 ├── package.json
 ├── tsconfig.json                         # Root TypeScript config
 ├── tsconfig.app.json                     # App build config
-├── tsconfig.dev.json                     # Dev server config (nodemon)
-├── tsconfig.spec.json                    # Test config
 ├── jest.config.ts
 ├── nodemon.json
 ├── migrate-database.js                   # Migration runner
@@ -85,42 +100,380 @@ apps/backend/
 
 - `@physio-ai/auth`: HIPAA-compliant auth service, MFA, RBAC
 - `@physio-ai/types`: Shared TypeScript types
-- `@physio-ai/utils`: Utility functions
+- `@physio-ai/utils`: Utility functions + Zod validation schemas
+
+## Domain Architecture (Phase 2)
+
+### Domain Structure Pattern
+
+Each domain follows a **consistent 5-file pattern**:
+
+```
+domains/[domain-name]/
+├── index.ts                       # Exports schema + resolvers
+├── [domain].types.ts              # TypeScript types (Entity + DB row types)
+├── [domain].schema.ts             # GraphQL type definitions
+├── [domain].repository.ts         # Data access layer (extends BaseRepository)
+├── [domain].resolvers.ts          # GraphQL resolvers with auth guards
+└── __tests__/
+    └── [domain].repository.test.ts # Comprehensive tests
+```
+
+**Example: Patients Domain**
+
+```
+domains/patients/
+├── index.ts                       # exports { patientSchema, patientResolvers }
+├── patient.types.ts               # Patient, DbPatient, CreatePatientInput, etc.
+├── patient.schema.ts              # GraphQL Patient type + queries/mutations
+├── patient.repository.ts          # PatientRepository extends BaseRepository
+├── patient.resolvers.ts           # Query + Mutation + Field resolvers
+└── __tests__/
+    └── patient.repository.test.ts # Repository integration tests
+```
+
+### Current Domains (15 total)
+
+**Foundation Domains:**
+- **organizations/** - Multi-tenant organization management
+- **auth/** - Authentication and session management
+- **audit/** - HIPAA audit logging
+
+**Clinical Domains:**
+- **patients/** - Patient demographics with full USCDI fields
+- **encounters/** - Clinical visits/encounters (FHIR Encounter resource)
+- **appointments/** - Scheduling and appointment tracking
+- **cases/** - Episodes of care with insurance tracking
+- **locations/** - Facility information
+- **medications/** - Current medication list with RxNorm codes
+- **allergy-intolerances/** - Patient allergies with criticality/reactions
+- **exercises/** - Exercise library
+- **exercise-prescriptions/** - Treatment plans and compliance
+
+**ROM Domains (TEMP DISABLED - Migration 006):**
+- **rom-sessions/** - ROM analysis sessions (refactored to observations in Week 11)
+- **rom-keyframes/** - ROM keyframe data (refactored to media_attachments in Week 11)
+
+**Note:** ROM domains temporarily disabled during FHIR baseline migration. Will be re-enabled in Week 11 as observations + media_attachments.
+
+### Schema Organization (schema.ts)
+
+**Pattern:** Modular composition (87 lines total)
+
+```typescript
+// src/schema.ts
+import { organizationSchema } from './domains/organizations';
+import { appointmentSchema } from './domains/appointments';
+import { patientSchema } from './domains/patients';
+// ... 9 more domain imports
+
+const baseSchema = `#graphql
+  type User {
+    id: ID!
+    email: String!
+    # ... fields
+  }
+
+  enum UserRole {
+    CLINICIAN
+    CLINIC_ADMIN
+    PATIENT
+  }
+
+  type Query { _empty: String }
+  type Mutation { _empty: String }
+`;
+
+export const typeDefs = [
+  baseSchema,
+  organizationSchema,
+  patientSchema,
+  // ... all domain schemas
+];
+```
+
+**Key Point:** `schema.ts` imports and merges schemas from all domains. Each domain defines its own types, queries, and mutations via GraphQL `extend type` syntax.
+
+### Resolver Organization (resolvers.ts)
+
+**Pattern:** Modular composition (114 lines total)
+
+```typescript
+// src/resolvers.ts
+import { organizationResolvers } from './domains/organizations';
+import { patientResolvers } from './domains/patients';
+// ... 9 more domain imports
+import { FieldResolvers } from './domains/shared/field-resolver-helpers';
+
+const baseResolvers = {
+  User: {
+    organization: FieldResolvers.organization('organizationId'),
+  },
+};
+
+export const resolvers = {
+  // Type resolvers (field resolvers for relationships)
+  User: { ...baseResolvers.User },
+  Patient: { ...patientResolvers.Patient },
+  Encounter: { ...encounterResolvers.Encounter },
+  // ... more type resolvers
+
+  // Query resolvers (merged from all domains)
+  Query: {
+    ...organizationResolvers.Query,
+    ...patientResolvers.Query,
+    // ... all domain queries
+  },
+
+  // Mutation resolvers (merged from all domains)
+  Mutation: {
+    ...organizationResolvers.Mutation,
+    ...patientResolvers.Mutation,
+    // ... all domain mutations
+  },
+};
+```
+
+**Key Point:** `resolvers.ts` merges resolvers from all domains. Each domain exports `Query`, `Mutation`, and type-specific field resolvers.
+
+## Domain Implementation Patterns
+
+### 1. Repository Layer (BaseRepository Pattern)
+
+**Location:** `src/domains/shared/base-repository.ts`
+
+**Pattern:** All repositories extend `BaseRepository<T, TDb>`
+
+```typescript
+// Example: PatientRepository
+import { BaseRepository } from '../shared/base-repository';
+import { Patient, DbPatient } from './patient.types';
+
+export class PatientRepository extends BaseRepository<Patient, DbPatient> {
+  protected tableName = 'patients';
+
+  // Map DB row (snake_case) to domain entity (camelCase)
+  protected mapToEntity(row: DbPatient): Patient {
+    return {
+      id: row.id,
+      organizationId: row.organization_id,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      dateOfBirth: row.date_of_birth?.toISOString(),
+      // ... more mappings
+    };
+  }
+
+  // Custom query methods
+  async findByAssignedClinician(
+    clinicianId: string,
+    organizationId: string
+  ): Promise<Patient[]> {
+    const result = await this.queryByOrganization(
+      'SELECT * FROM patients WHERE assigned_clinician_id = $1',
+      [clinicianId],
+      organizationId
+    );
+    return result.rows.map(this.mapToEntity);
+  }
+}
+```
+
+**BaseRepository provides:**
+- `findById(id, organizationId)` - Find single entity with org check
+- `findByOrganization(organizationId, options)` - List all entities for org
+- `create(data, organizationId)` - Create new entity
+- `update(id, updates, organizationId)` - Update entity
+- `delete(id, organizationId)` - Soft or hard delete
+- `queryByOrganization(sql, params, organizationId)` - Custom queries with org filtering
+- Automatic multi-tenancy enforcement
+- Automatic entity mapping (DB → domain)
+
+### 2. Field Resolvers (DataLoader Pattern)
+
+**Location:** `src/domains/shared/field-resolver-helpers.ts`
+
+**Pattern:** Generic field resolvers with DataLoader batching
+
+```typescript
+// In patient.resolvers.ts
+import { FieldResolvers } from '../shared/field-resolver-helpers';
+
+export const patientResolvers = {
+  Patient: {
+    // Resolve organization relationship (uses DataLoader)
+    organization: FieldResolvers.organization(),
+
+    // Resolve assigned clinician (uses DataLoader)
+    assignedClinician: FieldResolvers.user('assignedClinicianId'),
+
+    // Resolve user account for patient portal (uses DataLoader)
+    user: FieldResolvers.user('userId'),
+
+    // Custom field resolver (no batching)
+    activeCases: async (parent, _args, context) => {
+      return await caseRepository.findActiveByPatient(
+        parent.id,
+        context.user.organization_id
+      );
+    },
+  },
+};
+```
+
+**FieldResolvers provides:**
+- `FieldResolvers.organization(fieldName?)` - Resolve organization by ID
+- `FieldResolvers.user(fieldName?)` - Resolve user by ID
+- `FieldResolvers.location(fieldName?)` - Resolve location by ID
+- `FieldResolvers.patient(fieldName?)` - Resolve patient by ID
+- Automatic batching (N+1 prevention)
+- Automatic caching (per request)
+- Null handling (returns null if field undefined)
+
+### 3. Resolver Layer (Auth Guards + Audit Logging)
+
+**Location:** `src/domains/[domain]/[domain].resolvers.ts`
+
+**Pattern:** Use organization guards and audit logger
+
+```typescript
+import {
+  requireAuth,
+  requireStaff,
+  getOrganizationId,
+  getUserId,
+  GuardContext,
+} from '../shared/organization-guard';
+import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
+import { CreatePatientSchema } from '@physio-ai/utils';
+
+export const patientResolvers = {
+  Query: {
+    patient: async (_parent: any, { id }: { id: string }, context: GuardContext) => {
+      // 1. Require authentication
+      requireAuth(context);
+
+      // 2. Get organization ID (ensures multi-tenancy)
+      const organizationId = getOrganizationId(context);
+
+      // 3. Fetch patient (repository enforces org filtering)
+      const patient = await patientRepository.findById(id, organizationId);
+
+      // 4. Audit PHI access
+      await AuditLogger.logAccess(context, {
+        action: AuditAction.PATIENT_ACCESSED,
+        resourceType: ResourceType.PATIENT,
+        resourceId: id,
+        containsPHI: true,
+      });
+
+      return patient;
+    },
+  },
+
+  Mutation: {
+    createPatient: async (
+      _parent: any,
+      { input }: { input: any },
+      context: GuardContext
+    ) => {
+      // 1. Require staff access (patients cannot create patients)
+      requireStaff(context);
+
+      // 2. Validate input with Zod schema
+      const validatedInput = CreatePatientSchema.parse(input);
+
+      // 3. Get organization ID and user ID
+      const organizationId = getOrganizationId(context);
+      const userId = getUserId(context);
+
+      // 4. Create patient
+      const patient = await patientRepository.create(
+        {
+          ...validatedInput,
+          createdBy: userId,
+        },
+        organizationId
+      );
+
+      // 5. Audit creation
+      await AuditLogger.logCreate(context, {
+        action: AuditAction.PATIENT_CREATED,
+        resourceType: ResourceType.PATIENT,
+        resourceId: patient.id,
+        containsPHI: true,
+      });
+
+      return patient;
+    },
+  },
+};
+```
+
+**Organization Guard utilities:**
+- `requireAuth(context)` - Throws if not authenticated
+- `requireStaff(context)` - Throws if role is PATIENT
+- `getOrganizationId(context)` - Returns organization ID (throws if missing)
+- `getUserId(context)` - Returns user ID (throws if missing)
+
+**Audit Logger methods:**
+- `AuditLogger.logAccess(context, metadata)` - Log PHI read access
+- `AuditLogger.logCreate(context, metadata)` - Log entity creation
+- `AuditLogger.logUpdate(context, metadata)` - Log entity modification
+- `AuditLogger.logDelete(context, metadata)` - Log entity deletion
 
 ## Database Architecture
 
-### 52-Table USCDI v3 Complete Schema (Migration 001)
+### Migration System
 
-**Migration:** `001_uscdi_v3_complete_baseline.sql` (Consolidated from previous 001-017)
+**Current Migration:** `001_uscdi_v3_complete_baseline.sql`
+- **Single consolidated baseline migration** (November 2025)
+- **46 tables**: Complete USCDI v3 compliant schema
+- **100% USCDI v3 compliance**: 22/22 data classes implemented
+- **Previous migrations archived** in `migrations/archive/` (see `MIGRATION_HISTORY.md`)
 
-**USCDI v3 Compliance:** 22/22 data classes (100%)
-
-**Core Table Categories:**
+**Table Categories (46 tables total):**
 
 **Foundation (4 tables):**
-1. **organizations** - Multi-tenant isolation, HIPAA agreements
-2. **users** - 3 roles (CLINICIAN, CLINIC_ADMIN, PATIENT), single `role` field
-3. **user_sessions** - JWT session tracking
-4. **audit_logs** - HIPAA compliance logging
+1. `organizations` - Multi-tenant isolation, HIPAA agreements
+2. `users` - 3 roles (CLINICIAN, CLINIC_ADMIN, PATIENT), single `role` field
+3. `user_sessions` - JWT session tracking
+4. `audit_logs` - HIPAA compliance logging
 
-**Patient Demographics (2 tables):**
-5. **patients** - Full USCDI demographics (name, address, race, ethnicity, occupation, disability, pregnancy, suffix)
-6. **patient_occupations** - Occupation and industry tracking
+**Patient Demographics (3 tables):**
+5. `patients` - Full USCDI demographics (name, address, race, ethnicity, occupation, disability, pregnancy, suffix)
+6. `patient_occupations` - Occupation and industry tracking
+7. `related_persons` - Related persons, emergency contacts, caregivers
 
 **Clinical Core (9 tables):**
-7. **locations** - Facility information
-8. **encounters** - Clinical visits with SOAP notes
-9. **cases** - Episodes of care
-10. **appointments** - Scheduling
-11. **conditions** - Diagnosis/problem list (ICD-10)
-12. **allergy_intolerances** - Patient safety
-13. **medications** - Current medications (RxNorm)
-14. **goals** - Treatment goals
-15. **coverage** - Insurance coverage
+8. `locations` - Facility information
+9. `encounters` - Clinical visits with SOAP notes
+10. `cases` - Episodes of care
+11. `appointments` - Scheduling
+12. `conditions` - Diagnosis/problem list (ICD-10)
+13. `allergy_intolerances` - Patient safety
+14. `medications` - Current medications (RxNorm)
+15. `goals` - Treatment goals
+16. `coverage` - Insurance coverage
 
-Plus 37 more tables for observations, imaging, documents, care coordination, provenance, devices, and exercises.
+**Observations & Media (3 tables):**
+17. `observations` - Clinical observations (ROM, vitals, labs, health status)
+18. `media_attachments` - Encrypted media (ROM keyframes, images, PDFs, DICOM)
+19. `sdoh_screening_responses` - Social determinants of health screening
 
-**See root CLAUDE.md for complete 52-table list.**
+**Additional USCDI Data Classes (17 tables):**
+20-36. immunizations, specimens, vital_signs_panels, functional_assessments, diagnostic_reports, imaging_studies, clinical_documents, service_requests, procedures, advance_directives, + junction tables
+
+**Care Coordination (7 tables):**
+37-41. care_plans, care_teams, care_team_members, + junction tables
+
+**Exercise Management (4 tables):**
+42-45. exercises, exercise_prescriptions, prescribed_exercises, exercise_logs
+
+**System Tables (1 table):**
+46. `schema_migrations` - Migration tracking (auto-created)
+
+**See root CLAUDE.md for complete table list.**
 
 ### Database Connection (db.ts)
 
@@ -133,7 +486,7 @@ const pool = new Pool({
 });
 
 // Query helper with automatic logging
-async function query(text: string, params?: any[]) {
+export async function query(text: string, params?: any[]) {
   const start = Date.now();
   const res = await pool.query(text, params);
   const duration = Date.now() - start;
@@ -142,129 +495,29 @@ async function query(text: string, params?: any[]) {
 }
 ```
 
-### Migration System
+### Migration Runner (migrate-database.js)
 
-**Current Status:** Single consolidated baseline migration (November 2025)
-- **Migration 001**: `001_uscdi_v3_complete_baseline.sql` (52 tables, 100% USCDI v3 compliant)
-- **Previous migrations 001-017**: Archived in `migrations/archive/` (see `MIGRATION_HISTORY.md`)
-
-**Migration Runner:** `migrate-database.js` runs all `.sql` files alphabetically and tracks them in `schema_migrations` table.
-
-**Creating New Migrations:**
-1. Create `00X_description.sql` in `migrations/` (next sequential number: `002`)
-2. Use `IF NOT EXISTS` clauses to avoid errors on re-run
-3. Test locally: `node migrate-database.js`
-4. Migrations run automatically during `npm run build:backend` and Render deployments
-
-**Running Migrations Manually:**
+**Running migrations:**
 ```bash
 node migrate-database.js  # From apps/backend/
 ```
 
-**Migration History:**
-- See `migrations/archive/MIGRATION_HISTORY.md` for complete consolidation rationale
-- Previous migrations 001-017 were consolidated on 2025-11-09 to achieve 100% USCDI v3 compliance
+**How it works:**
+1. Reads all `.sql` files from `migrations/` directory (alphabetical order)
+2. Checks `schema_migrations` table for already-applied migrations
+3. Runs unapplied migrations sequentially
+4. Records successful migrations in `schema_migrations`
+5. Exits on first error (migrations are NOT reversible)
 
-## GraphQL Architecture
+**Creating new migrations:**
+1. Create `00X_description.sql` in `migrations/` (next sequential number: `002`)
+2. Use `IF NOT EXISTS` clauses to ensure idempotency
+3. Test locally: `node migrate-database.js`
+4. Migrations run automatically during `npm run build:backend` and Render deployments
 
-### Schema Organization (schema-mvp.ts)
-
-**Pattern:** Single file with 1000+ lines containing:
-- Type definitions (User, Patient, Case, ROMSession, Exercise, etc.)
-- Enums (UserRole, CaseStatus, PrescriptionStatus, ExerciseCategory, etc.)
-- Input types (CreatePatientInput, UpdateCaseInput, etc.)
-- Query type (~30 queries)
-- Mutation type (~40 mutations)
-
-### Resolver Organization (resolvers-mvp.ts)
-
-**Pattern:** Single file with 1996 lines organized as:
-
-1. **Mapping Functions (lines 1-315)**: Convert DB snake_case to GraphQL camelCase
-   - `mapUser()`, `mapPatient()`, `mapCase()`, `mapROMSession()`, etc.
-   - Handle date serialization (`.toISOString()`)
-   - Handle null values
-
-2. **Field Resolvers (lines 327-503)**: Handle nested relationships
-   - `User.organization`, `Patient.assignedClinician`, `Case.patient`, etc.
-   - Each resolver fetches related data via separate query
-
-3. **Query Resolvers (lines 533-1116)**: Read operations
-   - Simple fetches: `patient(id)`, `exercise(id)`
-   - Filtered lists: `patients()`, `cases(patientId, status)`, `romSessions(patientId)`
-   - User-specific: `me`, `myPatientProfile`, `myCases`, `myExercisePrescriptions`
-
-4. **Mutation Resolvers (lines 1118-1996)**: Write operations
-   - Auth: `authenticate`, `refreshToken`, `logout`, `changePassword`
-   - CRUD: `createPatient`, `updatePatient`, `createCase`, `updateCase`, etc.
-   - Special: `createROMKeyframes` (handles encrypted data)
-
-### Common Resolver Patterns
-
-**Authentication Check:**
-```typescript
-if (!context.user) {
-  throw new Error('Authentication required');
-}
-```
-
-**Organization Isolation (Multi-Tenancy):**
-```typescript
-const result = await query(
-  'SELECT * FROM patients WHERE id = $1 AND organization_id = $2',
-  [id, context.user.organization_id]  // ALWAYS filter by org
-);
-```
-
-**Dynamic WHERE Clause:**
-```typescript
-let whereClause = 'WHERE organization_id = $1';
-const params = [context.user.organization_id];
-
-if (patientId) {
-  params.push(patientId);
-  whereClause += ` AND patient_id = $${params.length}`;
-}
-
-const result = await query(`SELECT * FROM cases ${whereClause}`, params);
-```
-
-**Dynamic UPDATE:**
-```typescript
-const updates = [];
-const values = [];
-let paramCounter = 1;
-
-if (input.firstName) {
-  updates.push(`first_name = $${paramCounter++}`);
-  values.push(input.firstName);
-}
-
-// Add audit fields
-updates.push(`updated_by = $${paramCounter++}`, 'updated_at = CURRENT_TIMESTAMP');
-values.push(context.user.id);
-
-// Add WHERE clause
-values.push(id, context.user.organization_id);
-
-const result = await query(
-  `UPDATE patients SET ${updates.join(', ')}
-   WHERE id = $${paramCounter++} AND organization_id = $${paramCounter++}
-   RETURNING *`,
-  values
-);
-```
-
-**Field Resolver Pattern:**
-```typescript
-Patient: {
-  assignedClinician: async (parent: any) => {
-    if (!parent.assignedClinicianId) return null;
-    const result = await query('SELECT * FROM users WHERE id = $1', [parent.assignedClinicianId]);
-    return result.rows[0] ? mapUser(result.rows[0]) : null;
-  }
-}
-```
+**Migration history:**
+- See `migrations/archive/MIGRATION_HISTORY.md` for consolidation rationale
+- Previous migrations 001-017 consolidated on 2025-11-09
 
 ## Authentication & Authorization
 
@@ -285,7 +538,7 @@ export { authService, mfaService, rbacService, db };
 
 ### Context Structure
 
-Every resolver receives `context: AuthContext` with:
+Every resolver receives `context: GuardContext` with:
 ```typescript
 {
   user: {
@@ -309,18 +562,44 @@ Every resolver receives `context: AuthContext` with:
 
 **Checking Roles:**
 ```typescript
+// Require staff (CLINICIAN or CLINIC_ADMIN)
+requireStaff(context);
+
+// Manual role check
 if (context.user.role === 'PATIENT') {
   throw new Error('Patients cannot perform this action');
-}
-
-if (context.user.role !== 'CLINIC_ADMIN') {
-  throw new Error('Admin access required');
 }
 ```
 
 ## HIPAA Compliance Patterns
 
-### Encryption (hipaa-security-services.ts)
+### 1. Multi-Tenancy Enforcement
+
+**Every query MUST filter by organization_id:**
+
+```typescript
+// ✅ CORRECT: Use repository methods (enforces org filtering)
+const patient = await patientRepository.findById(id, organizationId);
+const patients = await patientRepository.findByOrganization(organizationId);
+
+// ❌ WRONG: Direct SQL without org filtering
+const result = await query('SELECT * FROM patients WHERE id = $1', [id]);
+```
+
+### 2. Audit Logging (HIPAA Requirement)
+
+**All PHI access MUST be logged:**
+
+```typescript
+await AuditLogger.logAccess(context, {
+  action: AuditAction.PATIENT_ACCESSED,
+  resourceType: ResourceType.PATIENT,
+  resourceId: patientId,
+  containsPHI: true,
+});
+```
+
+### 3. Encryption (hipaa-security-services.ts)
 
 ```typescript
 import { EncryptionService } from './database/hipaa-security-services';
@@ -333,40 +612,6 @@ const plaintext = EncryptionService.decrypt(encrypted, key);
 
 // Hash for integrity
 const hash = EncryptionService.hash(data);  // SHA-256
-
-// Key generation
-const key = EncryptionService.generateKey();
-const keyFromPassword = EncryptionService.generateKeyFromPassword(password, salt);
-```
-
-### Audit Logging
-
-**Every PHI access must be logged:**
-```typescript
-await auditService.logAccess({
-  userId: context.user.id,
-  action: 'VIEW_PATIENT',
-  resourceType: 'PATIENT',
-  resourceId: patientId,
-  organizationId: context.user.organization_id,
-  containsPHI: true,
-  riskLevel: 'medium',
-  status: 'SUCCESS'
-});
-```
-
-### Row-Level Security (context-middleware.ts)
-
-```typescript
-// Sets PostgreSQL session variables for organization filtering
-await setOrganizationContext(context);
-
-// Execute query with automatic organization filtering
-const patients = await hipaaQuery<DbPatient>(
-  context,
-  'SELECT * FROM patients WHERE assigned_clinician_id = $1',
-  [context.user.id]
-);
 ```
 
 ## Testing
@@ -375,40 +620,57 @@ const patients = await hipaaQuery<DbPatient>(
 
 ```bash
 # From this directory (apps/backend/)
-npm test                           # All tests (111 tests)
+npm test                           # All backend tests
 npm test -- --watch                # Watch mode
 npm test -- --coverage             # With coverage report
-npm test -- hipaa-compliance       # Specific test file
+npm test -- patient.repository     # Specific domain tests
 
 # From monorepo root
 npm test -w @physio-ai/backend     # Run backend tests only
+npm run test:all                   # Run all workspace tests
 ```
 
-**Test Suite:** 111 tests covering:
-- Authentication & JWT (15 tests)
-- ROM encryption & decryption (12 tests)
-- Multi-tenancy isolation (18 tests)
-- Audit logging & HIPAA compliance (22 tests)
-- Database migrations (8 tests)
-- DataLoader batching & caching (36 tests)
+### Test Suite Coverage
 
-### Test Configuration (jest.config.ts)
+**Domain Repository Tests:**
+- Each domain has `__tests__/[domain].repository.test.ts`
+- Tests CRUD operations, multi-tenancy isolation, error cases
+- Uses real PostgreSQL test database: `physio_ai_test`
 
+**Shared Infrastructure Tests:**
+- BaseRepository patterns
+- FieldResolver batching (DataLoader)
+- Organization guards
+- Audit logging
+- HIPAA compliance
+
+**Test Configuration (jest.config.ts):**
 - **Test environment:** Node.js
-- **Test timeout:** 30 seconds (HIPAA tests need time)
+- **Test timeout:** 30 seconds (DB operations need time)
 - **Setup file:** `src/test-setup.ts` (runs before tests)
 - **Module mapping:** Resolves `@physio-ai/*` to workspace libs
+- **Serial execution:** `maxWorkers: 1` (prevents DB conflicts)
 
-### Writing Tests
+### Writing Domain Tests
 
 ```typescript
-// src/database/__tests__/my-test.test.ts
-import { query } from '../db';
+// src/domains/patients/__tests__/patient.repository.test.ts
+import { PatientRepository } from '../patient.repository';
+import { testDb } from '../../../test-setup';
 
-describe('Feature Name', () => {
-  it('should do something', async () => {
-    const result = await query('SELECT * FROM patients WHERE id = $1', [testId]);
-    expect(result.rows).toHaveLength(1);
+const repository = new PatientRepository();
+
+describe('PatientRepository', () => {
+  it('should find patient by ID with org check', async () => {
+    const patient = await repository.findById(testPatientId, testOrgId);
+    expect(patient).toBeDefined();
+    expect(patient.organizationId).toBe(testOrgId);
+  });
+
+  it('should enforce multi-tenancy (reject wrong org)', async () => {
+    await expect(
+      repository.findById(testPatientId, wrongOrgId)
+    ).rejects.toThrow('Not found');
   });
 });
 ```
@@ -464,63 +726,172 @@ JWT_REFRESH_SECRET=your-refresh-secret-here
 
 **Optional:**
 ```env
-ML_SERVICE_URL=http://localhost:5001  # Python ML service (if using)
 PORT=4000                              # HTTP server port (default: 4000)
 ```
 
 ## Common Development Workflows
 
-### Adding a New GraphQL Query
+### Adding a New Domain
 
-1. Add to schema in `schema-mvp.ts`:
-```graphql
-type Query {
-  myNewQuery(input: String!): MyType
+1. **Create domain directory structure:**
+```bash
+mkdir -p src/domains/my-domain/__tests__
+cd src/domains/my-domain
+```
+
+2. **Create domain files** (follow 5-file pattern):
+
+**index.ts** (exports):
+```typescript
+export * from './my-domain.schema';
+export * from './my-domain.resolvers';
+```
+
+**my-domain.types.ts** (TypeScript types):
+```typescript
+export interface MyEntity {
+  id: string;
+  organizationId: string;
+  name: string;
+  // ... camelCase fields
+}
+
+export interface DbMyEntity {
+  id: string;
+  organization_id: string;
+  name: string;
+  // ... snake_case fields
+}
+
+export interface CreateMyEntityInput {
+  name: string;
 }
 ```
 
-2. Add resolver in `resolvers-mvp.ts`:
+**my-domain.schema.ts** (GraphQL schema):
 ```typescript
-Query: {
-  myNewQuery: async (_: any, { input }: any, context: AuthContext) => {
-    if (!context.user) throw new Error('Authentication required');
-    const result = await query('SELECT * FROM table WHERE field = $1', [input]);
-    return mapMyType(result.rows[0]);
+export const myDomainSchema = `#graphql
+  type MyEntity {
+    id: ID!
+    organizationId: ID!
+    name: String!
+  }
+
+  input CreateMyEntityInput {
+    name: String!
+  }
+
+  extend type Query {
+    myEntity(id: ID!): MyEntity
+    myEntities: [MyEntity!]!
+  }
+
+  extend type Mutation {
+    createMyEntity(input: CreateMyEntityInput!): MyEntity!
+  }
+`;
+```
+
+**my-domain.repository.ts** (data access):
+```typescript
+import { BaseRepository } from '../shared/base-repository';
+import { MyEntity, DbMyEntity } from './my-domain.types';
+
+export class MyEntityRepository extends BaseRepository<MyEntity, DbMyEntity> {
+  protected tableName = 'my_entities';
+
+  protected mapToEntity(row: DbMyEntity): MyEntity {
+    return {
+      id: row.id,
+      organizationId: row.organization_id,
+      name: row.name,
+    };
   }
 }
+
+export const myEntityRepository = new MyEntityRepository();
 ```
 
-3. Add mapping function if needed:
+**my-domain.resolvers.ts** (GraphQL resolvers):
 ```typescript
-function mapMyType(row: any): MyType {
-  return {
-    id: row.id,
-    fieldName: row.field_name,  // snake_case → camelCase
-    createdAt: row.created_at?.toISOString(),
-  };
-}
+import { myEntityRepository } from './my-domain.repository';
+import { requireAuth, requireStaff, getOrganizationId, GuardContext } from '../shared/organization-guard';
+import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
+
+export const myDomainResolvers = {
+  Query: {
+    myEntity: async (_parent: any, { id }: { id: string }, context: GuardContext) => {
+      requireAuth(context);
+      const organizationId = getOrganizationId(context);
+      return await myEntityRepository.findById(id, organizationId);
+    },
+
+    myEntities: async (_parent: any, _args: any, context: GuardContext) => {
+      requireAuth(context);
+      const organizationId = getOrganizationId(context);
+      return await myEntityRepository.findByOrganization(organizationId);
+    },
+  },
+
+  Mutation: {
+    createMyEntity: async (_parent: any, { input }: any, context: GuardContext) => {
+      requireStaff(context);
+      const organizationId = getOrganizationId(context);
+      const entity = await myEntityRepository.create(input, organizationId);
+
+      await AuditLogger.logCreate(context, {
+        action: AuditAction.CREATED,
+        resourceType: ResourceType.MY_ENTITY,
+        resourceId: entity.id,
+      });
+
+      return entity;
+    },
+  },
+};
 ```
 
-### Adding a Database Table
+3. **Add domain to schema.ts:**
+```typescript
+import { myDomainSchema } from './domains/my-domain';
 
-1. Create migration: `migrations/00X_add_new_table.sql`
-```sql
-CREATE TABLE IF NOT EXISTS new_table (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES organizations(id),
-  -- more fields
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS idx_new_table_org ON new_table(organization_id);
+export const typeDefs = [
+  baseSchema,
+  // ... other schemas
+  myDomainSchema,
+];
 ```
 
-2. Run migration: `node migrate-database.js`
+4. **Add domain to resolvers.ts:**
+```typescript
+import { myDomainResolvers } from './domains/my-domain';
 
-3. Add GraphQL types in `schema-mvp.ts`
+export const resolvers = {
+  Query: {
+    // ... other queries
+    ...myDomainResolvers.Query,
+  },
+  Mutation: {
+    // ... other mutations
+    ...myDomainResolvers.Mutation,
+  },
+};
+```
 
-4. Add resolvers in `resolvers-mvp.ts`
+5. **Write tests:**
+```typescript
+// src/domains/my-domain/__tests__/my-domain.repository.test.ts
+import { MyEntityRepository } from '../my-domain.repository';
+
+const repository = new MyEntityRepository();
+
+describe('MyEntityRepository', () => {
+  it('should create entity with org isolation', async () => {
+    const entity = await repository.create({ name: 'Test' }, testOrgId);
+    expect(entity.organizationId).toBe(testOrgId);
+  });
+});
+```
 
 ### Testing GraphQL API
 
@@ -538,41 +909,67 @@ mutation {
 4. Add Authorization header: `Bearer <token>`
 5. Test queries/mutations
 
-## Key Conventions & Gotchas
+## Key Conventions & Architecture Rules
 
-1. **Always filter by organization_id** - Multi-tenancy is critical
-2. **Always check `if (!context.user)`** - Auth is required for all protected resolvers
-3. **Database columns are snake_case** - Use mapping functions for camelCase
-4. **Migrations run ALL files every time** - Must be idempotent
-5. **Build libs before building backend** - Apps depend on compiled libraries
-6. **JWT tokens in Authorization header** - Format: `Bearer <token>`
-7. **Audit logs for all PHI access** - HIPAA requirement
-8. **Encrypted ROM keyframes** - Frontend encrypts, backend stores encrypted
-9. **Single role field** - Users have ONE role, not multiple
-10. **Parameter binding always** - Never concatenate SQL strings
+1. **Every domain follows 5-file pattern** - types, schema, repository, resolvers, tests
+2. **All repositories extend BaseRepository** - Consistency and multi-tenancy enforcement
+3. **Use FieldResolvers for relationships** - N+1 prevention with DataLoader
+4. **Always use organization guards** - `requireAuth()`, `requireStaff()`, `getOrganizationId()`
+5. **Always audit PHI access** - Use `AuditLogger` for all patient data operations
+6. **Validate inputs with Zod** - Import schemas from `@physio-ai/utils`
+7. **Database columns are snake_case** - Repositories map to camelCase entities
+8. **Never query across organizations** - Multi-tenancy is non-negotiable
+9. **Schema/resolvers are modular** - Import and merge from domains, don't write inline
+10. **Migrations are append-only** - Never modify existing migrations, create new ones
 
 ## File Locations Reference
 
 | Purpose | Location |
 |---------|----------|
-| GraphQL schema | `src/schema-mvp.ts` |
-| GraphQL resolvers | `src/resolvers-mvp.ts` |
+| GraphQL schema composition | `src/schema.ts` (87 lines) |
+| GraphQL resolver composition | `src/resolvers.ts` (114 lines) |
 | Server entry point | `src/main.ts` |
 | Auth middleware | `src/auth.ts` |
+| Error formatting | `src/error-formatter.ts` |
 | Database pool | `src/database/db.ts` |
 | Encryption | `src/database/hipaa-security-services.ts` |
-| Repositories | `src/database/auth-repositories.ts` |
+| Domain modules | `src/domains/[domain-name]/` |
+| Base repository | `src/domains/shared/base-repository.ts` |
+| Field resolvers | `src/domains/shared/field-resolver-helpers.ts` |
+| Organization guards | `src/domains/shared/organization-guard.ts` |
+| Audit logger | `src/domains/shared/audit-logger.ts` |
 | Migration runner | `migrate-database.js` |
 | Migrations | `migrations/*.sql` |
-| Tests | `src/**/*.test.ts` |
+| Domain tests | `src/domains/[domain]/__tests__/*.test.ts` |
 
 ## Notes for AI Assistants
 
-1. **Context is critical** - Every resolver needs organization isolation
-2. **HIPAA compliance** - All PHI access must be logged and encrypted
-3. **Single source of truth** - schema-mvp.ts and resolvers-mvp.ts are the core
-4. **Migrations are append-only** - Never modify existing migrations
-5. **Multi-tenancy first** - Organization filtering is non-negotiable
-6. **Role-based access** - Check user roles before sensitive operations
-7. **Error messages matter** - Clear, actionable errors for debugging
-8. **Mapping is manual** - No ORM, manual snake_case to camelCase conversion
+1. **Domain-driven architecture** - Code is organized by business domain, not by technical layer
+2. **Modular composition** - schema.ts and resolvers.ts are thin composition layers
+3. **BaseRepository pattern** - All data access goes through repositories extending BaseRepository
+4. **Multi-tenancy first** - Organization filtering is built into every repository method
+5. **HIPAA compliance** - Audit logging and encryption are mandatory for PHI
+6. **DataLoader integration** - Use FieldResolvers.* for relationship resolution
+7. **5-file domain pattern** - Every domain has types, schema, repository, resolvers, tests
+8. **No monolithic files** - Old schema-mvp.ts and resolvers-mvp.ts have been refactored
+9. **Test with real DB** - Tests use PostgreSQL test database, not mocks
+10. **Migration 006 context** - ROM domains temporarily disabled during FHIR baseline migration
+
+## Migration 006 Notes (FHIR Baseline Refactor)
+
+**Context:** The platform is migrating from custom ROM-centric architecture to FHIR-compliant baseline structures (November 2025).
+
+**Current Status:**
+- ROM domains (`rom-sessions/`, `rom-keyframes/`) temporarily disabled
+- Will be re-implemented in Week 11 as:
+  - ROM data → `observations` table (FHIR Observation resource)
+  - ROM keyframes → `media_attachments` table (FHIR Media resource)
+- Frontend ROM capture/replay features remain functional (use old schema temporarily)
+- New clinical domains implemented: encounters, medications, allergy-intolerances, locations
+
+**Timeline:**
+- Week 1-10: Build FHIR baseline (encounters, conditions, medications, etc.)
+- Week 11-14: Integrate ROM with new observations + media_attachments schema
+- Week 15+: Production readiness, testing, beta rollout
+
+**See root CLAUDE.md for complete migration strategy and 20-week implementation plan.**

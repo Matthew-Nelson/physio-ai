@@ -59,10 +59,14 @@ npm run build:libs
 **Dependencies:** Radix UI, React Hook Form, Zod, Tailwind
 
 ### @physio-ai/utils
-**Status:** ⚠️ Minimal - Placeholder
-**Purpose:** Shared utility functions
-**Size:** 1 placeholder function
-**Used By:** UI library
+**Status:** ✅ Active - Validation Infrastructure
+**Purpose:** Zod validation schemas + custom error classes
+**Size:** 200+ lines (validators, schemas, error classes)
+**Used By:** Backend (input validation), Frontend (form validation), UI library
+**Key Exports:**
+- Validation schemas: `CreatePatientSchema`, `UpdatePatientSchema`, `AuthenticateSchema`, etc.
+- Common validators: `email`, `uuid`, `phone`, `dateString`, `password`
+- Error classes: `AppError`, `ValidationError`, `NotFoundError`, `AuthenticationError`
 
 ### @physio-ai/ml
 **Status:** 🗄️ Archived - Not in Active Use
@@ -392,3 +396,4 @@ For detailed documentation on individual libraries:
 - **Types:** See `libs/types/CLAUDE.md`
 - **Auth:** See `libs/auth/CLAUDE.md`
 - **UI:** See `libs/ui/CLAUDE.md`
+- **Utils:** Validation schemas and error classes (no separate CLAUDE.md - see root CLAUDE.md "Input Validation" section)
