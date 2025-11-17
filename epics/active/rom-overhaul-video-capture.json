@@ -1,0 +1,120 @@
+{
+  "epic": {
+    "name": "ROM Overhaul & Video Capture Integration",
+    "description": "Overhaul ROM (Range of Motion) feature to integrate with FHIR-aligned observations schema and add optional video capture. CURRENT STATE: ROM temporarily disabled (client-side encryption removed, awaiting migration to observations + media_attachments tables). PROBLEMS: (1) Only shoulder flexion tested (8 other movements configured but untested), (2) Modal too small (max-w-6xl), (3) Recording starts/stops too quickly (10 frames = 0.33s), (4) No manual controls, (5) No sequential movement queue, (6) No video recording option (only keyframes). FHIR INTEGRATION: ROM measurements stored as Observations (category='therapy', observationType='rom-measurement') with MediaAttachments for keyframes/snapshots/videos. VIDEO CAPTURE: Optional video recording (VP9 codec, 2 Mbps, 720p, ~2.5MB per 10s) stored in AWS S3 with HIPAA-compliant encryption, access controls, and audit logging. COMPETITIVE NECESSITY: ROM analysis is core PT EMR feature - WebPT, TheraOffice, and HENO all have ROM tracking. PRIORITY: P1 - Critical feature for PT workflows, currently non-functional due to schema migration.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P1",
+    "progress": 0.0,
+    "status": "Planning",
+    "targetRelease": "2026-01-15",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-16T00:00:00.000Z",
+    "stories": [
+      {
+        "name": "S3 Infrastructure Setup for Video Storage",
+        "expertise": "backend",
+        "blockers": ["None"],
+        "description": "Set up AWS S3 bucket with HIPAA-compliant configuration for video storage. DELIVERABLES: (1) Create S3 bucket with naming convention 'physio-ai-videos-{environment}', (2) Enable server-side encryption (SSE-AES256 or SSE-KMS), (3) Enable versioning for backup/recovery, (4) Block all public access (HIPAA requirement), (5) Configure access logging to separate audit bucket, (6) Set up lifecycle policy (move to Infrequent Access after 90 days, delete after 7 years per HIPAA retention), (7) Create IAM user with minimal permissions (s3:PutObject, s3:GetObject for specific bucket only), (8) Sign AWS BAA (Business Associate Agreement) via AWS console, (9) Document S3 bucket ARN, region, and IAM credentials, (10) Add environment variables to backend (.env: AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, S3_VIDEO_BUCKET). TESTING: Upload test file via AWS CLI, verify encryption, verify lifecycle policy applied, verify access logging works. COST: ~$0.023/GB/month (negligible for typical usage). PRIORITY: P0 - Prerequisite for video capture feature.",
+        "effort": "M",
+        "epic": "ROM Overhaul & Video Capture Integration",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "To Do",
+        "vertical": "DevOps",
+        "id": "rom-001-s3-setup",
+        "importedAt": "2025-11-16T00:00:00.000Z",
+        "lastModified": "2025-11-16T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-11-16. S3 infrastructure is prerequisite for video storage. HIPAA compliance critical: encryption, access controls, audit logging, BAA. Estimated 1 day (4-6 hours setup + documentation)."
+        ]
+      },
+      {
+        "name": "Backend - S3 Storage Service & Video Upload",
+        "expertise": "backend",
+        "blockers": ["Waiting on DevOps - Story 1 (S3 setup) must complete first"],
+        "description": "Implement S3 storage service for video upload/retrieval. DELIVERABLES: (1) Install AWS SDK: npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner, (2) Create S3StorageService in apps/backend/src/services/s3-storage.ts with methods: uploadVideo(buffer, metadata) -> s3Key, getPresignedUrl(s3Key, expiresIn=3600) -> temporaryUrl, deleteVideo(s3Key), (3) S3 key structure: {organizationId}/{patientId}/{observationId}/{timestamp}.webm, (4) Upload includes metadata (organizationId, patientId, observationId) and server-side encryption enforcement, (5) Presigned URLs expire after 1 hour (HIPAA access control), (6) Update MediaAttachments domain: Modify createMediaAttachment resolver to handle video uploads (check if videoData field present -> upload to S3 -> store s3:// reference in storage_location column), (7) Update getMediaAttachment query: If storage_location starts with 's3://' -> generate presigned URL -> return in videoUrl field, (8) GraphQL schema: Add Upload scalar, add videoData field to CreateMediaAttachmentInput, add videoUrl field to MediaAttachment type. TESTING: Unit tests for S3StorageService (mock AWS SDK), integration test: upload video -> retrieve presigned URL -> verify URL works. AUDIT: Log all S3 uploads/downloads to audit_logs table. Estimated 1-2 days.",
+        "effort": "L",
+        "epic": "ROM Overhaul & Video Capture Integration",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "rom-002-s3-backend",
+        "importedAt": "2025-11-16T00:00:00.000Z",
+        "lastModified": "2025-11-16T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-11-16. S3 storage service enables video upload/download. Key features: presigned URLs (time-limited access), metadata tagging, audit logging. Depends on S3 infrastructure (Story 1). Estimated 1-2 days (8-12 hours)."
+        ]
+      },
+      {
+        "name": "Frontend - Video Capture in ROM Modal",
+        "expertise": "frontend",
+        "blockers": ["Waiting on BE - Story 2 (S3 backend) must complete first"],
+        "description": "Add optional video recording to ROMCaptureModal. DELIVERABLES: (1) Add video recording checkbox: 'Record video (for complex cases or teaching)' with tooltip explaining file size (~2.5MB per 10s), (2) Implement MediaRecorder with optimal settings: mimeType='video/webm;codecs=vp9', videoBitsPerSecond=2_000_000 (2 Mbps), resolution=1280x720 (from existing video feed), frameRate=30fps, (3) Recording lifecycle: Start recording when movement starts (isRecording=true), stop when movement completes (isComplete=true), store Blob in state, (4) Display file size after capture: 'Video recorded: 3.2 MB', (5) Upload flow: After saving observation + keyframes, check if videoBlob exists -> upload via createMediaAttachment mutation with videoData field (GraphQL Upload scalar), (6) Error handling: Warn if video >50 MB (too large), show upload progress spinner, handle S3 upload failures with retry option, (7) UI/UX: Checkbox off by default (opt-in), disable checkbox during recording, show 'Uploading video...' during S3 upload. TESTING: Manual test on Chrome/Firefox/Safari, test large file warning (>50MB), test upload failure recovery. Estimated 1 day (6-8 hours). NO client-side encryption (rely on S3 SSE + TLS).",
+        "effort": "M",
+        "epic": "ROM Overhaul & Video Capture Integration",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "rom-003-video-capture-ui",
+        "importedAt": "2025-11-16T00:00:00.000Z",
+        "lastModified": "2025-11-16T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-11-16. Video capture is opt-in feature for complex cases. MediaRecorder with VP9 codec provides excellent compression (2.5MB per 10s). No client-side encryption (S3 handles encryption at rest). Estimated 1 day."
+        ]
+      },
+      {
+        "name": "Frontend - Video Playback in ROM Replay Modal",
+        "expertise": "frontend",
+        "blockers": ["Waiting on FE - Story 3 (video capture) must complete first"],
+        "description": "Add video playback to ROMReplayModal. DELIVERABLES: (1) Query mediaAttachments for observation, filter mediaType='video', (2) If video exists: Fetch presigned URL from backend (getMediaAttachment query returns videoUrl field), display video player with controls: <video src={presignedUrl} controls className='w-full h-auto' />, show file size and duration, (3) If no video: Show 'No video recording available for this session', (4) UI layout: Side-by-side or tabbed view: 'Keyframe Replay' tab (existing canvas playback) + 'Video Recording' tab (video player), (5) Loading states: Show spinner while fetching presigned URL, handle expired URLs (presigned URLs expire after 1 hour -> show 'Video link expired, refresh to reload'), (6) Error handling: If S3 fetch fails -> show 'Video unavailable (may have been deleted)', (7) Security: Presigned URLs are temporary (1 hour), no permanent video links exposed. TESTING: Test video playback on Chrome/Firefox/Safari, test expired URL handling, test missing video scenario. Estimated 4-6 hours.",
+        "effort": "S",
+        "epic": "ROM Overhaul & Video Capture Integration",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "rom-004-video-playback-ui",
+        "importedAt": "2025-11-16T00:00:00.000Z",
+        "lastModified": "2025-11-16T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-11-16. Video playback uses presigned S3 URLs (time-limited access). Side-by-side or tabbed layout: keyframe replay + video player. Handle URL expiration gracefully. Estimated 4-6 hours."
+        ]
+      },
+      {
+        "name": "Documentation - Video Storage HIPAA Compliance Guide",
+        "expertise": "fullstack",
+        "blockers": ["Waiting on FE - Story 4 must complete first"],
+        "description": "Document HIPAA compliance for video storage and create operational guide. DELIVERABLES: (1) Create documentation/HIPAA-VIDEO-STORAGE.md with sections: HIPAA Requirements (encryption in transit/at rest, access controls, audit logging, BAA), S3 Configuration (encryption settings, lifecycle policies, access logging), Security Controls (presigned URLs, IAM policies, multi-tenancy isolation), Audit Trail (CloudTrail logs, S3 access logs, application audit_logs table), Data Retention (7-year HIPAA requirement, lifecycle policy auto-deletion), Incident Response (how to revoke access, how to delete videos), Cost Analysis (storage costs, bandwidth costs, lifecycle optimization), (2) Update CLAUDE.md with video storage architecture (S3 integration, MediaAttachments table, presigned URLs), (3) Create ops runbook: How to rotate IAM credentials, how to investigate unauthorized access (CloudTrail), how to manually delete videos (emergency), how to restore deleted videos (S3 versioning). TESTING: Review with HIPAA compliance checklist, verify all controls documented. Estimated 4 hours.",
+        "effort": "S",
+        "epic": "ROM Overhaul & Video Capture Integration",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Documentation",
+        "id": "rom-005-hipaa-docs",
+        "importedAt": "2025-11-16T00:00:00.000Z",
+        "lastModified": "2025-11-16T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-11-16. HIPAA compliance documentation critical for audit readiness. Covers encryption, access controls, audit logging, incident response. Ops runbook for ongoing operations. Estimated 4 hours."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastImportedAt": "2025-11-16T00:00:00.000Z",
+    "lastExportedAt": null
+  }
+}
