@@ -1,0 +1,346 @@
+{
+  "epic": {
+    "name": "TEFCA Integration - Nationwide Health Information Exchange",
+    "description": "Integrate Physio AI with TEFCA (Trusted Exchange Framework and Common Agreement) to enable nationwide health information exchange with hospital EMRs (Epic, Cerner), insurance payers, and other healthcare providers. TEFCA creates a 'network of networks' where Physio AI becomes a Participant \u2192 connects to a QHIN (Qualified Health Information Network like Epic Care Everywhere, Carequality, CommonWell, or eHealth Exchange) \u2192 exchanges data with all other QHINs nationwide. BUSINESS VALUE: (1) Hospital partnerships - seamlessly receive referrals from orthopedic surgeons with surgical notes, imaging, pre-op status; send PT progress notes back to referring physicians, (2) Value-based care - participate in ACO bundled payment programs by sharing PT outcomes data for quality reporting, (3) Enterprise differentiation - TEFCA-ready positioning wins hospital-based rehab contracts where competitors use proprietary models, (4) Patient care - clinicians can query hospital EMRs for critical clinical context (medication lists, recent surgeries, imaging findings). REGULATORY STATUS: TEFCA participation is currently VOLUNTARY (not federally mandated), but growing state mandates for Medicaid providers and likely mandatory for Medicare within 5 years. CURRENT STATE (November 2025): \u2705 100% USCDI v3 COMPLIANT DATABASE SCHEMA (46 tables, 22/22 data classes, Migration 001 complete), \u2705 PARTIAL GRAPHQL API (14 domains with resolvers: encounters, allergies, medications, locations, patients, appointments, cases, exercises, prescriptions, organizations, auth, audit, ROM sessions/keyframes), \u2705 HIPAA SECURITY RULE READY (audit trails, breach tracking, BAA tracking, access controls), \u2705 ENCRYPTION IN PLACE (TLS/HTTPS, AES-256-GCM for media). REMAINING WORK: Complete GraphQL resolvers for remaining USCDI domains (conditions, goals, coverage, observations, care-plans, care-teams, immunizations, specimens, diagnostic-reports, etc.), implement FHIR REST API layer, SMART authentication, patient consent management, QHIN onboarding. STRATEGIC TIMING: Much closer to TEFCA-ready than originally estimated - database foundation is 100% complete. Defer until first enterprise customer requests TEFCA integration. Estimated remaining effort: 8-12 weeks (reduced from 10-17 weeks due to schema completion).",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P2",
+    "progress": 0.65,
+    "status": "Backlog",
+    "targetRelease": "2026-Q2",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-13T05:00:00.000Z",
+    "documents": [
+      {
+        "title": "TEFCA Research and Requirements",
+        "path": "tefca-integration/tefca-requirements.md",
+        "description": "TEFCA Common Agreement v2.1 requirements, QHIN comparison (Epic, Carequality, CommonWell, eHealth Exchange), business case analysis",
+        "addedAt": "2025-11-09T18:00:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ],
+    "stories": [
+      {
+        "name": "TEFCA Readiness Assessment (November 2025)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "COMPLETED: Comprehensive assessment of TEFCA readiness following major schema overhaul (Migration 001). FINDINGS: (1) DATABASE SCHEMA: \u2705 100% USCDI v3 compliant (46 tables, 22/22 data classes) - encounters, conditions, allergies, medications, goals, coverage, observations, immunizations, specimens, diagnostic reports, imaging studies, clinical documents, procedures, advance directives, care plans, care teams, provenance, medical devices, functional assessments, SDOH, vital signs, laboratory - ALL present with proper FHIR alignment. (2) GRAPHQL API: \u26a0\ufe0f PARTIAL (14/30+ domains implemented) - Core domains complete: encounters, allergies, medications, locations, patients, appointments, cases, exercises. Missing: conditions, goals, coverage, observations (generic), care-plans, care-teams, immunizations, specimens, diagnostic-reports, and 10+ additional USCDI domains. (3) SECURITY: \u2705 COMPLETE - HIPAA audit logging, breach tracking, BAA tracking, encryption (TLS/HTTPS, AES-256-GCM). (4) ASSESSMENT: **65% complete toward TEFCA readiness**. Database foundation (40% of total effort) is DONE. Remaining work: GraphQL resolvers (25%), FHIR REST API (20%), SMART auth (10%), QHIN onboarding (5%). RECOMMENDATION: Accelerate GraphQL resolver completion for remaining domains, then implement FHIR REST API. With current foundation, TEFCA integration achievable in 8-12 weeks (down from original 10-17 week estimate).",
+        "effort": "S",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "Done",
+        "vertical": "Architecture",
+        "id": "tefca-000",
+        "importedAt": "2025-11-13T05:00:00.000Z",
+        "lastModified": "2025-11-13T05:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-13: TEFCA readiness assessment completed following Migration 001 (USCDI v3 complete baseline schema). Major finding: Database schema is 100% USCDI v3 compliant with 46 tables covering all 22 data classes. This is a massive leap forward from the original 85% target. GraphQL API is 14/30+ domains implemented (47% API coverage). Overall TEFCA readiness: 65% complete. Database foundation (most complex part) is done, remaining work is primarily GraphQL resolvers + FHIR REST API layer. Estimated remaining effort reduced from 10-17 weeks to 8-12 weeks."
+        ]
+      },
+      {
+        "name": "Enterprise customer validation: TEFCA demand assessment",
+        "assignedAgent": "product-strategy-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Validate TEFCA integration opportunity through enterprise customer interviews. Target: 3-5 hospital-based rehab directors, ACO care coordinators, health system CIOs. Key questions: (1) Is TEFCA integration required for vendor consideration? (2) Which QHIN does your hospital use (Epic Care Everywhere, Carequality, CommonWell)? (3) What data exchange use cases are most valuable (receiving referrals with clinical context, sending progress notes to physicians, ADT notifications)? (4) What's your timeline for TEFCA-enabled vendor partnerships? (5) Would TEFCA readiness influence contract decisions? Deliverable: Go/No-Go validation report with specific customer commitments, QHIN preferences, and ROI analysis.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Product",
+        "id": "tefca-002",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "QHIN Selection and Business Agreements",
+        "assignedAgent": null,
+        "blockers": [
+          "Waiting on Decision - Story 1 validation must complete first"
+        ],
+        "description": "Select QHIN partner and execute business agreements. Options: (1) Epic Care Everywhere - best for Epic hospital integration, premium pricing, (2) Carequality - largest network (>70% US hospitals), mid-tier pricing, (3) CommonWell Health Alliance - strong community hospital coverage, competitive pricing, (4) eHealth Exchange - government/VA focus, specialized use cases. Evaluate: network coverage in target markets, pricing structure ($5K-$50K/year based on volume), technical support quality, onboarding timeline. Negotiate and sign: Terms of Participation (ToP), Business Associate Agreement (BAA), Service Level Agreement (SLA). Estimated effort: 2-4 weeks (mostly legal/business negotiations).",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Product",
+        "id": "tefca-003",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "FHIR REST API: Core Infrastructure",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None - Can start in parallel with QHIN selection"
+        ],
+        "description": "Implement HL7 FHIR R4 REST API (separate from existing GraphQL API). Create new Express router at /fhir endpoint. Implement FHIR capability statement (GET /fhir/metadata) declaring supported resources: Patient, Practitioner, Organization, Encounter, Observation, Condition, AllergyIntolerance, MedicationStatement, Goal, Coverage, CarePlan, CareTeam, DocumentReference (for SOAP notes). Use HAPI FHIR validator for conformance. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-004",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "FHIR Resource Serialization: Patient, Practitioner, Organization",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 3 (FHIR API infrastructure)"
+        ],
+        "description": "Implement FHIR resource serialization for administrative resources. Map Physio AI database \u2192 FHIR R4 JSON: (1) Patient resource (patients table \u2192 FHIR Patient with identifiers, name, telecom, address, birthDate, gender), (2) Practitioner resource (users table where role=CLINICIAN \u2192 FHIR Practitioner with NPI, name, telecom, qualification), (3) Organization resource (organizations table \u2192 FHIR Organization with identifier, name, address, contact). Implement endpoints: GET /fhir/Patient/:id, GET /fhir/Patient?identifier=:mrn, GET /fhir/Practitioner/:id, GET /fhir/Organization/:id. Use mapping reference from ENCOUNTERS-RESEARCH-AND-STRATEGIC-RECOMMENDATION.md lines 650-706. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-005",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "FHIR Resource Serialization: Encounter, Composition (SOAP Notes)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 3 (FHIR API infrastructure), Encounters Epic completion"
+        ],
+        "description": "Implement FHIR resource serialization for clinical documentation. Map: (1) Encounter resource (encounters table \u2192 FHIR Encounter with status, class, type, subject, participant, period, reasonCode), (2) Composition resource (soap_notes table \u2192 FHIR Composition with sections for S.O.A.P. using LOINC codes 61150-9, 61149-1, 51848-0, 18776-5). Implement endpoints: GET /fhir/Encounter/:id, GET /fhir/Encounter?patient=:id&date=:range, GET /fhir/Composition/:id, GET /fhir/Composition?encounter=:id. Use mapping reference from ENCOUNTERS-RESEARCH-AND-STRATEGIC-RECOMMENDATION.md lines 709-805. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-006",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "FHIR Resource Serialization: Clinical Data (Observation, Condition, etc.)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 3 (FHIR API infrastructure), Baseline data structures complete"
+        ],
+        "description": "Implement FHIR resource serialization for clinical data: (1) Observation (ROM sessions, vital signs, functional assessments \u2192 FHIR Observation with LOINC codes), (2) Condition (conditions table \u2192 FHIR Condition with ICD-10 codes), (3) AllergyIntolerance (allergy_intolerances table), (4) MedicationStatement (medications table with RxNorm codes), (5) Goal (goals table), (6) Coverage (coverage table). Implement search parameters: patient, date, category, code. Use mapping from ENCOUNTERS-RESEARCH-AND-STRATEGIC-RECOMMENDATION.md lines 808-872. Estimated effort: 2.5 weeks.",
+        "effort": "L",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 7,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-007",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "SMART on FHIR Authentication: OAuth 2.0 Server",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 3 (FHIR API infrastructure)"
+        ],
+        "description": "Implement SMART App Launch Framework (OAuth 2.0 for healthcare). Endpoints: (1) GET /.well-known/smart-configuration (discovery), (2) GET /authorize (authorization endpoint for external apps), (3) POST /token (token endpoint). Support authorization flows: authorization code (for external apps), client credentials (for system-to-system). Issue access tokens (JWT) with scopes: patient/*.read, user/*.read, system/*.read. Integrate with existing JWT auth system. Reference: SMART App Launch IG v2.2.0 (required by Cures Act). Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 8,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-008",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Patient Consent Management",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 7 (SMART auth)"
+        ],
+        "description": "Implement patient consent tracking for external data access via TEFCA. Database: patient_consent table (patient_id, authorized_organization, consent_type [SHARE_DATA|QUERY_DATA], scope, granted_date, expiry_date, revoked_date, granularity [ALL_DATA|SPECIFIC_RESOURCES]). UI: Patient consent portal (separate from clinician app) where patients authorize/revoke data sharing. Audit logging: track all external access with consent reference. HIPAA compliance: patients can revoke consent, must be notified of external queries. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 9,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-009",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "FHIR API Testing: Conformance & Validation",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - All FHIR resource serialization stories complete (4-6)"
+        ],
+        "description": "Test FHIR API conformance against FHIR R4 specification. Tools: (1) HAPI FHIR Validator (validates resource structure), (2) Touchstone Testing (ONC-certified FHIR testing platform), (3) Inferno Testing (open-source FHIR testing tool). Validate: (1) All resources conform to US Core IG v6.1.0, (2) Search parameters work correctly, (3) SMART authorization flows, (4) Capability statement accuracy. Fix validation errors. Generate conformance report. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-010",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "QHIN Onboarding: Technical Integration",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on Decision - Story 2 (QHIN selection), Waiting on BE - Story 9 (FHIR testing complete)"
+        ],
+        "description": "Complete technical onboarding with selected QHIN. Steps: (1) Register Physio AI endpoints in QHIN directory (publish service base URLs per Cures Act requirement), (2) Configure QHIN connection settings (endpoints, certificates, encryption), (3) Test against QHIN test environment (send/receive test patients, encounters, documents), (4) Validate message formats (FHIR R4 bundles, metadata), (5) Performance testing (latency, throughput), (6) Security audit (penetration testing, encryption validation). QHIN-specific requirements vary. Deliverable: Production-ready QHIN connection. Estimated effort: 2-3 weeks.",
+        "effort": "L",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-011",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "QHIN Query Interface: Clinician UI",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Story 10 (QHIN onboarding complete)"
+        ],
+        "description": "Build clinician UI for querying patient data from external sources via QHIN. Use case: PT receives referral from hospital, needs to query Epic for surgical notes, imaging, medications. UI: PatientDataQueryView component with (1) Search by patient identifier (MRN, SSN), (2) Select data types to retrieve (Encounters, Conditions, Medications, Observations, DiagnosticReports), (3) Date range filter, (4) Display results in patient chart tabs, (5) Import button to save external data into Physio AI. Show query audit log (HIPAA requirement). Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "tefca-012",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Data Sharing Configuration: Organization Settings",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Story 8 (patient consent)"
+        ],
+        "description": "Build organization-level settings for TEFCA data sharing. UI: OrganizationSettingsPage \u2192 TEFCA tab with (1) Enable/disable TEFCA participation toggle, (2) Default consent policy (opt-in vs opt-out for data sharing), (3) Whitelist/blacklist organizations for automatic sharing, (4) Auto-share settings (share progress notes with referring physicians? share discharge summaries?), (5) Notification preferences (alert clinician when external queries occur?). Admin-only access (CLINIC_ADMIN role). Estimated effort: 1 week.",
+        "effort": "S",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "tefca-013",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "End-to-End Testing: Hospital Referral Workflow",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 10 (QHIN onboarding), Waiting on FE - Story 11 (query UI)"
+        ],
+        "description": "Test complete hospital referral integration workflow via TEFCA: (1) Simulate referral from hospital orthopedic surgeon (patient has Epic MRN), (2) PT clinician queries QHIN for patient data (surgical notes, imaging reports, medications, allergies), (3) Import relevant data into Physio AI patient chart, (4) PT documents encounter with SOAP note and ROM assessment, (5) Share PT progress note back to referring physician via QHIN, (6) Validate data appears in hospital Epic EMR. Test with QHIN test environment (synthetic patients). Measure latency, data accuracy, audit logging. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 14,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "tefca-014",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Documentation: TEFCA Integration Guide",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - Story 13 (E2E testing complete)"
+        ],
+        "description": "Create comprehensive TEFCA integration documentation: (1) Organization onboarding guide (how to enable TEFCA, configure consent policies), (2) Clinician user guide (how to query external data, share notes with referring physicians), (3) Technical architecture diagram (FHIR API \u2192 QHIN \u2192 external EMRs), (4) Supported FHIR resources and search parameters, (5) Troubleshooting guide (common errors, QHIN connection issues), (6) Security and compliance (HIPAA, patient consent, audit logging). Update CLAUDE.md and PROJECT_STATUS_AND_ROADMAP.md. Estimated effort: 3 days.",
+        "effort": "S",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 15,
+        "status": "To Do",
+        "vertical": "Documentation",
+        "id": "tefca-015",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Marketing: TEFCA-Ready Positioning Materials",
+        "assignedAgent": null,
+        "blockers": [
+          "None - Can start once FHIR structures complete (even before QHIN onboarding)"
+        ],
+        "description": "Create marketing materials highlighting TEFCA-ready architecture (can market before full integration complete): (1) Product page copy emphasizing FHIR-native architecture, USCDI v3 compliance, TEFCA readiness, (2) Sales deck slides showing hospital integration capabilities, Epic/Cerner interoperability, (3) Case study templates for hospital partnership deals, (4) Competitive positioning (vs WebPT, Clinicient proprietary models), (5) ROI calculator for enterprise customers (time saved on manual fax/phone referrals). Estimated effort: 1 week.",
+        "effort": "S",
+        "epic": "TEFCA Integration - Nationwide Health Information Exchange",
+        "epicUrl": null,
+        "priorityOrder": 16,
+        "status": "To Do",
+        "vertical": "Marketing",
+        "id": "tefca-016",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      }
+    ]
+  }
+}

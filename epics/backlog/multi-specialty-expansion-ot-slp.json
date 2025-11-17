@@ -1,0 +1,352 @@
+{
+  "epic": {
+    "name": "Multi-Specialty Expansion (OT/SLP)",
+    "description": "Expand Physio AI platform from Physical Therapy (PT) focus to support Occupational Therapy (OT) and Speech-Language Pathology (SLP) specialties, enabling hospital-based rehab department sales and $8B additional addressable market. CURRENT STATE (November 2025): \u2705 100% USCDI v3 COMPLIANT DATABASE SCHEMA - ALL OT/SLP tables already exist in Migration 001: vital_signs_panels (BP, HR, temp, weight, O2 sat), specimens (laboratory), diagnostic_reports + imaging_studies (CT/MRI/MBSS/VFSS), functional_assessments (outcome measures). DATABASE FOUNDATION COMPLETE! REMAINING WORK: (1) GraphQL resolvers for observations (vital signs, labs), diagnostic reports, imaging studies, functional assessments, (2) Frontend UI components for vital signs input, lab display, imaging report display, (3) OT-specific outcome measures UI (FIM, COPM, ADL assessments), (4) SLP-specific outcome measures UI (dysphagia assessments: EAT-10, MASA, Penetration-Aspiration Scale, FOIS), (5) Specialty-specific SOAP note templates. MARKET OPPORTUNITY: Hospital-based rehab departments (60% of rehab revenue) require multi-specialty EMRs. OT-only and SLP-only practices represent $8B additional addressable market. REGULATORY: Already 100% USCDI v3 compliant (no increase needed). COMPETITIVE POSITIONING: WebPT offers PT+OT, Clinicient offers multi-specialty - matching competitors enables enterprise sales. STRATEGIC TIMING: Database foundation complete (50% of effort done via Migration 001). Remaining effort: 6-8 weeks (down from original 12-16 weeks). Defer until first OT/SLP customer appears to validate demand.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P2",
+    "progress": 0.5,
+    "status": "Backlog",
+    "targetRelease": "2026-Q2",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-13T05:30:00.000Z",
+    "documents": [
+      {
+        "title": "Multi-Specialty Market Analysis",
+        "path": "multi-specialty-expansion/market-analysis.md",
+        "description": "Addressable market size, competitive landscape (WebPT, Clinicient), hospital-based rehab opportunity analysis",
+        "addedAt": "2025-11-09T18:00:00.000Z",
+        "addedBy": "product-strategy-architect"
+      }
+    ],
+    "stories": [
+      {
+        "name": "Multi-Specialty Readiness Assessment (November 2025)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "COMPLETED: Assessment of multi-specialty readiness following Migration 001. FINDINGS: (1) DATABASE SCHEMA: \u2705 100% COMPLETE for OT/SLP - Migration 001 includes ALL required tables: vital_signs_panels (BP, HR, temp, weight, O2 sat, respiratory rate), specimens (laboratory specimen tracking), diagnostic_reports + diagnostic_report_observations + diagnostic_report_media (clinical test and imaging reports), imaging_studies + imaging_series (DICOM imaging metadata including MBSS/VFSS), functional_assessments (standardized outcome measures with LOINC codes). (2) GRAPHQL API: \u274c NOT IMPLEMENTED - None of the OT/SLP specific domains have resolvers yet. Need: observations (generic), diagnostic-reports, imaging-studies, functional-assessments, specimens. (3) FRONTEND UI: \u274c NOT IMPLEMENTED - No UI components for vital signs input, lab display, imaging display, or OT/SLP assessment forms. (4) ASSESSMENT: **50% complete toward multi-specialty support**. Database foundation (50% of total effort) is DONE via Migration 001. Remaining work: GraphQL resolvers (25%), Frontend UI (25%). RECOMMENDATION: Remaining effort reduced from 12-16 weeks to 6-8 weeks. Can accelerate when first OT/SLP customer appears.",
+        "effort": "XS",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "Done",
+        "vertical": "Architecture",
+        "id": "multi-spec-000",
+        "importedAt": "2025-11-13T05:30:00.000Z",
+        "lastModified": "2025-11-13T05:30:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-13: Multi-specialty readiness assessment completed following Migration 001. Major finding: ALL database tables for OT/SLP already exist (vital signs, labs, imaging, functional assessments). This is 50% of total effort. Remaining work is GraphQL resolvers + Frontend UI. Estimated remaining effort reduced from 12-16 weeks to 6-8 weeks."
+        ]
+      },
+      {
+        "name": "User validation: Interview 5-7 OT/SLP clinicians about EMR needs",
+        "assignedAgent": "product-strategy-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Validate multi-specialty expansion opportunity through clinician interviews. Target: 3-4 OTs (stroke rehab, hand therapy, cardiac rehab) and 2-3 SLPs (dysphagia, aphasia). Key questions: (1) What EMRs do you currently use? What's missing? (2) What clinical data from hospital EMRs do you need to VIEW for patient safety? (3) Which outcome measures are mandatory for insurance reporting? (4) Would you switch from current EMR to a FHIR-native, multi-specialty platform? (5) What's your willingness to pay? Deliverable: Go/No-Go validation report with quotes, feature priority ranking, and pricing feedback.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Product",
+        "id": "multi-spec-001",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Database Schema: Full Vital Signs Support",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Expand vital signs beyond ROM to support OT/SLP needs. Add to observations table or create dedicated vitals table: blood_pressure_systolic, blood_pressure_diastolic, heart_rate, temperature, weight, height, bmi (calculated), oxygen_saturation, respiratory_rate. All with LOINC codes for FHIR compliance. Support trending over time, alerts for abnormal values (configurable thresholds). Estimated effort: 1 week.",
+        "effort": "S",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "multi-spec-002",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-13: Marked as Done. Database schema completed via Migration 001 (USCDI v3 Complete Baseline). Table exists: Full Vital Signs Support."
+        ]
+      },
+      {
+        "name": "Database Schema: Laboratory Values (Display-Only)",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Create laboratory_results table for displaying lab values received from hospital EMRs via FHIR or manual entry. Fields: test_name, loinc_code, value, unit, reference_range_low, reference_range_high, abnormal_flag, specimen_type, collection_date, resulted_date, ordering_provider, lab_facility. OT/SLP clinicians don't ORDER labs, but need to VIEW them for safety (INR for stroke patients on anticoagulants, glucose for diabetics, albumin for dysphagia malnutrition risk). Estimated effort: 1.5 weeks.",
+        "effort": "S",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "multi-spec-003",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-13: Marked as Done. Database schema completed via Migration 001 (USCDI v3 Complete Baseline). Table exists: Laboratory Values (Display-Only)."
+        ]
+      },
+      {
+        "name": "Database Schema: Diagnostic Imaging Reports",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Create diagnostic_imaging table for storing imaging reports (not images themselves - use media_attachments for actual DICOM). Fields: study_type (CT, MRI, X-ray, MBSS, VFSS), body_site, study_date, reading_date, findings_summary, impression, radiologist_name, facility, dicom_url (reference to PACS system or media_attachments). SLP-specific: MBSS (Modified Barium Swallow Study) and VFSS (Videofluoroscopic Swallow Study) with standardized templates for aspiration findings, penetration-aspiration scale scores. Estimated effort: 1 week.",
+        "effort": "S",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "multi-spec-004",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-13: Marked as Done. Database schema completed via Migration 001 (USCDI v3 Complete Baseline). Table exists: Diagnostic Imaging Reports."
+        ]
+      },
+      {
+        "name": "GraphQL Schema: Vitals, Labs, Imaging",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "None - Database schemas complete via Migration 001"
+        ],
+        "description": "Create GraphQL types, queries, mutations for vital signs, laboratory results, and diagnostic imaging. Queries: vitalSigns(patientId, encounterId, dateRange), laboratoryResults(patientId, dateRange, testType), diagnosticImaging(patientId, studyType). Mutations: recordVitalSigns, addLabResult (manual entry), uploadImagingReport. All with proper auth guards, multi-tenancy, audit logging. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "multi-spec-005",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Frontend: Vital Signs Input Component",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Story 5 (GraphQL schema)"
+        ],
+        "description": "Build VitalSignsInput component for encounter documentation. Input fields: BP (systolic/diastolic with validation), HR (40-200 bpm), temp (\u00b0F or \u00b0C with toggle), weight (lbs or kg), height (in or cm), O2 sat (%), respiratory rate. Auto-calculate BMI. Show abnormal value warnings (configurable thresholds per organization). Support quick-entry for common values. Trending chart preview (mini sparkline). Estimated effort: 1 week.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 7,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-006",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Frontend: Laboratory Results Display",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Story 5 (GraphQL schema)"
+        ],
+        "description": "Build LabResultsView component for patient chart. Display recent lab values in table: test name, value, unit, reference range, abnormal flag (visual indicator), date. Filter by test type (Chemistry, Hematology, Coagulation). Trending charts for key values (INR, glucose). Manual entry form for labs received via fax/paper. Import from FHIR endpoint (future). Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 8,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-007",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Frontend: Diagnostic Imaging Reports Display",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Story 5 (GraphQL schema)"
+        ],
+        "description": "Build ImagingReportsView component. List imaging studies by date with study type badges (CT, MRI, X-ray, MBSS, VFSS). Expandable cards showing: study date, body site, findings summary, impression, radiologist. Link to DICOM viewer (external) or uploaded PDF reports. SLP-specific: MBSS/VFSS templates with penetration-aspiration scale scoring. Upload/manual entry forms. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 9,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-008",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "OT Outcome Measures: FIM Assessment",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Implement FIM (Functional Independence Measure) assessment. 18 items across 6 domains: Self-Care (6 items), Sphincter Control (2), Transfers (3), Locomotion (2), Communication (2), Social Cognition (3). Scoring: 1-7 scale per item (1=total assistance, 7=complete independence). Total score: 18-126. Auto-calculate domain subscores and total. Generate progress reports showing admission vs discharge scores. LOINC codes for FHIR. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-009",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "OT Outcome Measures: COPM Assessment",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "None"
+        ],
+        "description": "Implement COPM (Canadian Occupational Performance Measure). Patient-centered: patient identifies 3-5 activities they want/need to do but have difficulty with. Rate each activity on Performance (1-10) and Satisfaction (1-10). Calculate average scores. Re-assess at discharge to show change scores. Generate visual comparison charts. Estimated effort: 1.5 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-010",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "SLP Outcome Measures: Dysphagia Assessment Suite",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "None - Imaging schema complete via Migration 001"
+        ],
+        "description": "Implement SLP dysphagia assessment tools: (1) EAT-10 (Eating Assessment Tool) - 10-item patient questionnaire, score 0-40, (2) MASA (Mann Assessment of Swallowing Ability) - 24-item clinician assessment, score 0-200, (3) Penetration-Aspiration Scale - 8-point scale for MBSS/VFSS findings, (4) FOIS (Functional Oral Intake Scale) - 7-level diet texture scale. Link to MBSS/VFSS imaging reports. Generate aspiration risk summaries. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-011",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "Specialty-Specific SOAP Note Templates",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on BE - Encounters Epic completion"
+        ],
+        "description": "Create specialty-specific SOAP note templates: (1) OT Stroke Rehab (cognitive assessment, ADL performance, UE function), (2) OT Hand Therapy (ROM measurements, grip strength, edema, scar assessment), (3) SLP Dysphagia (MBSS findings, diet recommendations, aspiration precautions), (4) SLP Aphasia (language comprehension, expression, naming, repetition). Templates auto-populate relevant assessment scores and link to outcome measures. Estimated effort: 2 weeks.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-012",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "USCDI v3 Compliance Testing & Validation",
+        "assignedAgent": "backend-architect",
+        "blockers": [
+          "Waiting on BE - All backend stories complete"
+        ],
+        "description": "Validate USCDI v3 compliance after multi-specialty additions. Test coverage for: Vital Signs (all 5 elements), Laboratory (display capability), Diagnostic Imaging (display capability), Functional Status (OT/SLP outcome measures). Generate compliance report showing 92-95% coverage (up from 85% PT baseline). Document remaining gaps and rationale (mostly irrelevant to rehab: immunizations for non-pediatric). Estimated effort: 1 week.",
+        "effort": "S",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 14,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "multi-spec-013",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "End-to-End Testing: OT Stroke Workflow",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on FE - All frontend stories complete"
+        ],
+        "description": "Test complete OT stroke rehab workflow: (1) Create OT patient with stroke diagnosis (from Conditions epic), (2) Document encounter with vitals (BP monitoring for hypertension), view lab results (INR for anticoagulation), view brain MRI report, (3) Complete FIM assessment at admission, (4) Create OT SOAP note with cognitive and ADL findings, (5) Complete FIM at discharge, generate progress report. Validate FHIR export of all data. Estimated effort: 1 week.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 15,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-014",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      },
+      {
+        "name": "End-to-End Testing: SLP Dysphagia Workflow",
+        "assignedAgent": "frontend-architect",
+        "blockers": [
+          "Waiting on FE - All frontend stories complete"
+        ],
+        "description": "Test complete SLP dysphagia workflow: (1) Create SLP patient with dysphagia diagnosis, (2) Document encounter with vitals (weight for malnutrition monitoring), view lab results (albumin), view MBSS imaging report, (3) Complete EAT-10 and MASA assessments, (4) Document Penetration-Aspiration Scale findings from MBSS, (5) Create SLP SOAP note with diet recommendations and aspiration precautions, (6) Update FOIS level. Validate FHIR export. Estimated effort: 1 week.",
+        "effort": "M",
+        "epic": "Multi-Specialty Expansion (OT/SLP)",
+        "epicUrl": null,
+        "priorityOrder": 16,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "multi-spec-015",
+        "importedAt": "2025-11-09T18:00:00.000Z",
+        "lastModified": "2025-11-09T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": []
+      }
+    ]
+  }
+}
