@@ -22,6 +22,7 @@ echo "⏭️  Skipping tests (database-dependent, run manually before deploy)"
 
 # Check for TypeScript errors in all projects
 echo "📝 Checking TypeScript compilation..."
+npm run lint:errors
 npm run build:libs
 npm run build:backend
 npm run build:web

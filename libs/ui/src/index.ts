@@ -22,3 +22,4 @@ export * from './components/ui/ai-button.js';
 export * from './components/ui/ai-action-button.js';
 export * from './components/ui/ai-indicator.js';
 export * from './components/ui/skeleton.js';
+export * from './components/ui/dropdown-menu.js';

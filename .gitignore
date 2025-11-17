@@ -105,3 +105,6 @@ coverage-merged/
 out
 .vercel
 *.tsbuildinfo
+
+*storybook.log
+storybook-static

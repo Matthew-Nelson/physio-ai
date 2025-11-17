@@ -123,11 +123,11 @@ export const patientResolvers = {
 
       // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.PATIENT,
-          null as any, // No specific resource for list operations
-          AuditAction.LIST
+          AuditAction.LIST,
+          { listType: 'allPatients', count: patients.length }
         );
       }
 
@@ -152,7 +152,12 @@ export const patientResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.PATIENT, 'MY_PATIENTS', AuditAction.LIST);
+        await AuditLogger.logList(
+          user,
+          ResourceType.PATIENT,
+          AuditAction.LIST,
+          { listType: 'myPatients', clinicianId: userId, count: patients.length }
+        );
       }
 
       return patients;

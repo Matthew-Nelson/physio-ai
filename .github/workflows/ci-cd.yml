@@ -37,9 +37,16 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
-      - name: 🔍 Run ESLint
-        run: npm run lint
+      - name: 🔍 Run ESLint (errors only)
+        run: npm run lint:errors
         continue-on-error: false
+
+      - name: 📋 Show lint summary on failure
+        if: failure()
+        run: |
+          echo "::error::Linting failed with errors. Run 'npm run lint:errors' locally to see only errors."
+          echo ""
+          echo "💡 Tip: Warnings are allowed, but ERRORS will fail the build."
 
   # ============================================================================
   # JOB 2: TYPE CHECK - TypeScript Compilation

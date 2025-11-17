@@ -26,7 +26,6 @@ import {
 import {
   Search,
   Plus,
-  Filter,
   MoreHorizontal,
   Calendar,
   Activity,
@@ -37,7 +36,7 @@ import {
 import { useQuery } from '@apollo/client';
 import { useRouter } from 'next/navigation';
 import { GET_PATIENTS } from '../../lib/graphql-queries';
-import { CreatePatientModal } from '../../components/patients/CreatePatientModal';
+import { PatientFormModal } from '../../components/patients/PatientFormModal';
 
 export default function PatientsPage() {
   const router = useRouter();
@@ -187,7 +186,7 @@ export default function PatientsPage() {
         </div>
 
         {/* Create Patient Modal */}
-        <CreatePatientModal open={createModalOpen} onOpenChange={setCreateModalOpen} />
+        <PatientFormModal mode="create" open={createModalOpen} onOpenChange={setCreateModalOpen} />
 
         {/* Search and Filters */}
         <Card>

@@ -70,12 +70,11 @@ export const allergyIntoleranceResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.ALLERGY_INTOLERANCE,
-          patientId,
           AuditAction.LIST,
-          { patientId, count: allergies.length }
+          { listType: 'patientAllergies', patientId, count: allergies.length }
         );
       }
 
@@ -131,12 +130,11 @@ export const allergyIntoleranceResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.ALLERGY_INTOLERANCE,
-          patientId,
           AuditAction.LIST,
-          { patientId, activeOnly: true, count: allergies.length }
+          { listType: 'activePatientAllergies', patientId, activeOnly: true, count: allergies.length }
         );
       }
 
@@ -165,12 +163,11 @@ export const allergyIntoleranceResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.ALLERGY_INTOLERANCE,
-          patientId,
           AuditAction.LIST,
-          { patientId, criticality: 'high', count: allergies.length }
+          { listType: 'highCriticalityAllergies', patientId, criticality: 'high', count: allergies.length }
         );
       }
 
@@ -199,12 +196,11 @@ export const allergyIntoleranceResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.ALLERGY_INTOLERANCE,
-          patientId,
           AuditAction.LIST,
-          { patientId, category, count: allergies.length }
+          { listType: 'patientAllergiesByCategory', patientId, category, count: allergies.length }
         );
       }
 

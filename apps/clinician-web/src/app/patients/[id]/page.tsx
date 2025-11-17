@@ -2,14 +2,13 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery, useLazyQuery } from '@apollo/client';
+import { useQuery } from '@apollo/client';
 import { MainLayout } from '../../../components/layout/MainLayout';
 import { ProtectedRoute } from '../../../components/auth/ProtectedRoute';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import { Separator } from '@physio-ai/ui';
-import { AIButton } from '@physio-ai/ui';
 import {
   ArrowLeft,
   User,
@@ -31,12 +30,11 @@ import {
 } from 'lucide-react';
 // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
 import { GET_PATIENT_DETAIL /* , GET_ROM_KEYFRAMES */ } from '../../../lib/graphql-queries';
-import { EditPatientModal } from '../../../components/patients/EditPatientModal';
+import { PatientFormModal } from '../../../components/patients/PatientFormModal';
 // import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 // import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
 import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
-import { CreateCaseModal } from '../../../components/cases/CreateCaseModal';
-import { EditCaseModal } from '../../../components/cases/EditCaseModal';
+import { CaseFormModal } from '../../../components/cases/CaseFormModal';
 import { MedicationList } from '../../../components/medications/MedicationList';
 
 export default function PatientDetailPage() {
@@ -44,13 +42,14 @@ export default function PatientDetailPage() {
   const router = useRouter();
   const patientId = params.id as string;
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [romCaptureOpen, setRomCaptureOpen] = useState(false);
-  const [replayModalOpen, setReplayModalOpen] = useState(false);
-  const [selectedKeyframeData, setSelectedKeyframeData] = useState<any>(null);
+  // TEMP DISABLED (Migration 006): ROM temporarily disabled during refactor (Week 11)
+  // const [romCaptureOpen, setRomCaptureOpen] = useState(false);
+  // const [replayModalOpen, setReplayModalOpen] = useState(false);
+  // const [selectedKeyframeData, setSelectedKeyframeData] = useState(null);
   const [prescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [createCaseModalOpen, setCreateCaseModalOpen] = useState(false);
   const [editCaseModalOpen, setEditCaseModalOpen] = useState(false);
-  const [selectedCase, setSelectedCase] = useState<any>(null);
+  const [selectedCase, setSelectedCase] = useState<{ id: string; diagnosis?: string; icd10Code?: string; chiefComplaint?: string; caseNumber?: string; injuryDate?: string; startDate?: string; status?: 'ACTIVE' | 'CLOSED' | 'ON_HOLD'; endDate?: string; expectedDurationWeeks?: number; patientGoals?: string; functionalGoals?: string; dischargeSummary?: string; outcomeStatus?: 'GOALS_MET' | 'PARTIAL' | 'REFERRED' | 'DISCHARGED' | 'PATIENT_DISCONTINUED'; insuranceAuthorization?: string; authorizedVisits?: number; visitsUsed?: number; insuranceCaseId?: string; assignedClinicianId?: string; } | null>(null);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -75,11 +74,12 @@ export default function PatientDetailPage() {
   //   fetchPolicy: 'network-only', // Always fetch fresh data
   // });
 
+  // TEMP DISABLED (Migration 006): ROM temporarily disabled during refactor (Week 11)
   // Handler to close modal and reset state
-  const handleReplayModalClose = () => {
-    setReplayModalOpen(false);
-    setSelectedKeyframeData(null);
-  };
+  // const handleReplayModalClose = () => {
+  //   setReplayModalOpen(false);
+  //   setSelectedKeyframeData(null);
+  // };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -174,12 +174,12 @@ export default function PatientDetailPage() {
     .filter((apt: any) => apt.status === 'COMPLETED')
     .sort((a: any, b: any) => new Date(b.scheduledStart).getTime() - new Date(a.scheduledStart).getTime());
 
-  // Calculate compliance for prescriptions
-  const calculateCompliance = (logs: any[]) => {
-    if (!logs || logs.length === 0) return 0;
-    // Simple calculation: completion rate based on expected frequency
-    return Math.round((logs.length / 7) * 100); // Assume 7 days for demo
-  };
+  // TEMP DISABLED: Calculate compliance for prescriptions
+  // const calculateCompliance = (logs: any[]) => {
+  //   if (!logs || logs.length === 0) return 0;
+  //   // Simple calculation: completion rate based on expected frequency
+  //   return Math.round((logs.length / 7) * 100); // Assume 7 days for demo
+  // };
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, any> = {
@@ -230,7 +230,8 @@ export default function PatientDetailPage() {
           </div>
 
           {/* Edit Patient Modal */}
-          <EditPatientModal
+          <PatientFormModal
+            mode="edit"
             open={editModalOpen}
             onOpenChange={setEditModalOpen}
             patient={patient}
@@ -688,6 +689,7 @@ export default function PatientDetailPage() {
                         </div>
 
                         {/* Keyframe Metadata (if available) */}
+                        {/* TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11) */}
                         {session.hasKeyframes && (
                           <div className="mb-2 p-2 bg-purple-50 rounded border border-purple-100">
                             <div className="flex items-center justify-between">
@@ -700,21 +702,10 @@ export default function PatientDetailPage() {
                                 size="sm"
                                 variant="ghost"
                                 className="h-6 text-xs"
-                                disabled={keyframesLoading}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  // Fetch keyframe data when replay button is clicked
-                                  fetchKeyframes({ variables: { romSessionId: session.id } });
-                                }}
+                                disabled={true}
+                                title="ROM replay temporarily disabled during refactor (Week 11)"
                               >
-                                {keyframesLoading ? (
-                                  <>
-                                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  'View Replay →'
-                                )}
+                                View Replay (Coming Soon)
                               </Button>
                             </div>
                           </div>
@@ -904,7 +895,8 @@ export default function PatientDetailPage() {
       {/* Modals */}
       {patientId && (
         <>
-          <EditPatientModal
+          <PatientFormModal
+            mode="edit"
             open={editModalOpen}
             onOpenChange={setEditModalOpen}
             patient={data?.patient}
@@ -934,14 +926,16 @@ export default function PatientDetailPage() {
             onOpenChange={setPrescriptionModalOpen}
             patientId={patientId}
           />
-          <CreateCaseModal
+          <CaseFormModal
+            mode="create"
             open={createCaseModalOpen}
             onOpenChange={setCreateCaseModalOpen}
             patientId={patientId}
             patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
           />
           {selectedCase && (
-            <EditCaseModal
+            <CaseFormModal
+              mode="edit"
               open={editCaseModalOpen}
               onOpenChange={setEditCaseModalOpen}
               caseData={selectedCase}

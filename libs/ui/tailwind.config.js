@@ -3,8 +3,9 @@ const { join } = require('path');
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    join(__dirname, 'src/**/*!(*.stories|*.spec).{ts,tsx,html}'),
+    join(__dirname, 'src/**/*.{ts,tsx,html}'), // Include ALL files (including stories)
     join(__dirname, '../../apps/clinician-web/src/**/*.{ts,tsx,html}'),
+    join(__dirname, '../../stories/**/*.{ts,tsx,html,mdx}'), // Include root-level stories
   ],
   theme: {
     extend: {

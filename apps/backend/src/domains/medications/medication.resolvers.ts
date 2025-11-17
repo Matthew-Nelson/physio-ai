@@ -121,12 +121,11 @@ export const medicationResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.MEDICATION,
-          'ACTIVE_MEDICATIONS',
           AuditAction.LIST,
-          { patientId }
+          { listType: 'activeMedications', patientId, count: medications.length }
         );
       }
 

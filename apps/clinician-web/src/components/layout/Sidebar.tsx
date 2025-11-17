@@ -13,7 +13,6 @@ import {
   Calendar,
   HelpCircle,
   Palette,
-  Layers,
   Dumbbell,
   ClipboardList
 } from 'lucide-react';
@@ -45,7 +44,7 @@ const navigationItems = [
     label: 'Sessions',
     icon: Activity,
     path: '/sessions',
-    badge: '12',
+    badge: null, // Will be dynamic when sessions feature is implemented
   },
   {
     id: 'exercises',
@@ -80,7 +79,7 @@ const navigationItems = [
     label: 'SOAP Notes',
     icon: FileText,
     path: '/soap-notes',
-    badge: '3',
+    badge: null, // Will be dynamic when SOAP notes feature is implemented
   },
   {
     id: 'calendar',
@@ -103,12 +102,6 @@ const bottomItems = [
     label: 'UI Library',
     icon: Palette,
     path: '/ui-library',
-  },
-  {
-    id: 'skeleton-demo',
-    label: 'Skeleton Demo',
-    icon: Layers,
-    path: '/skeleton-demo',
   },
   {
     id: 'help',

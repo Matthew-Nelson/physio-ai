@@ -37,33 +37,12 @@ export function Header({ user, onLogout }: HeaderProps) {
           </div>
         </div>
 
-        {/* Navigation */}
-        <nav className="hidden md:flex items-center space-x-6">
-          <Button variant="ghost" size="sm">
-            Dashboard
-          </Button>
-          <Button variant="ghost" size="sm">
-            Patients
-          </Button>
-          <Button variant="ghost" size="sm">
-            Sessions
-          </Button>
-          <Button variant="ghost" size="sm">
-            Reports
-          </Button>
-        </nav>
-
         {/* User Actions */}
         <div className="flex items-center space-x-4">
           {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
+          <Button variant="ghost" size="icon" className="relative" title="Notifications">
             <Bell className="h-4 w-4" />
-            <Badge
-              variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
-            >
-              3
-            </Badge>
+            {/* Badge removed - will be implemented with real notification system */}
           </Button>
 
           {/* Settings */}

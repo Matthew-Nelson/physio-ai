@@ -6,7 +6,7 @@
  * Demonstration page showcasing allergy UI components with full functionality.
  *
  * Features:
- * - AllergyWarningBanner (patient safety alert)
+ * - ClinicalAlertBanner (patient safety alert for high-criticality allergies)
  * - AllergyList (filterable, sortable table)
  * - AddAllergyModal (form with Zod validation)
  *
@@ -16,20 +16,38 @@
 import React, { useState } from 'react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { AllergyWarningBanner } from '@/components/allergies/AllergyWarningBanner';
+import { ClinicalAlertBanner } from '@/components/clinical';
 import { AllergyList } from '@/components/allergies/AllergyList';
 import { AddAllergyModal } from '@/components/allergies/AddAllergyModal';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
 import { Plus, AlertTriangle } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useQuery } from '@apollo/client';
+import { gql } from '@apollo/client';
 
 // Demo patient ID - in real app this would come from route params or patient selection
 const DEMO_PATIENT_ID = 'be24d0a3-6084-4740-9f1d-98c71ae1d002';
 // const DEMO_PATIENT_ID = '00000000-0000-0000-0000-000000000001';
 
+const GET_HIGH_CRITICALITY_ALLERGIES = gql`
+  query GetHighCriticalityAllergies($patientId: ID!) {
+    allergies(patientId: $patientId, criticality: HIGH) {
+      id
+      substance
+      criticality
+      reactions
+    }
+  }
+`;
+
 export default function AllergiesDemoPage() {
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const { user } = useAuth();
+
+  // Fetch high-criticality allergies for warning banner
+  const { data: allergyData } = useQuery(GET_HIGH_CRITICALITY_ALLERGIES, {
+    variables: { patientId: DEMO_PATIENT_ID },
+  });
+
+  const highCriticalityAllergies = allergyData?.allergies || [];
 
   return (
     <ProtectedRoute>
@@ -55,7 +73,7 @@ export default function AllergiesDemoPage() {
             <CardContent className="text-sm text-blue-900">
               <p className="font-medium mb-2">Features demonstrated:</p>
               <ul className="list-disc list-inside space-y-1">
-                <li>AllergyWarningBanner - Prominent patient safety alert for high-criticality allergies</li>
+                <li>ClinicalAlertBanner - Prominent patient safety alert for high-criticality allergies</li>
                 <li>AllergyList - Filterable, sortable table with visual emphasis on high-risk allergies</li>
                 <li>AddAllergyModal - Comprehensive form with Zod validation and GraphQL integration</li>
               </ul>
@@ -66,7 +84,16 @@ export default function AllergiesDemoPage() {
           </Card>
 
           {/* Patient Safety Warning Banner */}
-          <AllergyWarningBanner patientId={DEMO_PATIENT_ID} />
+          {highCriticalityAllergies.length > 0 && (
+            <ClinicalAlertBanner
+              severity="critical"
+              message={`Patient has ${highCriticalityAllergies.length} high-criticality ${highCriticalityAllergies.length === 1 ? 'allergy' : 'allergies'}: ${highCriticalityAllergies.map((a: any) => a.substance).join(', ')}`}
+              detail={highCriticalityAllergies.map((allergy: any) =>
+                `${allergy.substance}: ${allergy.reactions?.join(', ') || 'No reactions specified'}`
+              ).join(' • ')}
+              className="mb-6"
+            />
+          )}
 
           {/* Allergies Section */}
           <Card>
@@ -162,7 +189,7 @@ export default function AllergiesDemoPage() {
                 <ol className="list-decimal list-inside ml-2 mt-1 space-y-1">
                   <li>Import components into /patients/[id]/page.tsx</li>
                   <li>Pass patientId from route params</li>
-                  <li>Place AllergyWarningBanner at top of patient detail section</li>
+                  <li>Query high-criticality allergies and display ClinicalAlertBanner if any exist</li>
                   <li>Add AllergyList in a dedicated "Allergies" tab or section</li>
                   <li>Wire up onAllergyClick to open edit modal (to be created)</li>
                 </ol>

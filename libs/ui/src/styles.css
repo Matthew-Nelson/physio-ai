@@ -1,3 +1,7 @@
+/* Import reusable utilities - must come BEFORE @tailwind directives */
+@import './styles/utilities.css';
+@import './styles/ai-utilities.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

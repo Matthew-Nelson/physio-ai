@@ -3,10 +3,9 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@physio-ai/ui';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from '@physio-ai/ui';
 import { AIActionButton } from '@physio-ai/ui';
-import { Shield, AlertCircle } from 'lucide-react';
-import { DashboardSkeleton } from '../ui/DashboardSkeleton';
+import { Shield, AlertCircle, Loader2 } from 'lucide-react';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -25,7 +24,14 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
   // Show loading state while checking authentication
   if (isLoading) {
-    return <DashboardSkeleton />;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Verifying authentication...</p>
+        </div>
+      </div>
+    );
   }
 
   // Don't render anything if not authenticated - let the redirect handle it

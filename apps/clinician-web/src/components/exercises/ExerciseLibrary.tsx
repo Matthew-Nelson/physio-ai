@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useQuery, useApolloClient } from '@apollo/client';
+import { useState } from 'react';
+import { useQuery } from '@apollo/client';
 import { useRouter } from 'next/navigation';
 import {
   Button,
@@ -20,46 +20,13 @@ import { ExerciseCard } from './ExerciseCard';
 
 export function ExerciseLibrary() {
   const router = useRouter();
-  const apolloClient = useApolloClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState<string>('');
   const [bodyPart, setBodyPart] = useState<string>('');
   const [difficultyLevel, setDifficultyLevel] = useState<string>('');
   const [showShared, setShowShared] = useState(true);
 
-  // Clear any cached queries with invalid variables on mount
-  useEffect(() => {
-    // Clear cache for GET_EXERCISES queries that might have invalid variables
-    try {
-      apolloClient.cache.evict({ fieldName: 'exercises' });
-      apolloClient.cache.gc();
-    } catch (e) {
-      // Ignore cache errors
-      console.warn('Cache eviction warning:', e);
-    }
-  }, [apolloClient]);
-
-  const { data, loading, error } = useQuery(GET_EXERCISES, {
-    fetchPolicy: 'network-only', // Always fetch fresh, ignore cache to avoid stale variables
-    notifyOnNetworkStatusChange: true,
-  });
-
-  // Handle query errors using useEffect (Apollo v3.8+ pattern)
-  useEffect(() => {
-    if (error) {
-      console.error('ExerciseLibrary query error:', error);
-      console.error('GraphQL Errors:', error.graphQLErrors);
-      console.error('Network Error:', error.networkError);
-      // Check if error is related to category enum
-      if (error.graphQLErrors?.some((e: any) => e.message?.includes('ExerciseCategory'))) {
-        console.error('⚠️ Category enum error detected. This may be due to cached query variables.');
-        console.error('Clearing cache and retrying...');
-        // Try to clear cache and retry
-        apolloClient.cache.evict({ fieldName: 'exercises' });
-        apolloClient.cache.gc();
-      }
-    }
-  }, [error, apolloClient]);
+  const { data, loading, error } = useQuery(GET_EXERCISES);
 
   const exercises = data?.exercises || [];
 
@@ -198,22 +165,6 @@ export function ExerciseLibrary() {
       {error && (
         <Alert variant="destructive">
           <p>Error loading exercises: {error.message}</p>
-          {error.graphQLErrors && error.graphQLErrors.length > 0 && (
-            <div className="mt-2 text-xs">
-              <p>GraphQL Errors:</p>
-              <pre className="mt-1 p-2 bg-red-50 rounded text-xs overflow-auto">
-                {JSON.stringify(error.graphQLErrors, null, 2)}
-              </pre>
-            </div>
-          )}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mt-2 text-xs">
-              <p>Full error:</p>
-              <pre className="mt-1 p-2 bg-red-50 rounded text-xs overflow-auto">
-                {JSON.stringify(error, null, 2)}
-              </pre>
-            </div>
-          )}
         </Alert>
       )}
 

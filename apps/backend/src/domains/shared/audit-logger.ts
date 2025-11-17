@@ -136,7 +136,26 @@ export class AuditLogger {
   }
 
   /**
-   * Log successful PHI access
+   * Log successful PHI access for a SPECIFIC resource
+   *
+   * Use this when accessing a single, identifiable resource (patient, case, appointment, etc.)
+   * For list operations, use `logList()` instead.
+   *
+   * @param user - The authenticated user performing the action
+   * @param resourceType - Type of resource accessed (PATIENT, CASE, etc.)
+   * @param resourceId - UUID of the specific resource accessed (required, no null)
+   * @param action - Action performed (VIEW, UPDATE, DELETE, etc.)
+   * @param details - Additional context (reason, fields accessed, etc.)
+   *
+   * @example
+   * // Viewing a specific patient
+   * await AuditLogger.logAccess(user, ResourceType.PATIENT, patientId, AuditAction.VIEW);
+   *
+   * @example
+   * // Updating a specific case
+   * await AuditLogger.logAccess(user, ResourceType.CASE, caseId, AuditAction.UPDATE, {
+   *   fieldsUpdated: ['status', 'notes']
+   * });
    */
   static async logAccess(
     user: GuardUser,
@@ -150,6 +169,54 @@ export class AuditLogger {
       action,
       resourceType,
       resourceId,
+      details,
+      containsPHI: true,
+      riskLevel: RiskLevel.LOW,
+      status: 'SUCCESS',
+    });
+  }
+
+  /**
+   * Log list/query operations where no specific resource is accessed
+   *
+   * Use this for operations that return multiple resources (search, list, filter, etc.)
+   * This logs with `resource_id: NULL` to indicate a collection operation.
+   *
+   * @param user - The authenticated user performing the action
+   * @param resourceType - Type of resources listed (PATIENT, CASE, etc.)
+   * @param action - Action performed (LIST, SEARCH, EXPORT, etc.)
+   * @param details - Context about the list operation (filters, count, listType, etc.)
+   *
+   * @example
+   * // Listing all patients assigned to a clinician
+   * await AuditLogger.logList(user, ResourceType.PATIENT, AuditAction.LIST, {
+   *   listType: 'myPatients',
+   *   count: 50,
+   *   clinicianId: user.id
+   * });
+   *
+   * @example
+   * // Searching exercises by category
+   * await AuditLogger.logList(user, ResourceType.EXERCISE, AuditAction.SEARCH, {
+   *   category: 'shoulder',
+   *   count: 12,
+   *   searchTerm: 'rotation'
+   * });
+   *
+   * HIPAA Note: List operations are critical for detecting bulk data exfiltration
+   * and unauthorized access patterns. Always include count and filter information.
+   */
+  static async logList(
+    user: GuardUser,
+    resourceType: ResourceType | string,
+    action: AuditAction | string = AuditAction.LIST,
+    details?: Record<string, any>
+  ): Promise<void> {
+    await this.log({
+      user,
+      action,
+      resourceType,
+      resourceId: undefined, // Explicitly undefined for list operations
       details,
       containsPHI: true,
       riskLevel: RiskLevel.LOW,

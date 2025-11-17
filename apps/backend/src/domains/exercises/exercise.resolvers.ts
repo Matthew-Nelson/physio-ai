@@ -99,11 +99,11 @@ export const exerciseResolvers = {
 
       // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.EXERCISE,
-          null as any, // No specific resource for list operations
-          AuditAction.LIST
+          AuditAction.LIST,
+          { listType: 'available', count: exercises.length }
         );
       }
 
@@ -125,7 +125,12 @@ export const exerciseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.EXERCISE, 'SHARED_LIST', AuditAction.LIST);
+        await AuditLogger.logList(
+          user,
+          ResourceType.EXERCISE,
+          AuditAction.LIST,
+          { listType: 'shared', count: exercises.length }
+        );
       }
 
       return exercises;
@@ -147,12 +152,11 @@ export const exerciseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.EXERCISE,
-          'CATEGORY_LIST',
           AuditAction.LIST,
-          { category }
+          { listType: 'byCategory', category, count: exercises.length }
         );
       }
 
@@ -175,12 +179,11 @@ export const exerciseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.EXERCISE,
-          'BODY_PART_LIST',
           AuditAction.LIST,
-          { bodyPart }
+          { listType: 'byBodyPart', bodyPart, count: exercises.length }
         );
       }
 
@@ -203,12 +206,11 @@ export const exerciseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.EXERCISE,
-          'SEARCH',
-          AuditAction.LIST,
-          { searchTerm }
+          AuditAction.SEARCH,
+          { listType: 'search', searchTerm, count: exercises.length }
         );
       }
 

@@ -64,12 +64,11 @@ export const appointmentResolvers = {
 
       const appointments = await appointmentRepository.findByFilters(orgId, filters);
 
-      await AuditLogger.logAccess(
+      await AuditLogger.logList(
         user,
         ResourceType.APPOINTMENT,
-        'LIST',
         AuditAction.LIST,
-        { filters }
+        { filters, count: appointments.length }
       );
 
       return appointments;
@@ -90,11 +89,11 @@ export const appointmentResolvers = {
       if (user.role === 'PATIENT') {
         const appointments = await appointmentRepository.findByPatient(user.id, orgId);
 
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.APPOINTMENT,
-          'MY_APPOINTMENTS',
-          AuditAction.LIST
+          AuditAction.LIST,
+          { listType: 'myAppointments', patientId: user.id, count: appointments.length }
         );
 
         return appointments;
@@ -103,11 +102,11 @@ export const appointmentResolvers = {
       // Staff see appointments they're assigned to as clinician
       const appointments = await appointmentRepository.findByClinician(user.id, orgId);
 
-      await AuditLogger.logAccess(
+      await AuditLogger.logList(
         user,
         ResourceType.APPOINTMENT,
-        'MY_APPOINTMENTS',
-        AuditAction.LIST
+        AuditAction.LIST,
+        { listType: 'myAppointments', clinicianId: user.id, count: appointments.length }
       );
 
       return appointments;
@@ -126,12 +125,11 @@ export const appointmentResolvers = {
 
       const appointments = await appointmentRepository.findUpcoming(clinicianId, orgId);
 
-      await AuditLogger.logAccess(
+      await AuditLogger.logList(
         user,
         ResourceType.APPOINTMENT,
-        'UPCOMING',
         AuditAction.LIST,
-        { clinicianId }
+        { listType: 'upcoming', clinicianId, count: appointments.length }
       );
 
       return appointments;

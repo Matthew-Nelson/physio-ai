@@ -102,11 +102,11 @@ export const caseResolvers = {
 
       // Audit log - list operation has no specific resourceId
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.CASE,
-          null as any, // No specific resource for list operations
-          AuditAction.LIST
+          AuditAction.LIST,
+          { listType: 'allCases', count: cases.length }
         );
       }
 
@@ -129,12 +129,11 @@ export const caseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           user,
           ResourceType.CASE,
-          'PATIENT_CASES',
           AuditAction.LIST,
-          { patientId }
+          { listType: 'patientCases', patientId, count: cases.length }
         );
       }
 
@@ -158,7 +157,12 @@ export const caseResolvers = {
 
       // Audit log
       if (user) {
-        await AuditLogger.logAccess(user, ResourceType.CASE, 'ACTIVE_CASES', AuditAction.LIST);
+        await AuditLogger.logList(
+          user,
+          ResourceType.CASE,
+          AuditAction.LIST,
+          { listType: 'activeCases', status: CaseStatus.ACTIVE, count: cases.length }
+        );
       }
 
       return cases;

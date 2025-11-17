@@ -1,0 +1,293 @@
+{
+  "epic": {
+    "name": "HIPAA Audit Logging Improvements",
+    "description": "Comprehensive security audit and improvement of HIPAA audit logging system. Fix 5 critical security gaps (authorization failures, IP capture, validation errors, auth consistency, hash chain), 5 medium priority issues (action types, risk levels, details consistency), and prepare for future export/bulk operations. Total 57 hours effort over 3 weeks.",
+    "owner": "Security Team",
+    "priority": "P0",
+    "progress": 0.19,
+    "status": "In Progress",
+    "targetRelease": "2025-12-06",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-11-15T00:00:00.000Z",
+    "documents": [
+      {
+        "title": "Audit Logging Improvement Plan",
+        "path": "AUDIT_LOGGING_IMPROVEMENT_PLAN.md",
+        "description": "Comprehensive 78-page implementation plan with detailed findings, step-by-step instructions, code examples, and testing procedures for all 13 identified issues",
+        "addedAt": "2025-11-15T00:00:00.000Z",
+        "addedBy": "claude-code"
+      }
+    ],
+    "stories": [
+      {
+        "name": "Fix list operation audit logging (type safety)",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "COMPLETED: Fixed critical bug where list operations passed invalid strings ('LIST', 'MY_PATIENTS') as resourceId causing UUID errors. Created separate AuditLogger.logList() method for type safety. Updated 20 incorrect calls across 8 resolver files (appointments, cases, exercises, patients, locations, allergies, medications). All tests passing (895 passed).",
+        "effort": "M",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "audit-logging-list-fix",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [
+          {
+            "timestamp": "2025-11-15T00:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "Fixed list operation logging. Added logList() method, updated 20 calls across 8 files. All tests passing."
+          }
+        ],
+        "aiNotes": [
+          "Completed 2025-11-15. Created AuditLogger.logList() for type-safe list operations. Fixed 20 calls in: appointments (4), cases (3), exercises (5), patients (2), locations (1), allergies (4), medications (1). TypeScript compiles, 895 tests pass."
+        ]
+      },
+      {
+        "name": "CRITICAL: Log authorization failures",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "CRITICAL SECURITY GAP: Authorization failures (authentication required, staff access required, admin access required) are NOT logged. Cannot detect brute force attacks, privilege escalation attempts, or insider threats. HIPAA violation - must log all access denials. Fix: Add audit logging to requireAuth(), requireStaff(), requireAdmin() before throwing errors.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-authz-failures",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: CRITICAL issue identified. Files to modify: organization-guard.ts (3 methods). Estimated 2 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'CRITICAL #1' for detailed implementation steps."
+        ]
+      },
+      {
+        "name": "CRITICAL: Capture IP addresses and user agents",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "CRITICAL HIPAA GAP: IP addresses and user agents are NOT captured (always NULL in audit_logs). HIPAA requires capturing 'Where' (IP address) for all PHI access. Cannot detect suspicious access patterns by IP, bot attacks, or correlate access attempts. Fix: (1) Update Apollo Server context to include request metadata, (2) Update GuardContext interface, (3) Pass IP/UserAgent through all audit logger calls in 8 resolver files.",
+        "effort": "M",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-ip-capture",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: CRITICAL HIPAA compliance gap. Files to modify: main.ts (Apollo context), organization-guard.ts (interface), audit-logger.ts (params), auth-repositories.ts (service), plus 8 resolver files. Estimated 8 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'CRITICAL #2'."
+        ]
+      },
+      {
+        "name": "CRITICAL: Log validation errors",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "CRITICAL SECURITY GAP: Zod validation errors are NOT logged when mutations fail. Cannot detect SQL injection attempts, XSS attempts, automated attack scripts, or data quality issues. Fix: Wrap all Zod validation (22 mutations) in try/catch blocks, log validation failures with field-level error details to audit_logs with status=FAILURE.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-validation-errors",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: CRITICAL security gap. Files to modify: 8 resolver files (22 mutations total). Add try/catch around all Zod validation, log failures. Estimated 4 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'CRITICAL #3'."
+        ]
+      },
+      {
+        "name": "CRITICAL: Unify auth service audit logging",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "CRITICAL CONSISTENCY: HIPAAAuthService uses custom logSecurityEvent() instead of standard AuditLogger, creating inconsistent audit trail format. Different interfaces, parameter names, risk levels. Fix: Migrate HIPAAAuthService.authenticate() and changePassword() to use AuditLogger.log(), remove logSecurityEvent() method, update auth resolvers to pass IP/UserAgent.",
+        "effort": "M",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-auth-consistency",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: CRITICAL consistency issue. Files to modify: auth-repositories.ts (HIPAAAuthService), auth.resolvers.ts (if exists). Estimated 6 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'CRITICAL #4'."
+        ]
+      },
+      {
+        "name": "CRITICAL: Fix hash chain race condition",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "CRITICAL TAMPER DETECTION: Audit log hash chain has race condition where concurrent inserts could break chain integrity. Under high load, two audit logs could read same previous_log_hash, creating chain fork and compromising tamper detection. Fix: Use PostgreSQL advisory locks (pg_advisory_xact_lock) to ensure only one audit log inserted at a time per organization. Includes hash calculation improvements.",
+        "effort": "L",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-hash-chain-fix",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: CRITICAL tamper detection vulnerability. Files to modify: auth-repositories.ts (AuditService.logAccess). Use database transactions with advisory locks. Estimated 12 hours. Requires load testing. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'CRITICAL #5'."
+        ]
+      },
+      {
+        "name": "MEDIUM: Standardize action type enum",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "MEDIUM CONSISTENCY: AuditAction enum mixes generic actions (CREATE, UPDATE, DELETE - USED) with specific actions (PATIENT_CREATED, ROM_SESSION_CREATED - NEVER USED). Creates confusion and query complexity. Fix: Remove unused specific actions from enum, standardize on generic actions + resourceType pattern. Update documentation.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 7,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-action-types",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: MEDIUM consistency issue. Files to modify: audit-logger.ts (enum cleanup). Estimated 4 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'MEDIUM #1'."
+        ]
+      },
+      {
+        "name": "MEDIUM: Implement contextual risk levels",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "MEDIUM SECURITY: Risk levels are static (LOW/MEDIUM/HIGH) based on method, but context matters. Viewing 1 patient = LOW, listing 1000 patients = HIGH (bulk access). Creating normal allergy = MEDIUM, high-criticality allergy = HIGH. Fix: Create calculateRiskLevel() function considering action + resourceType + context (count, criticality). Update all AuditLogger methods.",
+        "effort": "M",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 8,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-contextual-risk",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: MEDIUM security improvement. Files to modify: audit-logger.ts (add risk calculation function). Estimated 6 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'MEDIUM #2'."
+        ]
+      },
+      {
+        "name": "MEDIUM: Standardize details object structure",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "MEDIUM QUALITY: Audit log details objects vary widely across resolvers (some include firstName/lastName, some include redundant resourceType, some minimal). Makes audit analysis harder. Fix: Define AuditDetails TypeScript interface with standard fields (listType, count, filters, updatedFields, patientId, etc.). Update all resolver calls to match interface.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 9,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-details-consistency",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: MEDIUM quality improvement. Files to modify: audit-logger.ts (interface), 8 resolver files (update calls). Estimated 4 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'MEDIUM #3'."
+        ]
+      },
+      {
+        "name": "MEDIUM: Fix exercise delete to use DELETE action",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "MEDIUM BUG: Exercise deleteExercise mutation logs as UPDATE instead of DELETE, resulting in incorrect risk level (MEDIUM instead of HIGH) and misleading audit trail. Simple fix: Change logUpdate() to logDelete() in exercise.resolvers.ts line 308.",
+        "effort": "XS",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-exercise-delete",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: MEDIUM bug fix. Files to modify: exercise.resolvers.ts (1 line change). Estimated 1 hour. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'MEDIUM #4'."
+        ]
+      },
+      {
+        "name": "MEDIUM: Add SEARCH action logging",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "MEDIUM SECURITY: Only searchExercises uses AuditAction.SEARCH. All other search/filter queries use LIST, making it impossible to distinguish normal listing (workflow) from targeted search (patient by name). Fix: Identify all search operations, change from LIST to SEARCH action, include search criteria in details.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-search-action",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: MEDIUM security improvement. Files to modify: Resolver files with search operations. Estimated 4 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'MEDIUM #5'."
+        ]
+      },
+      {
+        "name": "LOW: Prepare EXPORT audit logging pattern",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "LOW PRIORITY (FUTURE): No data export functionality exists yet. When export features are added, must include HIGH-risk audit logging (action=EXPORT, count, format). This story documents the pattern and requirements for future implementation.",
+        "effort": "XS",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-export-pattern",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: LOW priority (future). No implementation yet - just document pattern. Estimated 2 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'LOW #1'."
+        ]
+      },
+      {
+        "name": "LOW: Prepare bulk operation audit logging pattern",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "LOW PRIORITY (FUTURE): No bulk operations (batch delete, bulk update) exist yet. When bulk features are added, must log both summary (HIGH risk) and individual operations. This story documents the pattern and requirements for future implementation.",
+        "effort": "S",
+        "epic": "HIPAA Audit Logging Improvements",
+        "epicUrl": null,
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "audit-logging-bulk-pattern",
+        "importedAt": "2025-11-15T00:00:00.000Z",
+        "lastModified": "2025-11-15T00:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "2025-11-15: LOW priority (future). No implementation yet - just document pattern. Estimated 4 hours. See AUDIT_LOGGING_IMPROVEMENT_PLAN.md section 'LOW #2'."
+        ]
+      }
+    ]
+  }
+}

@@ -60,12 +60,11 @@ export const locationResolvers = {
       const locations = await locationRepository.findAll(organizationId, limit);
 
       if (context.user) {
-        await AuditLogger.logAccess(
+        await AuditLogger.logList(
           context.user,
           'location' as ResourceType,
-          'list',
           'LIST_LOCATIONS' as AuditAction,
-          { organizationId, count: locations.length }
+          { listType: 'allLocations', organizationId, count: locations.length, limit }
         );
       }
 

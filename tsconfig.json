@@ -4,16 +4,10 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/mobile-app-e2e"
-    },
-    {
-      "path": "./apps/mobile-app"
-    },
-    {
-      "path": "./apps/backend-e2e"
-    },
-    {
       "path": "./apps/backend"
+    },
+    {
+      "path": "./apps/clinician-web"
     },
     {
       "path": "./libs/types"
@@ -29,12 +23,6 @@
     },
     {
       "path": "./libs/ui"
-    },
-    {
-      "path": "./apps/clinician-web-e2e"
-    },
-    {
-      "path": "./apps/clinician-web"
     },
     {
       "path": "./libs/sample-lib"
