@@ -14,5 +14,6 @@
     "types": ["node", "react", "react-dom"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["**/*.stories.tsx", "**/*.spec.tsx", "**/*.test.tsx"],
   "references": []
 }

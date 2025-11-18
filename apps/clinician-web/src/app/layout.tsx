@@ -2,6 +2,7 @@ import './global.css';
 import { AuthProvider } from '../contexts/AuthContext';
 import { GraphQLProvider } from '../lib/apollo-client';
 import { ErrorBoundary } from '../components/error/ErrorBoundary';
+import { Toaster } from '@physio-ai/ui';
 
 export const metadata = {
   title: 'PhysioAI - HIPAA-Compliant Clinical Platform',
@@ -20,6 +21,7 @@ export default function RootLayout({
           <GraphQLProvider>
             <AuthProvider>
               {children}
+              <Toaster />
             </AuthProvider>
           </GraphQLProvider>
         </ErrorBoundary>

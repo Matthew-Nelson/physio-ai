@@ -35,9 +35,11 @@ const AIActionButton = React.forwardRef<HTMLButtonElement, AIActionButtonProps>(
       }
     }
 
-    const getEffectVariant = () => {
-      if (aiState !== 'idle') return aiState
-      return `ai-${effect}` as any
+    const getEffectVariant = (): 'ai-processing' | 'ai-success' | 'ai-error' | 'ai-glow' | 'ai-neural' | 'ai-matrix' | 'ai-holographic' | 'ai-pulse' => {
+      if (aiState === 'processing') return 'ai-processing'
+      if (aiState === 'success') return 'ai-success'
+      if (aiState === 'error') return 'ai-error'
+      return `ai-${effect}` as 'ai-glow' | 'ai-neural' | 'ai-matrix' | 'ai-holographic' | 'ai-pulse'
     }
 
     return (

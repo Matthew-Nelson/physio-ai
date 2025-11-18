@@ -61,50 +61,50 @@ Dependencies: Installed ✅
    - **Radix primitive:** `@radix-ui/react-dropdown-menu` ✅
    - **Complexity:** Medium
    - **Est. time:** 30 minutes
-   - **Status:** Built and showcased in UI library
+   - **Status:** Complete
 
-2. **Popover**
+2. **Popover** ✅ COMPLETE
    - **Purpose:** Non-modal overlays, date pickers, filters
    - **Use cases:** Date selectors, filter panels, info popovers
    - **Radix primitive:** `@radix-ui/react-popover` ✅
    - **Complexity:** Medium
    - **Est. time:** 20 minutes
-   - **Status:** To Do
+   - **Status:** Complete
 
-3. **Toast**
+3. **Toast** ✅ COMPLETE
    - **Purpose:** Success/error messages, transient notifications
    - **Use cases:** "Patient saved", "Error saving", "ROM captured"
    - **Radix primitive:** `@radix-ui/react-toast` ✅
    - **Complexity:** Medium
    - **Est. time:** 40 minutes
-   - **Status:** To Do
+   - **Status:** Complete
 
 ### Phase 2: Core Components (Week 2) - 4 components
 Dependencies: Need to install
 
-4. **DatePicker**
+4. **DatePicker** ✅ COMPLETE
    - **Purpose:** Date selection (DOB, appointments, encounters)
    - **Use cases:** Clinical workflows require dates everywhere
-   - **Library:** `react-day-picker` ❌ Need to install
+   - **Library:** `react-day-picker` ✅ Installed
    - **Complexity:** High
    - **Est. time:** 60 minutes
-   - **Status:** To Do
+   - **Status:** Complete
 
-5. **Progress**
+5. **Progress** ✅ COMPLETE
    - **Purpose:** Linear progress indicators
    - **Use cases:** Goal progress, file uploads, multi-step forms
    - **Library:** Custom (no dependency)
    - **Complexity:** Low
    - **Est. time:** 15 minutes
-   - **Status:** To Do
+   - **Status:** Complete
 
-6. **Breadcrumbs**
+6. **Breadcrumbs** ✅ COMPLETE
    - **Purpose:** Navigation trail
    - **Use cases:** Patient List > John Smith > Encounter #123
    - **Library:** Custom (no dependency)
    - **Complexity:** Low
    - **Est. time:** 20 minutes
-   - **Status:** To Do
+   - **Status:** Complete
 
 7. **Accordion**
    - **Purpose:** Collapsible sections
@@ -143,9 +143,13 @@ Dependencies: Need to install
 - `@radix-ui/react-toast` ✅
 - `@radix-ui/react-scroll-area` ✅
 
-### Phase 2: Need to Install
+### Phase 2: Partially Installed
 ```bash
-npm install react-day-picker date-fns @radix-ui/react-accordion -w @physio-ai/ui
+# Already installed:
+# npm install react-day-picker date-fns -w @physio-ai/ui ✅
+
+# Still need to install:
+npm install @radix-ui/react-accordion -w @physio-ai/ui
 ```
 
 ### Phase 3: Need to Install (Optional)
@@ -189,7 +193,116 @@ Each component must have:
 - [x] Accessibility (ARIA labels, keyboard navigation)
 - [x] Documentation in component file (JSDoc comments + usage examples)
 - [x] Export from `src/index.ts`
-- [x] Showcase in `apps/clinician-web/src/app/ui-library/page.tsx`
+- [x] **Storybook story file** (see Storybook Requirements below)
+
+---
+
+## 📚 Storybook Requirements
+
+**All components MUST have Storybook stories.** This is a mandatory requirement for documentation, testing, and visual regression.
+
+### Story File Location
+Stories must be colocated with components:
+```
+libs/ui/src/components/ui/
+├── button.tsx
+├── button.stories.tsx  ✅ Story file next to component
+├── card.tsx
+├── card.stories.tsx    ✅ Story file next to component
+```
+
+### Required Stories Per Component
+
+Each component story file must include:
+
+1. **Default Story** - Basic usage with default props
+2. **Variants Story** - All visual variants (if applicable)
+3. **States Story** - All interactive states (hover, focus, disabled, etc.)
+4. **Clinical Use Case** - At least one realistic EMR/clinical example
+
+### Story File Template
+
+```typescript
+import type { Meta, StoryObj } from '@storybook/react';
+import { ComponentName } from './component-name.js';
+
+const meta = {
+  title: 'UI/ComponentName',           // Category in Storybook sidebar
+  component: ComponentName,
+  parameters: {
+    layout: 'centered',                // or 'fullscreen', 'padded'
+  },
+  tags: ['autodocs'],                  // Auto-generate documentation
+  argTypes: {
+    // Define controls for interactive props
+    variant: {
+      control: 'select',
+      options: ['default', 'secondary'],
+      description: 'Visual variant',
+    },
+  },
+} satisfies Meta<typeof ComponentName>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+// 1. Default story
+export const Default: Story = {
+  args: {
+    children: 'Example',
+  },
+};
+
+// 2. Variants story
+export const Variants: Story = {
+  render: () => (
+    <div className="flex gap-4">
+      <ComponentName variant="default">Default</ComponentName>
+      <ComponentName variant="secondary">Secondary</ComponentName>
+    </div>
+  ),
+};
+
+// 3. Clinical use case
+export const ClinicalExample: Story = {
+  render: () => (
+    <ComponentName>
+      {/* Realistic clinical scenario */}
+    </ComponentName>
+  ),
+};
+```
+
+### Running Storybook
+
+```bash
+# Start Storybook dev server (from monorepo root)
+npm run storybook
+
+# Build static Storybook
+npm run build-storybook
+
+# View at http://localhost:6006
+```
+
+### Storybook Benefits
+
+- **Visual Testing:** See all component variants at a glance
+- **Documentation:** Auto-generated docs from TypeScript types
+- **Isolation:** Test components without running full app
+- **Interactive Controls:** Adjust props in real-time
+- **Accessibility Testing:** Built-in a11y addon
+- **Snapshot Testing:** Visual regression testing (future)
+
+### Quality Gates
+
+**A component is NOT considered complete until:**
+- ✅ Component TypeScript file exists
+- ✅ Component exported from `src/index.ts`
+- ✅ **Storybook story file exists with all required stories**
+- ✅ Story renders without errors in Storybook
+- ✅ All variants and states are documented in stories
+- ✅ At least one clinical use case story exists
 
 ---
 
@@ -201,32 +314,34 @@ Each component must have:
 2. **Use clinical design tokens** where appropriate
 3. **Export from index.ts**
 4. **Build library:** `npm run build:ui`
-5. **Showcase in UI library page**
-6. **Get approval before moving to next component**
+5. **Create Storybook story** with all required examples
+6. **User validates in Storybook** before moving to next component
 
 ### Example Workflow:
 
 ```bash
 # 1. Create component
-touch libs/ui/src/components/ui/dropdown-menu.tsx
+touch libs/ui/src/components/ui/popover.tsx
 
 # 2. Implement component (use existing Radix primitive)
 # ... code ...
 
 # 3. Export from index
-echo "export * from './components/ui/dropdown-menu.js';" >> libs/ui/src/index.ts
+echo "export * from './components/ui/popover.js';" >> libs/ui/src/index.ts
 
 # 4. Build library
 npm run build:ui
 
-# 5. Add to showcase page
-# Edit apps/clinician-web/src/app/ui-library/page.tsx
+# 5. Create Storybook story
+touch libs/ui/src/components/ui/popover.stories.tsx
+# ... implement stories (Default, Variants, States, Clinical Use Cases) ...
 
-# 6. View in browser
-# http://localhost:3000/ui-library
+# 6. View in Storybook
+npm run storybook
+# View at http://localhost:6006
 
-# 7. Get approval
-# Present to user, iterate based on feedback
+# 7. User validates
+# User reviews component in Storybook, provides feedback, iterate as needed
 ```
 
 ---
@@ -236,17 +351,17 @@ npm run build:ui
 | Component | Status | Complexity | Time Est. | Actual Time | Notes |
 |-----------|--------|------------|-----------|-------------|-------|
 | DropdownMenu | ✅ Complete | Medium | 30 min | ~30 min | Built with full features |
-| Popover | ⚪ To Do | Medium | 20 min | - | - |
-| Toast | ⚪ To Do | Medium | 40 min | - | - |
-| DatePicker | ⚪ To Do | High | 60 min | - | Need dependency |
-| Progress | ⚪ To Do | Low | 15 min | - | - |
-| Breadcrumbs | ⚪ To Do | Low | 20 min | - | - |
+| Popover | ✅ Complete | Medium | 20 min | ~20 min | Built with all positioning options |
+| Toast | ✅ Complete | Medium | 40 min | ~40 min | Toast + useToast hook + Toaster |
+| DatePicker | ✅ Complete | High | 60 min | ~60 min | Calendar + DatePicker with all formats |
+| Progress | ✅ Complete | Low | 15 min | ~15 min | With clinical use case stories |
+| Breadcrumbs | ✅ Complete | Low | 20 min | ~20 min | Composition-based with 7 subcomponents |
 | Accordion | ⚪ To Do | Medium | 30 min | - | Need dependency |
 | Sheet | ⚪ To Do | Medium | 40 min | - | - |
 | Combobox | ⚪ To Do | High | 60 min | - | Need dependency |
 
 **Total estimated time:** ~5 hours
-**Completed:** 1/9 (11%)
+**Completed:** 6/9 (67%)
 
 ---
 
@@ -257,17 +372,17 @@ npm run build:ui
 - [ ] All components use clinical design tokens appropriately
 - [ ] All components have comprehensive TypeScript types
 - [ ] All components are accessible (WCAG AA minimum)
-- [ ] All components showcased in UI library page
+- [ ] All components have Storybook stories
 
 ### Documentation
-- [ ] Each component has usage examples in file
-- [ ] UI library page demonstrates all variants
+- [ ] Each component has usage examples in file (JSDoc comments)
+- [ ] Storybook stories demonstrate all variants and use cases
 - [ ] README updated with new components
 
 ### Integration
 - [ ] All components exported from `@physio-ai/ui`
 - [ ] Clinical web app can import and use all components
-- [ ] Design system showcase updated (if applicable)
+- [ ] Storybook documentation is complete and accurate
 
 ---
 
