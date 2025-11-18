@@ -402,6 +402,62 @@ const {
 
 **Testing**: See `TESTING_VALIDATION.md` for manual testing guide
 
+### Authorization & RBAC
+
+**Current Authorization Pattern** (Active in Production):
+**Location**: `apps/backend/src/domains/shared/organization-guard.ts`
+**Usage**: 101 times across 15 domain resolvers
+
+**Guard Functions**:
+- `requireAuth(context)` - Ensures user is logged in
+- `requireStaff(context)` - Ensures CLINICIAN or CLINIC_ADMIN role
+- `requireClinician(context)` - Ensures CLINICIAN role only
+- `requireAdmin(context)` - Ensures CLINIC_ADMIN role only
+- `requireOwnerOrStaff(context, resourceUserId, resourceOrgId)` - Patients can only access their own data
+- `getOrganizationId(context)` - Multi-tenant isolation helper
+- `requireOrganization(user, organizationId)` - Enforce same-org access
+
+**Example Usage in Resolvers**:
+```typescript
+async createPatient(parent, args, context) {
+  const user = requireStaff(context); // Only CLINICIAN or CLINIC_ADMIN
+  const organizationId = getOrganizationId(context); // Get user's org
+
+  // Create patient in same organization as user
+  return patientRepository.create({ ...args.input, organizationId });
+}
+```
+
+**RBAC Service** (Planned - Not Currently Active):
+**Location**: `libs/auth/src/lib/rbac-service.ts`
+**Status**: 🚧 Initialized but not used in resolvers (see file header for details)
+
+**Why RBAC Exists but Isn't Active**:
+- Built for future needs (department-level access, custom roles per organization)
+- Current 3-role system (PATIENT/CLINICIAN/CLINIC_ADMIN) sufficient for MVP
+- organization-guard.ts is simpler and meets current requirements
+
+**When to Activate RBAC** (Triggers):
+1. Customer requests for department/team-level permissions
+2. Multi-location clinics need provider-location restrictions
+3. Different clinician specialties need different access levels
+4. SOC 2 / advanced compliance audit requirements
+5. Need for time-based or emergency access controls
+
+**Recent Updates**:
+- ✅ 2025-11-18: Fixed template variable resolution (`{{user.organizationId}}`)
+- ✅ 2025-11-18: Added comprehensive test suite (11 passing tests)
+- ✅ 2025-11-18: Added TypeScript config to exclude tests from library build
+- ✅ 2025-11-18: Documented migration requirements for future activation
+
+**Migration Needed Before Activation**:
+1. Database persistence (currently in-memory)
+2. Audit logging integration
+3. Security hardening (context validation, template injection protection)
+4. Gradual rollout plan with A/B testing
+
+**See**: `epics/backlog/rbac-full-implementation.json` for detailed implementation plan
+
 ### Shared Libraries
 
 **@physio-ai/ui**: shadcn/ui-based component library (21 components)

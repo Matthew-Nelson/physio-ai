@@ -1,0 +1,409 @@
+{
+  "epic": {
+    "id": "rbac-full-implementation",
+    "title": "RBAC Full Implementation - Fine-Grained Access Control",
+    "description": "Activate and fully implement the Role-Based Access Control (RBAC) service to support fine-grained, condition-based permissions for department-level access, custom roles per organization, and advanced compliance requirements.",
+    "status": "Backlog",
+    "priority": "P2",
+    "category": "Security & Compliance",
+    "createdAt": "2025-11-18T15:30:00.000Z",
+    "updatedAt": "2025-11-18T15:30:00.000Z",
+    "targetQuarter": "Q2 2026",
+    "estimatedWeeks": 3,
+    "dependencies": [
+      "MVP launch",
+      "50+ active customers",
+      "Customer requests for department-level access"
+    ],
+    "context": {
+      "background": "The RBAC service (libs/auth/src/lib/rbac-service.ts) was built to support fine-grained permissions but is not currently active in production. Current authorization uses organization-guard.ts (101 usages across 15 resolvers) with a simple 3-role system (PATIENT/CLINICIAN/CLINIC_ADMIN) that is sufficient for MVP.",
+      "problem": "As the platform scales, customers will need more granular access control: department-level permissions, custom roles per organization, time-based access, specialty-specific restrictions, and compliance with SOC 2 Type II requirements.",
+      "currentState": {
+        "authorization": "organization-guard.ts pattern (requireAuth, requireStaff, requireOwnerOrStaff)",
+        "roles": "3 global roles (PATIENT, CLINICIAN, CLINIC_ADMIN)",
+        "multiTenancy": "Organization-level isolation only",
+        "rbacStatus": "Initialized but not used in resolvers"
+      },
+      "futureState": {
+        "authorization": "RBACService.checkPermission() with condition-based rules",
+        "roles": "System roles + custom roles per organization",
+        "granularity": "Department, specialty, location, time-based access",
+        "persistence": "Database-backed (roles and user_role_assignments tables)",
+        "auditLogging": "All permission checks logged for compliance"
+      },
+      "triggers": [
+        "Customer request: 'Physical therapists should only see musculoskeletal patients'",
+        "Customer request: 'Junior providers need supervisor approval for certain actions'",
+        "Multi-location clinics need location-based access restrictions",
+        "SOC 2 Type II audit requires principle of least privilege",
+        "Emergency/break-glass access with time limits"
+      ]
+    },
+    "technicalDesign": {
+      "templateVariables": {
+        "status": "✅ COMPLETED (2025-11-18)",
+        "description": "Template variable resolution for {{user.*}} properties",
+        "implementation": "libs/auth/src/lib/rbac-service.ts:495-520",
+        "tests": "11 passing tests in libs/auth/src/lib/__tests__/rbac-service.test.ts"
+      },
+      "databaseSchema": {
+        "rolesTable": {
+          "columns": [
+            "id UUID PRIMARY KEY",
+            "organization_id UUID NOT NULL REFERENCES organizations(id)",
+            "name VARCHAR(100) NOT NULL",
+            "description TEXT",
+            "permissions JSONB NOT NULL",
+            "is_system_role BOOLEAN DEFAULT false",
+            "created_at TIMESTAMPTZ DEFAULT NOW()",
+            "updated_at TIMESTAMPTZ DEFAULT NOW()"
+          ],
+          "constraints": [
+            "UNIQUE(organization_id, name)",
+            "CHECK for valid permission structure"
+          ]
+        },
+        "userRoleAssignmentsTable": {
+          "columns": [
+            "id UUID PRIMARY KEY",
+            "user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+            "role_id UUID NOT NULL REFERENCES roles(id) ON DELETE CASCADE",
+            "organization_id UUID NOT NULL REFERENCES organizations(id)",
+            "assigned_by UUID NOT NULL REFERENCES users(id)",
+            "assigned_at TIMESTAMPTZ DEFAULT NOW()",
+            "expires_at TIMESTAMPTZ"
+          ],
+          "constraints": [
+            "UNIQUE(user_id, role_id)"
+          ]
+        }
+      },
+      "securityHardening": [
+        "Add PermissionContext interface (typed, not 'any')",
+        "Whitelist allowed template patterns to prevent injection",
+        "Protect system roles from modification in updateRole()",
+        "Rate limiting on permission checks",
+        "Cleanup expired role assignments"
+      ],
+      "auditLogging": [
+        "Log all permission checks (with allow/deny status)",
+        "Log role creation/modification/deletion",
+        "Log role assignment changes",
+        "Log failed access attempts (potential security incidents)",
+        "Integrate with apps/backend/src/domains/shared/audit-logger.ts"
+      ],
+      "migrationStrategy": [
+        "Phase 1: Add database tables and persistence layer",
+        "Phase 2: Run RBAC and organization-guard in parallel (A/B test)",
+        "Phase 3: Gradual rollout (enable per organization)",
+        "Phase 4: Deprecate organization-guard after validation"
+      ]
+    },
+    "acceptanceCriteria": [
+      "Database tables created for roles and user_role_assignments",
+      "RBAC service uses PostgreSQL instead of in-memory Maps",
+      "All permission checks logged to audit_logs",
+      "Security review completed and vulnerabilities addressed",
+      "Custom roles can be created per organization",
+      "Template variable resolution works for all {{user.*}} properties",
+      "Time-based role expiration works correctly",
+      "Department/specialty-level permissions enforceable",
+      "Migration from organization-guard completed without downtime",
+      "Performance impact < 50ms per permission check",
+      "Documentation updated with RBAC usage examples"
+    ],
+    "blockers": [
+      "None"
+    ],
+    "documents": [
+      {
+        "title": "RBAC Service Implementation",
+        "path": "rbac-full-implementation/implementation-notes.md",
+        "description": "Technical notes on template variable resolution fix and future implementation plan",
+        "addedAt": "2025-11-18T15:30:00.000Z",
+        "addedBy": "claude-code"
+      }
+    ]
+  },
+  "stories": [
+    {
+      "id": "rbac-001",
+      "title": "Database Schema: Create roles and user_role_assignments tables",
+      "description": "Create migration for roles and user_role_assignments tables with proper indexes, constraints, and audit triggers.",
+      "status": "To Do",
+      "priority": "P0",
+      "estimatedHours": 8,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "Migration 00X_rbac_tables.sql created",
+        "roles table with JSONB permissions column",
+        "user_role_assignments table with expires_at support",
+        "Indexes on organization_id, user_id, role_id",
+        "Foreign key constraints with proper CASCADE behavior",
+        "System roles pre-populated (CLINICIAN, ADMIN, PATIENT)",
+        "Migration tested locally and passes all checks"
+      ],
+      "technicalNotes": "See epic.technicalDesign.databaseSchema for schema details. Use JSONB for permissions to allow flexible structure. Add partial index on expires_at for efficient cleanup.",
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-002",
+      "title": "Persistence Layer: Migrate RBAC service from in-memory to PostgreSQL",
+      "description": "Replace Map<> storage with PostgreSQL repositories for roles and user_role_assignments. Create RoleRepository and UserRoleAssignmentRepository following BaseRepository pattern.",
+      "status": "To Do",
+      "priority": "P0",
+      "estimatedHours": 16,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "RoleRepository created (extends BaseRepository)",
+        "UserRoleAssignmentRepository created",
+        "All RBACService methods use database instead of Maps",
+        "Transactions used for atomic operations",
+        "Role creation/update/delete operations audited",
+        "Expired role cleanup job implemented",
+        "Unit tests for repositories (CRUD operations)",
+        "Integration tests verify database persistence"
+      ],
+      "technicalNotes": "Follow pattern from apps/backend/src/domains/patients/patient.repository.ts. Use transactions for role assignment to ensure atomicity. Add cleanup job for expired assignments.",
+      "dependencies": [
+        "rbac-001"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-003",
+      "title": "Security Hardening: Context validation and template injection protection",
+      "description": "Replace 'any' type for context with typed PermissionContext interface. Add whitelist for allowed template patterns. Protect system roles from modification.",
+      "status": "To Do",
+      "priority": "P0",
+      "estimatedHours": 12,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "PermissionContext interface defined and enforced",
+        "Template pattern whitelist implemented",
+        "System roles cannot be modified via updateRole()",
+        "Input validation for role creation (Zod schemas)",
+        "Error handling for invalid contexts",
+        "Security tests cover injection attempts",
+        "Code review by security expert completed"
+      ],
+      "technicalNotes": "Whitelist patterns: /^user\\.[a-zA-Z0-9_]+$/ for user properties. Consider using Zod for PermissionContext validation. Add is_system_role check in updateRole().",
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-004",
+      "title": "Audit Logging: Integrate permission checks with audit system",
+      "description": "Log all permission checks (allow/deny), role changes, and suspicious access patterns to audit_logs table for HIPAA compliance.",
+      "status": "To Do",
+      "priority": "P0",
+      "estimatedHours": 10,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "All checkPermission() calls logged to audit_logs",
+        "Denied permission checks flagged with risk_level",
+        "Role creation/modification/deletion audited",
+        "Role assignment changes logged",
+        "Failed access attempts logged for security monitoring",
+        "Integration with existing audit-logger.ts",
+        "Audit log reports show permission check history"
+      ],
+      "technicalNotes": "Use apps/backend/src/domains/shared/audit-logger.ts. Add new action types: CHECK_PERMISSION, CREATE_ROLE, ASSIGN_ROLE, etc. Consider rate limiting repeated denials to detect attacks.",
+      "dependencies": [
+        "rbac-002"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-005",
+      "title": "GraphQL Schema: Add role and permission management mutations",
+      "description": "Create GraphQL schema and resolvers for role CRUD operations, role assignments, and permission checks. Admin-only access.",
+      "status": "To Do",
+      "priority": "P1",
+      "estimatedHours": 14,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "GraphQL types for Role, Permission, UserRoleAssignment",
+        "Mutations: createRole, updateRole, deleteRole",
+        "Mutations: assignRole, removeRole",
+        "Query: getRoles, getUserRoles, checkPermission",
+        "CLINIC_ADMIN authorization for all role mutations",
+        "Input validation with Zod schemas",
+        "Integration tests for all mutations",
+        "Error handling for constraint violations"
+      ],
+      "technicalNotes": "Follow domain-driven pattern: rbac.schema.ts, rbac.resolvers.ts, rbac.types.ts. Use requireAdmin() guard. Validate permission structure in createRole/updateRole.",
+      "dependencies": [
+        "rbac-002",
+        "rbac-003"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-006",
+      "title": "Resolver Integration: Replace organization-guard with RBAC in pilot domain",
+      "description": "Pilot RBAC integration in one domain (e.g., patients) by replacing organization-guard calls with RBACService.checkPermission(). Run A/B test.",
+      "status": "To Do",
+      "priority": "P1",
+      "estimatedHours": 12,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "One domain (patients) uses RBACService instead of organization-guard",
+        "Permission rules match current organization-guard behavior",
+        "A/B test framework to compare both approaches",
+        "Performance benchmarks (permission check latency)",
+        "No functional regressions in patient domain",
+        "Rollback plan documented",
+        "Test coverage maintained"
+      ],
+      "technicalNotes": "Start with patients domain. Create permission rules equivalent to requireStaff + getOrganizationId. Use feature flag to toggle between guard and RBAC. Monitor error rates.",
+      "dependencies": [
+        "rbac-004",
+        "rbac-005"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-007",
+      "title": "Custom Roles: Enable per-organization role creation via admin UI",
+      "description": "Allow CLINIC_ADMIN users to create custom roles for their organization through the frontend. Build role management UI.",
+      "status": "To Do",
+      "priority": "P1",
+      "estimatedHours": 20,
+      "assignedTo": "frontend-engineer",
+      "acceptanceCriteria": [
+        "Role management page (list, create, edit, delete)",
+        "Permission builder UI (select resources and actions)",
+        "Condition builder for fine-grained rules",
+        "Role assignment UI (assign roles to users)",
+        "Preview role permissions before saving",
+        "Validation prevents breaking system roles",
+        "Responsive design, mobile-friendly",
+        "Integration tests for role CRUD flows"
+      ],
+      "technicalNotes": "Create pages under /settings/roles. Use shadcn/ui components. Permission builder should show available resources and actions. Consider using a visual tree for conditions.",
+      "dependencies": [
+        "rbac-005"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-008",
+      "title": "Migration: Gradual rollout to all domains with monitoring",
+      "description": "Roll out RBAC to remaining domains (encounters, medications, etc.) with careful monitoring. Deprecate organization-guard.",
+      "status": "To Do",
+      "priority": "P2",
+      "estimatedHours": 16,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "All 15 domains migrated to RBAC",
+        "organization-guard.ts marked deprecated",
+        "Permission rules tested for all domains",
+        "Performance impact < 50ms per request",
+        "Error rates unchanged from baseline",
+        "Monitoring dashboard for permission denials",
+        "Rollback executed successfully in staging",
+        "Documentation updated"
+      ],
+      "technicalNotes": "Migrate one domain per day with monitoring. Use canary deployment strategy. Keep organization-guard as fallback for 1 sprint. Alert on permission denial spikes.",
+      "dependencies": [
+        "rbac-006"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-009",
+      "title": "Documentation: RBAC usage guide and migration playbook",
+      "description": "Create comprehensive documentation for developers and admins on using RBAC, creating custom roles, and troubleshooting permission issues.",
+      "status": "To Do",
+      "priority": "P2",
+      "estimatedHours": 8,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "Developer guide: How to use RBACService in resolvers",
+        "Admin guide: How to create and manage custom roles",
+        "Template variable reference documentation",
+        "Common permission patterns cookbook",
+        "Troubleshooting guide for permission denials",
+        "Migration guide from organization-guard",
+        "API reference for RBAC GraphQL mutations",
+        "Examples for department, specialty, location-based access"
+      ],
+      "technicalNotes": "Add to documentation/current/features/rbac/. Include code examples from real resolvers. Document best practices for permission design.",
+      "dependencies": [
+        "rbac-008"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    },
+    {
+      "id": "rbac-010",
+      "title": "Performance: Add caching layer for permission checks",
+      "description": "Implement caching for permission check results to reduce database load and improve response times for high-frequency operations.",
+      "status": "To Do",
+      "priority": "P2",
+      "estimatedHours": 10,
+      "assignedTo": "backend-engineer",
+      "acceptanceCriteria": [
+        "Permission check results cached (Redis or in-memory)",
+        "Cache invalidation on role changes",
+        "Cache TTL configurable per resource type",
+        "Cache hit rate > 80% for repeated checks",
+        "Performance benchmarks show improvement",
+        "Cache miss handled gracefully",
+        "Monitoring for cache hit/miss rates"
+      ],
+      "technicalNotes": "Cache key: userId:resource:action:context. Invalidate on role assignment changes. Consider using DataLoader pattern for batching. Monitor cache size and eviction.",
+      "dependencies": [
+        "rbac-008"
+      ],
+      "blockers": [
+        "None"
+      ],
+      "aiNotes": [],
+      "localChanges": []
+    }
+  ],
+  "metadata": {
+    "totalStories": 10,
+    "completedStories": 0,
+    "inProgressStories": 0,
+    "blockedStories": 0,
+    "estimatedTotalHours": 126,
+    "estimatedWeeks": 3
+  }
+}

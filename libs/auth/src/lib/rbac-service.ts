@@ -3,6 +3,74 @@
  *
  * Provides fine-grained permission management for HIPAA compliance.
  * Supports resource-level access control with conditions.
+ *
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * 🚧 STATUS: PLANNED FEATURE - NOT CURRENTLY ACTIVE IN PRODUCTION
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ *
+ * This service is initialized (apps/backend/src/auth.ts:22) but NOT actively
+ * used in backend resolvers. Current authorization uses the simpler
+ * organization-guard.ts pattern (101 usages across 15 domain resolvers).
+ *
+ * CURRENT AUTHORIZATION PATTERN:
+ * @see apps/backend/src/domains/shared/organization-guard.ts
+ * - requireAuth() - Ensures user is logged in
+ * - requireStaff() - Ensures CLINICIAN or CLINIC_ADMIN role
+ * - requireOwnerOrStaff() - Patients can only access their own data
+ * - getOrganizationId() - Multi-tenant isolation
+ *
+ * WHY RBAC EXISTS BUT ISN'T USED:
+ * - Built for future needs (department-level access, custom roles, etc.)
+ * - Current 3-role system (PATIENT/CLINICIAN/CLINIC_ADMIN) is sufficient for MVP
+ * - organization-guard.ts is simpler, well-tested, and meets current requirements
+ *
+ * WHEN TO ACTIVATE RBAC:
+ * 1. Need department/team-level permissions within organizations
+ *    Example: "Physical therapists can only see musculoskeletal patients"
+ * 2. Need custom roles per organization
+ *    Example: "Senior PT can approve treatment plans, Junior PT cannot"
+ * 3. Need time-based or conditional access
+ *    Example: "Emergency access expires after 24 hours"
+ * 4. SOC 2 / advanced compliance requirements
+ *    Example: "Principle of least privilege enforcement"
+ * 5. Customer requests for fine-grained access control
+ *
+ * MIGRATION REQUIRED BEFORE ACTIVATION:
+ * 1. ✅ Template variable resolution (COMPLETED - this fix)
+ * 2. ❌ Database persistence layer (currently in-memory, lost on restart)
+ *    - Create `roles` table
+ *    - Create `user_role_assignments` table
+ *    - Migrate from Map<> to PostgreSQL
+ * 3. ❌ Audit logging integration
+ *    - Log permission checks (especially denials)
+ *    - Log role changes
+ *    - Integrate with apps/backend/src/domains/shared/audit-logger.ts
+ * 4. ❌ Security review
+ *    - Context validation (typed interface instead of `any`)
+ *    - Template injection protection (whitelist allowed patterns)
+ *    - System role protection in updateRole()
+ * 5. ❌ Resolver integration
+ *    - Replace organization-guard calls with RBACService.checkPermission()
+ *    - A/B test both systems
+ *    - Gradual rollout
+ *
+ * TEMPLATE VARIABLE RESOLUTION (Fixed 2025-11-18):
+ * - ✅ Resolves {{user.id}} to actual user ID
+ * - ✅ Resolves {{user.organizationId}} to actual organization ID
+ * - ✅ Supports nested properties: {{user.profile.department}}
+ * - ✅ Handles whitespace in templates: {{ user.organizationId }}
+ * - ✅ Gracefully handles missing context
+ * - 🔮 Future: {{resource.*}}, {{env.*}}, {{date.*}} templates
+ *
+ * TESTING:
+ * @see libs/auth/src/lib/__tests__/rbac-service.test.ts
+ * - 11 passing tests covering template resolution and permission checks
+ * - Tests verify multi-tenant isolation works correctly
+ *
+ * BACKLOG EPIC:
+ * @see epics/backlog/rbac-full-implementation.json
+ *
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  */
 
 // MVP: Simplified to 3 core roles
@@ -461,7 +529,7 @@ export class RBACService {
     try {
       for (const condition of conditions) {
         const fieldValue = this.resolveFieldValue(condition.field, context, userId);
-        const conditionValue = this.resolveTemplateValue(condition.value, userId);
+        const conditionValue = this.resolveTemplateValue(condition.value, context, userId);
 
         const result = this.evaluateCondition(fieldValue, condition.operator, conditionValue);
         if (!result) {
@@ -492,14 +560,29 @@ export class RBACService {
     return value;
   }
 
-  private static resolveTemplateValue(value: any, userId: string): any {
+  private static resolveTemplateValue(value: any, context: any, userId: string): any {
     if (typeof value === 'string' && value.startsWith('{{') && value.endsWith('}}')) {
-      const template = value.slice(2, -2);
-      // Handle template variables like {{user.organizationId}}
-      if (template === 'user.id') {
-        return userId;
+      const template = value.slice(2, -2).trim();
+
+      // Handle user template variables
+      if (template.startsWith('user.')) {
+        const userField = template.substring(5); // Remove 'user.' prefix
+
+        // Special case for user.id - can fall back to userId parameter
+        if (userField === 'id') {
+          return context?.user?.id || userId;
+        }
+
+        // Resolve other user fields from context
+        if (context?.user) {
+          return this.resolveFieldValue(userField, context.user, userId);
+        }
       }
-      // TODO: Resolve other template variables
+
+      // Could extend to support other template types in the future:
+      // - {{resource.*}} for resource-specific variables
+      // - {{env.*}} for environment variables
+      // - {{date.*}} for date/time values
     }
     return value;
   }
