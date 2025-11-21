@@ -1,4 +1,4 @@
-name: CI/CD Pipeline - HIPAA Compliance Gatekeeper
+name: CI/CD Pipeline
 
 on:
   push:
@@ -68,13 +68,35 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
+      - name: 📦 Cache library builds
+        id: cache-libs
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist
+            libs/*/dist
+          key: ${{ runner.os }}-libs-${{ hashFiles('libs/**/package.json', 'libs/**/tsconfig.json', 'libs/**/*.ts', '!libs/**/*.test.ts', '!libs/**/__tests__/**') }}
+          restore-keys: |
+            ${{ runner.os }}-libs-
+
       - name: 🔤 Build shared libraries (type check)
+        if: steps.cache-libs.outputs.cache-hit != 'true'
         run: npm run build:libs
 
       - name: 🔤 Type check backend
         run: |
           cd apps/backend
           npm run build
+
+      - name: 📦 Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/clinician-web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('apps/clinician-web/package.json', 'apps/clinician-web/next.config.js') }}-${{ hashFiles('apps/clinician-web/**/*.{js,jsx,ts,tsx}', '!apps/clinician-web/.next/**') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('apps/clinician-web/package.json', 'apps/clinician-web/next.config.js') }}-
+            ${{ runner.os }}-nextjs-
 
       - name: 🔤 Type check frontend
         run: |
@@ -155,7 +177,19 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
+      - name: 📦 Cache library builds
+        id: cache-libs
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist
+            libs/*/dist
+          key: ${{ runner.os }}-libs-${{ hashFiles('libs/**/package.json', 'libs/**/tsconfig.json', 'libs/**/*.ts', '!libs/**/*.test.ts', '!libs/**/__tests__/**') }}
+          restore-keys: |
+            ${{ runner.os }}-libs-
+
       - name: 🔨 Build shared libraries
+        if: steps.cache-libs.outputs.cache-hit != 'true'
         run: npm run build:libs
 
       - name: 🗄️ Wait for PostgreSQL
@@ -280,11 +314,33 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
+      - name: 📦 Cache library builds
+        id: cache-libs
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist
+            libs/*/dist
+          key: ${{ runner.os }}-libs-${{ hashFiles('libs/**/package.json', 'libs/**/tsconfig.json', 'libs/**/*.ts', '!libs/**/*.test.ts', '!libs/**/__tests__/**') }}
+          restore-keys: |
+            ${{ runner.os }}-libs-
+
       - name: 🏗️ Build all libraries
+        if: steps.cache-libs.outputs.cache-hit != 'true'
         run: npm run build:libs
 
       - name: 🏗️ Build backend
         run: npm run build:backend
+
+      - name: 📦 Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/clinician-web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('apps/clinician-web/package.json', 'apps/clinician-web/next.config.js') }}-${{ hashFiles('apps/clinician-web/**/*.{js,jsx,ts,tsx}', '!apps/clinician-web/.next/**') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('apps/clinician-web/package.json', 'apps/clinician-web/next.config.js') }}-
+            ${{ runner.os }}-nextjs-
 
       - name: 🏗️ Build frontend
         run: npm run build:web
