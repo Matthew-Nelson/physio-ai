@@ -12,18 +12,19 @@ export const exerciseSchema = `#graphql
     name: String!
     description: String
     category: ExerciseCategory!
-    joint: String
-    movement: String
-    movementType: MovementType
-    bodyPart: String!
-    difficultyLevel: DifficultyLevel!
-    equipmentNeeded: [String!]
-    instructions: [String!]!
-    precautions: [String!]
-    contraindications: [String!]
-    durationMinutes: Int
+    bodyPart: String
+    muscleGroups: [String!]
+    difficultyLevel: DifficultyLevel
+    instructions: String
+    precautions: String
+    contraindications: String
+    videoUrl: String
+    imageUrl: String
+    demonstrationMediaId: ID
     isShared: Boolean!
-    createdBy: ID!
+    isActive: Boolean!
+    createdBy: ID
+    updatedBy: ID
     createdAt: String!
     updatedAt: String!
   }
@@ -40,12 +41,6 @@ export const exerciseSchema = `#graphql
     BEGINNER
     INTERMEDIATE
     ADVANCED
-  }
-
-  enum MovementType {
-    SINGLE_JOINT
-    COMPOUND
-    FUNCTIONAL
   }
 
   extend type Query {
@@ -67,16 +62,15 @@ export const exerciseSchema = `#graphql
     name: String!
     description: String
     category: ExerciseCategory!
-    joint: String
-    movement: String
-    movementType: MovementType
-    bodyPart: String!
-    difficultyLevel: DifficultyLevel!
-    equipmentNeeded: [String!]
-    instructions: [String!]!
-    precautions: [String!]
-    contraindications: [String!]
-    durationMinutes: Int
+    bodyPart: String
+    muscleGroups: [String!]
+    difficultyLevel: DifficultyLevel
+    instructions: String
+    precautions: String
+    contraindications: String
+    videoUrl: String
+    imageUrl: String
+    demonstrationMediaId: ID
     isShared: Boolean
   }
 
@@ -84,15 +78,15 @@ export const exerciseSchema = `#graphql
     name: String
     description: String
     category: ExerciseCategory
-    joint: String
-    movement: String
-    movementType: MovementType
     bodyPart: String
+    muscleGroups: [String!]
     difficultyLevel: DifficultyLevel
-    equipmentNeeded: [String!]
-    instructions: [String!]
-    precautions: [String!]
-    contraindications: [String!]
-    durationMinutes: Int
+    instructions: String
+    precautions: String
+    contraindications: String
+    videoUrl: String
+    imageUrl: String
+    demonstrationMediaId: ID
+    isActive: Boolean
   }
 `;

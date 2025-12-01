@@ -39,6 +39,7 @@ export interface Appointment {
   encounterId?: string; // Links to encounter when completed
   createdAt: string; // ISO string
   updatedAt: string; // ISO string
+  createdBy: string; // User ID who created the appointment
 }
 
 /**

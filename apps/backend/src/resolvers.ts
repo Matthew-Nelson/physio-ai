@@ -34,6 +34,15 @@ const baseResolvers = {
      * Uses DataLoader for batching and caching
      */
     organization: FieldResolvers.organization('organizationId'),
+
+    /**
+     * Map snake_case database fields to camelCase GraphQL fields
+     * Note: DataLoader (user-loader.ts) now returns firstName/lastName directly,
+     * but we keep these resolvers for backwards compatibility with direct DB queries.
+     * Uses nullish coalescing with fallback values to handle null/undefined gracefully.
+     */
+    firstName: (parent: any) => parent.first_name ?? parent.firstName ?? 'Unknown',
+    lastName: (parent: any) => parent.last_name ?? parent.lastName ?? '',
   },
 };
 
@@ -48,6 +57,9 @@ export const resolvers = {
   },
   Patient: {
     ...patientResolvers.Patient,
+  },
+  Appointment: {
+    ...appointmentResolvers.Appointment,
   },
   Case: {
     ...caseResolvers.Case,

@@ -16,6 +16,7 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import { createEnumResolver } from '../shared/enum-resolver';
 import {
   CreateCaseSchema,
   UpdateCaseSchema,
@@ -26,6 +27,12 @@ type ResolverParent = Record<string, never>;
 
 export const caseResolvers = {
   Case: {
+    /**
+     * Convert database status (lowercase) to GraphQL enum (uppercase)
+     * Uses global enum resolver helper for consistent conversion
+     */
+    status: createEnumResolver(),
+
     /**
      * Resolve patient for case
      */

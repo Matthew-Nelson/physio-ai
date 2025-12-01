@@ -41,24 +41,16 @@ export class MedicationRepository extends BaseRepository<Medication, DbMedicatio
         : undefined,
       frequencyPeriodUnit: row.frequency_period_unit || undefined,
       route: row.route || undefined,
-      effectiveStartDate: row.effective_start_date
-        ? (typeof row.effective_start_date === 'string'
-            ? row.effective_start_date
-            : (row.effective_start_date as Date).toISOString?.().split('T')[0] || (row.effective_start_date as Date).toString())
-        : undefined,
-      effectiveEndDate: row.effective_end_date
-        ? (typeof row.effective_end_date === 'string'
-            ? row.effective_end_date
-            : (row.effective_end_date as Date).toISOString?.().split('T')[0] || (row.effective_end_date as Date).toString())
-        : undefined,
+      effectiveStartDate: this.formatDate(row.effective_start_date),
+      effectiveEndDate: this.formatDate(row.effective_end_date),
       indicationCode: row.indication_code || undefined,
       indicationText: row.indication_text || undefined,
       indicationConditionId: row.indication_condition_id || undefined,
       adherenceStatus: row.adherence_status || undefined,
       recordedBy: row.recorded_by,
-      recordedDate: row.recorded_date.toISOString(),
-      createdAt: row.created_at.toISOString(),
-      updatedAt: row.updated_at.toISOString(),
+      recordedDate: this.formatTimestamp(row.recorded_date)!,
+      createdAt: this.formatTimestamp(row.created_at)!,
+      updatedAt: this.formatTimestamp(row.updated_at)!,
     };
   }
 

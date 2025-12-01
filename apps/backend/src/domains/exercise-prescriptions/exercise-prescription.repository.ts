@@ -43,15 +43,8 @@ export class ExercisePrescriptionRepository extends BaseRepository<
       encounterId: row.encounter_id || undefined,
       name: row.name,
       description: row.description || undefined,
-      startDate:
-        row.start_date instanceof Date
-          ? row.start_date.toISOString()
-          : row.start_date,
-      endDate: row.end_date
-        ? row.end_date instanceof Date
-          ? row.end_date.toISOString()
-          : row.end_date
-        : undefined,
+      startDate: this.formatDate(row.start_date)!, // NOT NULL in DB
+      endDate: this.formatDate(row.end_date),
       status: row.status as PrescriptionStatus,
       frequency: row.frequency || undefined,
       durationWeeks: row.duration_weeks || undefined,

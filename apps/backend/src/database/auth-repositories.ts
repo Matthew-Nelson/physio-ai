@@ -161,6 +161,8 @@ export class UserRepository implements IUserRepository {
       email: row.email,
       password_hash: row.password_hash,
       name: `${row.first_name} ${row.last_name}`,
+      first_name: row.first_name,
+      last_name: row.last_name,
       role: row.role, // MVP: read from role column
       organization_id: row.organization_id,
 

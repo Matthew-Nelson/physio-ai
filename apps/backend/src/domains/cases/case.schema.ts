@@ -2,53 +2,46 @@
  * Case GraphQL Schema
  *
  * GraphQL type definitions for episodes of care (cases).
+ * Aligned with Migration 001 database schema.
  */
 
 export const caseSchema = `#graphql
   type Case {
     id: ID!
-    patientId: ID!
-    patient: Patient
     organizationId: ID!
     organization: Organization
-    assignedClinicianId: ID
-    assignedClinician: User
+    patientId: ID!
+    patient: Patient
 
-    # Case identification
-    caseNumber: String
-
-    # Clinical
-    diagnosis: String!
-    icd10Code: String
+    # Case details
+    caseName: String!
     chiefComplaint: String
-    injuryDate: String
+    diagnosis: String
 
     # Status
     status: CaseStatus!
 
-    # Timeline
+    # Dates
     startDate: String!
     endDate: String
-    expectedDurationWeeks: Int
 
-    # Goals & Outcomes
-    patientGoals: String
-    functionalGoals: String
-    dischargeSummary: String
-    outcomeStatus: CaseOutcomeStatus
+    # Insurance (links to coverage table)
+    primaryCoverageId: ID
 
-    # Insurance & Authorization
-    insuranceAuthorization: String
+    # Authorization
+    authorizationNumber: String
     authorizedVisits: Int
     visitsUsed: Int!
-    insuranceCaseId: String
+    authorizationExpiryDate: String
+
+    # Clinical goals
+    treatmentGoals: String
 
     # Audit
     createdAt: String!
     updatedAt: String!
     createdBy: ID!
-    closedBy: ID
-    closedAt: String
+    updatedBy: ID
 
     # Related data (resolved via field resolvers)
     appointments: [Appointment!]
@@ -59,70 +52,48 @@ export const caseSchema = `#graphql
 
   enum CaseStatus {
     ACTIVE
-    CLOSED
     ON_HOLD
-  }
-
-  enum CaseOutcomeStatus {
-    GOALS_MET
-    PARTIAL
-    REFERRED
-    DISCHARGED
-    PATIENT_DISCONTINUED
+    COMPLETED
+    CANCELLED
   }
 
   extend type Query {
     case(id: ID!): Case
     cases: [Case!]!
     patientCases(patientId: ID!): [Case!]!
-    myCases: [Case!]!
     activeCases: [Case!]!
   }
 
   extend type Mutation {
     createCase(input: CreateCaseInput!): Case!
     updateCase(id: ID!, input: UpdateCaseInput!): Case!
-    closeCase(
-      id: ID!
-      dischargeSummary: String
-      outcomeStatus: CaseOutcomeStatus
-    ): Case!
+    closeCase(id: ID!): Case!
   }
 
   input CreateCaseInput {
     patientId: ID!
-    assignedClinicianId: ID
-    caseNumber: String
-    diagnosis: String!
-    icd10Code: String
+    caseName: String!
     chiefComplaint: String
-    injuryDate: String
+    diagnosis: String
     startDate: String!
-    expectedDurationWeeks: Int
-    patientGoals: String
-    functionalGoals: String
-    insuranceAuthorization: String
+    primaryCoverageId: ID
+    authorizationNumber: String
     authorizedVisits: Int
-    insuranceCaseId: String
+    authorizationExpiryDate: String
+    treatmentGoals: String
   }
 
   input UpdateCaseInput {
-    assignedClinicianId: ID
-    caseNumber: String
-    diagnosis: String
-    icd10Code: String
+    caseName: String
     chiefComplaint: String
-    injuryDate: String
+    diagnosis: String
     status: CaseStatus
     endDate: String
-    expectedDurationWeeks: Int
-    patientGoals: String
-    functionalGoals: String
-    dischargeSummary: String
-    outcomeStatus: CaseOutcomeStatus
-    insuranceAuthorization: String
+    primaryCoverageId: ID
+    authorizationNumber: String
     authorizedVisits: Int
     visitsUsed: Int
-    insuranceCaseId: String
+    authorizationExpiryDate: String
+    treatmentGoals: String
   }
 `;

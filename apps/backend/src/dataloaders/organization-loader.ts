@@ -13,6 +13,7 @@
 
 import DataLoader from 'dataloader';
 import { query } from '../database/db';
+import { batchLoad } from '../domains/shared/field-resolver-helpers';
 
 // Mapping function (snake_case DB → camelCase GraphQL)
 function mapOrganization(row: any) {
@@ -33,22 +34,17 @@ function mapOrganization(row: any) {
 
 /**
  * Batch function: Loads multiple organizations by ID in a single query
+ *
+ * Uses batchLoad helper for ID mapping, then applies mapOrganization for field transformation.
  */
 async function batchOrganizations(orgIds: readonly string[]): Promise<(any | null)[]> {
-  // Execute single query with ANY clause to fetch all requested organizations
-  const result = await query(
-    'SELECT * FROM organizations WHERE id = ANY($1)',
-    [orgIds]
-  );
+  // Use batchLoad helper for fetching and ID ordering
+  const rows = await batchLoad(orgIds, async (ids) => {
+    return query('SELECT * FROM organizations WHERE id = ANY($1)', [ids]);
+  });
 
-  // Create a Map for O(1) lookups
-  const orgMap = new Map(
-    result.rows.map(row => [row.id, mapOrganization(row)])
-  );
-
-  // Return organizations in the SAME ORDER as requested (DataLoader requirement)
-  // If an organization is not found, return null for that position
-  return orgIds.map(id => orgMap.get(id) || null);
+  // Apply mapping to transform snake_case → camelCase
+  return rows.map(row => mapOrganization(row));
 }
 
 /**

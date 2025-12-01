@@ -15,6 +15,7 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
+import { createEnumResolver } from '../shared/enum-resolver';
 import {
   CreateAppointmentSchema,
   UpdateAppointmentSchema,
@@ -240,16 +241,17 @@ export const appointmentResolvers = {
    * Field resolvers for nested relationships
    */
   Appointment: {
+    /**
+     * Convert database status (lowercase) to GraphQL enum (uppercase)
+     * Uses global enum resolver helper for consistent conversion
+     */
+    status: createEnumResolver(),
+
+    organization: FieldResolvers.organization('organizationId'),
     patient: FieldResolvers.patient('patientId'),
     clinician: FieldResolvers.user('clinicianId'),
-    case: FieldResolvers.case('caseId'),
+    encounter: FieldResolvers.encounter('encounterId'),
     // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
-    // romSession would need a DataLoader or custom resolver
-    // romSession: async (parent: { romSessionId?: string }) => {
-    //   // TODO: When ROM domain is migrated, use FieldResolvers.romSession
-    //   if (!parent.romSessionId) return null;
-    //   // Temporary placeholder - will be implemented when ROM domain is migrated
-    //   return null;
-    // },
+    // ROM sessions will be accessible via encounter -> observations
   },
 };

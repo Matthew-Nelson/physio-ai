@@ -31,9 +31,9 @@ export class PatientRepository extends BaseRepository<Patient, DbPatient> {
       previousLastName: row.previous_last_name || undefined,
 
       // Demographics (USCDI v3)
-      dateOfBirth: row.date_of_birth,
+      dateOfBirth: this.formatDate(row.date_of_birth)!, // NOT NULL in DB
       sex: row.sex || undefined,
-      dateOfDeath: row.date_of_death || undefined,
+      dateOfDeath: this.formatDate(row.date_of_death),
 
       // Contact
       email: row.email || undefined,
@@ -70,8 +70,8 @@ export class PatientRepository extends BaseRepository<Patient, DbPatient> {
       disabilityStatus: row.disability_status || undefined,
       disabilityDescription: row.disability_description || undefined,
       isPregnant: row.is_pregnant || undefined,
-      estimatedDueDate: row.estimated_due_date || undefined,
-      pregnancyStatusLastUpdated: row.pregnancy_status_last_updated || undefined,
+      estimatedDueDate: this.formatDate(row.estimated_due_date),
+      pregnancyStatusLastUpdated: this.formatDate(row.pregnancy_status_last_updated),
 
       // Clinical
       medicalRecordNumber: row.medical_record_number || undefined,

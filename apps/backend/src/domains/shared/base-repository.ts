@@ -22,6 +22,7 @@
 
 import { query } from '../../database/db';
 import { NotFoundError, DatabaseError } from './errors';
+import { formatCalendarDate, formatTimestamp } from '@physio-ai/utils';
 
 /**
  * Options for findByOrganization queries
@@ -51,6 +52,31 @@ export abstract class BaseRepository<T, TDb = any> {
    * Must be implemented by child class
    */
   protected abstract mapToEntity(row: TDb): T;
+
+  /**
+   * Format DATE column (calendar date, no timezone) to YYYY-MM-DD string
+   *
+   * Use for: date_of_birth, effective_start_date, effective_end_date, onset_date, etc.
+   * Prevents timezone shifting when PostgreSQL DATE columns return Date objects.
+   *
+   * @example
+   * effectiveStartDate: this.formatDate(row.effective_start_date)
+   */
+  protected formatDate(date: Date | string | null | undefined): string | undefined {
+    return formatCalendarDate(date);
+  }
+
+  /**
+   * Format TIMESTAMPTZ column to ISO 8601 string
+   *
+   * Use for: created_at, updated_at, appointment_date, recorded_date, etc.
+   *
+   * @example
+   * createdAt: this.formatTimestamp(row.created_at)
+   */
+  protected formatTimestamp(date: Date | string | null | undefined): string | undefined {
+    return formatTimestamp(date);
+  }
 
   /**
    * Find single record by ID with organization check (multi-tenancy)

@@ -19,86 +19,23 @@ export interface LoaderContext {
 }
 
 /**
- * Resolve a single related entity using DataLoader
+ * Common field resolvers for standard relationships.
  *
- * Usage:
- * ```typescript
- * Patient: {
- *   assignedClinician: resolveOne(
- *     'assignedClinicianId',
- *     (context) => context.loaders.users
- *   )
- * }
- * ```
- *
- * @param foreignKeyField - Field name containing the foreign key ID
- * @param loaderGetter - Function to get the DataLoader from context
- * @returns Field resolver function
- */
-export function resolveOne<TParent, TResult>(
-  foreignKeyField: keyof TParent,
-  loaderGetter: (context: LoaderContext) => { load: (id: string) => Promise<TResult | null> }
-) {
-  return async (
-    parent: TParent,
-    _args: any,
-    context: LoaderContext
-  ): Promise<TResult | null> => {
-    const foreignKeyValue = parent[foreignKeyField];
-
-    if (!foreignKeyValue) {
-      return null;
-    }
-
-    const loader = loaderGetter(context);
-    return loader.load(foreignKeyValue as unknown as string);
-  };
-}
-
-/**
- * Resolve multiple related entities using DataLoader
- *
- * Usage:
- * ```typescript
- * Organization: {
- *   users: resolveMany(
- *     'id',
- *     (context, orgId) => userRepository.findByOrganization(orgId)
- *   )
- * }
- * ```
- *
- * Note: For many-to-many relationships, you may need a custom resolver.
- *
- * @param keyField - Field in parent to use as query parameter
- * @param fetcherFn - Function to fetch related entities
- * @returns Field resolver function
- */
-export function resolveMany<TParent, TResult>(
-  keyField: keyof TParent,
-  fetcherFn: (context: LoaderContext, keyValue: string) => Promise<TResult[]>
-) {
-  return async (
-    parent: TParent,
-    _args: any,
-    context: LoaderContext
-  ): Promise<TResult[]> => {
-    const keyValue = parent[keyField];
-
-    if (!keyValue) {
-      return [];
-    }
-
-    return fetcherFn(context, keyValue as unknown as string);
-  };
-}
-
-/**
- * Common field resolvers for standard relationships
+ * Usage: Import and use static methods in domain resolvers for
+ * DataLoader-backed relationship resolution.
  */
 export class FieldResolvers {
   /**
-   * Resolve user (for createdBy, updatedBy, assignedClinician, etc.)
+   * Resolve user relationship (for createdBy, updatedBy, assignedClinician, etc.)
+   *
+   * @param foreignKeyField - Field containing user ID (default: 'userId')
+   *
+   * **Used by:**
+   * - patients.resolvers.ts (assignedClinician, user)
+   * - medications.resolvers.ts (recordedByUser)
+   * - appointments.resolvers.ts (clinician)
+   * - exercise-prescriptions.resolvers.ts (clinician)
+   * - allergy-intolerances.resolvers.ts (recordedByUser)
    */
   static user(foreignKeyField: string = 'userId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -109,7 +46,18 @@ export class FieldResolvers {
   }
 
   /**
-   * Resolve organization
+   * Resolve organization relationship
+   *
+   * @param foreignKeyField - Field containing organization ID (default: 'organizationId')
+   *
+   * **Used by:**
+   * - resolvers.ts (User.organization)
+   * - patients.resolvers.ts
+   * - medications.resolvers.ts
+   * - appointments.resolvers.ts
+   * - cases.resolvers.ts
+   * - exercises.resolvers.ts
+   * - allergy-intolerances.resolvers.ts
    */
   static organization(foreignKeyField: string = 'organizationId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -120,7 +68,16 @@ export class FieldResolvers {
   }
 
   /**
-   * Resolve patient
+   * Resolve patient relationship
+   *
+   * @param foreignKeyField - Field containing patient ID (default: 'patientId')
+   *
+   * **Used by:**
+   * - medications.resolvers.ts
+   * - appointments.resolvers.ts
+   * - exercise-prescriptions.resolvers.ts
+   * - cases.resolvers.ts
+   * - allergy-intolerances.resolvers.ts
    */
   static patient(foreignKeyField: string = 'patientId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -131,7 +88,12 @@ export class FieldResolvers {
   }
 
   /**
-   * Resolve case
+   * Resolve case relationship
+   *
+   * @param foreignKeyField - Field containing case ID (default: 'caseId')
+   *
+   * **Used by:**
+   * - exercise-prescriptions.resolvers.ts
    */
   static case(foreignKeyField: string = 'caseId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -142,7 +104,29 @@ export class FieldResolvers {
   }
 
   /**
-   * Resolve exercise
+   * Resolve encounter relationship
+   *
+   * @param foreignKeyField - Field containing encounter ID (default: 'encounterId')
+   *
+   * **Used by:**
+   * - appointments.resolvers.ts
+   * - exercise-prescriptions.resolvers.ts
+   */
+  static encounter(foreignKeyField: string = 'encounterId') {
+    return async (parent: any, _args: any, context: LoaderContext) => {
+      const encounterId = parent[foreignKeyField];
+      if (!encounterId) return null;
+      return context.loaders.encounters.load(encounterId);
+    };
+  }
+
+  /**
+   * Resolve exercise relationship
+   *
+   * @param foreignKeyField - Field containing exercise ID (default: 'exerciseId')
+   *
+   * **Used by:**
+   * - exercise-prescriptions.resolvers.ts (PrescribedExercise.exercise)
    */
   static exercise(foreignKeyField: string = 'exerciseId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -153,7 +137,12 @@ export class FieldResolvers {
   }
 
   /**
-   * Resolve exercise prescription
+   * Resolve exercise prescription relationship
+   *
+   * @param foreignKeyField - Field containing prescription ID (default: 'prescriptionId')
+   *
+   * **Used by:**
+   * - exercise-prescriptions.resolvers.ts (PrescribedExercise.prescription)
    */
   static exercisePrescription(foreignKeyField: string = 'prescriptionId') {
     return async (parent: any, _args: any, context: LoaderContext) => {
@@ -164,7 +153,16 @@ export class FieldResolvers {
   }
 
   /**
-   * Generic resolver for any loader
+   * Generic resolver for any DataLoader
+   *
+   * Use when a specific helper doesn't exist or for less common relationships.
+   *
+   * @param foreignKeyField - Field containing the foreign key ID
+   * @param loaderKey - Key in DataLoaders interface
+   *
+   * **Used by:**
+   * - rom-sessions.resolvers.ts (patient, clinician, case)
+   * - encounters.resolvers.ts (patient, location, case)
    */
   static generic<T>(
     foreignKeyField: string,
@@ -184,7 +182,10 @@ export class FieldResolvers {
  * Create a field resolver that fetches related records
  * (for one-to-many relationships not using DataLoader)
  *
- * Usage:
+ * **Used by:**
+ * - exercise-prescriptions.resolvers.ts (ExercisePrescription.prescribedExercises)
+ *
+ * @example
  * ```typescript
  * Patient: {
  *   cases: createRelatedResolver(
@@ -213,29 +214,119 @@ export function createRelatedResolver<TResult>(
 }
 
 /**
- * Batch load helper for creating custom DataLoaders
+ * Batch load helper for creating DataLoader batch functions
  *
- * Usage:
+ * Handles the common pattern of:
+ * 1. Fetching entities by a list of IDs
+ * 2. Creating a Map for O(1) lookups
+ * 3. Returning results in the same order as requested IDs (DataLoader requirement)
+ *
+ * **When to use:**
+ * - Creating new DataLoaders that fetch by ID
+ * - When you have a simple fetch function that returns `{ rows: T[] }`
+ *
+ * **When NOT to use:**
+ * - When you need organization_id filtering (use createBatchWithOrgFilter instead)
+ * - When you need custom mapping logic (write your own batch function)
+ *
+ * @param ids - Array of IDs to fetch (from DataLoader)
+ * @param fetchFn - Function that fetches entities, returns `{ rows: T[] }`
+ * @param idField - Field name containing the ID (default: 'id')
+ * @returns Array of entities in same order as requested IDs (null for not found)
+ *
+ * @example
  * ```typescript
- * const loader = new DataLoader((ids) =>
- *   batchLoad(ids, (ids) =>
- *     query('SELECT * FROM users WHERE id = ANY($1)', [ids])
- *   )
- * );
+ * // In a DataLoader file:
+ * import { batchLoad } from '../domains/shared/field-resolver-helpers';
+ *
+ * async function batchWidgets(ids: readonly string[]) {
+ *   return batchLoad(ids, async (idArray) => {
+ *     return query('SELECT * FROM widgets WHERE id = ANY($1)', [idArray]);
+ *   });
+ * }
+ *
+ * export function createWidgetLoader() {
+ *   return new DataLoader(batchWidgets);
+ * }
+ * ```
+ *
+ * @example
+ * ```typescript
+ * // With custom ID field:
+ * async function batchByExternalId(ids: readonly string[]) {
+ *   return batchLoad(
+ *     ids,
+ *     (idArray) => query('SELECT * FROM items WHERE external_id = ANY($1)', [idArray]),
+ *     'external_id'  // Use external_id instead of id
+ *   );
+ * }
  * ```
  */
-export async function batchLoad<T extends { id: string }>(
+export async function batchLoad<T extends Record<string, any>>(
   ids: readonly string[],
-  fetchFn: (ids: string[]) => Promise<{ rows: T[] }>
+  fetchFn: (ids: string[]) => Promise<{ rows: T[] }>,
+  idField: string = 'id'
 ): Promise<(T | null)[]> {
   const result = await fetchFn([...ids]);
 
-  // Create a map for O(1) lookups
+  // Create a Map for O(1) lookups
   const entityMap = new Map<string, T>();
   result.rows.forEach((entity) => {
-    entityMap.set(entity.id, entity);
+    const entityId = entity[idField];
+    if (entityId) {
+      entityMap.set(entityId, entity);
+    }
   });
 
-  // Return in same order as requested IDs
+  // Return in same order as requested IDs (DataLoader requirement)
+  return ids.map((id) => entityMap.get(id) || null);
+}
+
+/**
+ * Batch load helper with organization filtering (multi-tenancy)
+ *
+ * Same as batchLoad but adds organization_id filtering for security.
+ * Use this for any entity that has organization_id column.
+ *
+ * @param ids - Array of IDs to fetch
+ * @param organizationId - Organization ID for filtering (null returns all nulls)
+ * @param fetchFn - Function that fetches entities with org filter
+ * @param idField - Field name containing the ID (default: 'id')
+ * @returns Array of entities in same order as requested IDs
+ *
+ * @example
+ * ```typescript
+ * function createBatchPatients(organizationId: string | null) {
+ *   return async (ids: readonly string[]) => {
+ *     if (!organizationId) return ids.map(() => null);
+ *
+ *     return batchLoadWithOrg(ids, organizationId, async (idArray, orgId) => {
+ *       return query(
+ *         'SELECT * FROM patients WHERE id = ANY($1) AND organization_id = $2',
+ *         [idArray, orgId]
+ *       );
+ *     });
+ *   };
+ * }
+ * ```
+ */
+export async function batchLoadWithOrg<T extends Record<string, any>>(
+  ids: readonly string[],
+  organizationId: string,
+  fetchFn: (ids: string[], orgId: string) => Promise<{ rows: T[] }>,
+  idField: string = 'id'
+): Promise<(T | null)[]> {
+  const result = await fetchFn([...ids], organizationId);
+
+  // Create a Map for O(1) lookups
+  const entityMap = new Map<string, T>();
+  result.rows.forEach((entity) => {
+    const entityId = entity[idField];
+    if (entityId) {
+      entityMap.set(entityId, entity);
+    }
+  });
+
+  // Return in same order as requested IDs (DataLoader requirement)
   return ids.map((id) => entityMap.get(id) || null);
 }

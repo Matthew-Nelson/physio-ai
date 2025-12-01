@@ -39,15 +39,15 @@ export class OrganizationRepository extends BaseRepository<Organization, DbOrgan
 
       // HIPAA Privacy Rule
       hipaaPrivacyRuleAgreed: row.hipaa_privacy_rule_agreed,
-      hipaaPrivacyRuleAgreedDate: this.mapDate(row.hipaa_privacy_rule_agreed_date),
+      hipaaPrivacyRuleAgreedDate: this.formatDate(row.hipaa_privacy_rule_agreed_date),
 
       // HIPAA Security Rule
       hipaaSecurityRuleCompliant: row.hipaa_security_rule_compliant,
-      lastHipaaSecurityAuditDate: this.mapDate(row.last_hipaa_security_audit_date),
+      lastHipaaSecurityAuditDate: this.formatDate(row.last_hipaa_security_audit_date),
 
       // Business Associate Agreement (BAA)
       baaSigned: row.baa_signed,
-      baaSignedDate: this.mapDate(row.baa_signed_date),
+      baaSignedDate: this.formatDate(row.baa_signed_date),
       baaDocumentLocation: row.baa_document_location || undefined,
 
       // HIPAA Compliance Officers

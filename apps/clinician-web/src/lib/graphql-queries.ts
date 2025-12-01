@@ -144,7 +144,6 @@ export const GET_PATIENTS = gql`
       dateOfBirth
       sex
       medicalRecordNumber
-      isActive
       createdAt
       updatedAt
       assignedClinicianId
@@ -160,7 +159,7 @@ export const GET_PATIENTS = gql`
       activeCases {
         id
         diagnosis
-        caseNumber
+        caseName
         status
       }
     }
@@ -179,7 +178,6 @@ export const GET_PATIENT = gql`
       sex
       medicalRecordNumber
       medicalHistory
-      isActive
       createdAt
       updatedAt
       assignedClinicianId
@@ -211,7 +209,6 @@ export const GET_PATIENT_DETAIL = gql`
       sex
       medicalRecordNumber
       medicalHistory
-      isActive
       createdAt
       updatedAt
       assignedClinicianId
@@ -228,41 +225,46 @@ export const GET_PATIENT_DETAIL = gql`
       }
       activeCases {
         id
-        caseNumber
+        caseName
         diagnosis
-        icd10Code
         chiefComplaint
-        injuryDate
         status
         startDate
         endDate
-        expectedDurationWeeks
-        patientGoals
-        functionalGoals
-        insuranceAuthorization
+        treatmentGoals
+        primaryCoverageId
+        authorizationNumber
+        authorizationExpiryDate
         authorizedVisits
         visitsUsed
-        assignedClinician {
-          id
-          firstName
-          lastName
-        }
         createdAt
+        updatedAt
       }
     }
 
     # Appointments (general visits - separate from ROM)
     appointments(patientId: $id) {
       id
-      scheduledStart
-      scheduledEnd
-      actualStart
-      actualEnd
+      appointmentDate
+      durationMinutes
       appointmentType
       status
       notes
+      reason
+      encounterId
+      encounter {
+        id
+        periodStart
+      }
       createdAt
+      createdBy
       clinician {
+        id
+        firstName
+        lastName
+      }
+      patient {
+        id
         firstName
         lastName
       }
@@ -309,7 +311,7 @@ export const GET_PATIENT_DETAIL = gql`
       }
       case {
         id
-        caseNumber
+        caseName
         diagnosis
       }
       prescribedExercises {
@@ -354,7 +356,6 @@ export const CREATE_PATIENT_MUTATION = gql`
       phone
       medicalRecordNumber
       assignedClinicianId
-      isActive
     }
   }
 `;
@@ -369,7 +370,6 @@ export const UPDATE_PATIENT_MUTATION = gql`
       phone
       medicalRecordNumber
       assignedClinicianId
-      isActive
     }
   }
 `;
@@ -383,29 +383,22 @@ export const CREATE_CASE_MUTATION = gql`
     createCase(input: $input) {
       id
       patientId
-      assignedClinicianId
-      caseNumber
+      caseName
       diagnosis
-      icd10Code
       chiefComplaint
-      injuryDate
       status
       startDate
       endDate
-      expectedDurationWeeks
-      patientGoals
-      functionalGoals
-      dischargeSummary
-      outcomeStatus
-      insuranceAuthorization
+      treatmentGoals
+      primaryCoverageId
+      authorizationNumber
+      authorizationExpiryDate
       authorizedVisits
       visitsUsed
-      insuranceCaseId
       createdAt
       updatedAt
       createdBy
-      closedBy
-      closedAt
+      updatedBy
     }
   }
 `;
@@ -415,61 +408,47 @@ export const UPDATE_CASE_MUTATION = gql`
     updateCase(id: $id, input: $input) {
       id
       patientId
-      assignedClinicianId
-      caseNumber
+      caseName
       diagnosis
-      icd10Code
       chiefComplaint
-      injuryDate
       status
       startDate
       endDate
-      expectedDurationWeeks
-      patientGoals
-      functionalGoals
-      dischargeSummary
-      outcomeStatus
-      insuranceAuthorization
+      treatmentGoals
+      primaryCoverageId
+      authorizationNumber
+      authorizationExpiryDate
       authorizedVisits
       visitsUsed
-      insuranceCaseId
       createdAt
       updatedAt
       createdBy
-      closedBy
-      closedAt
+      updatedBy
     }
   }
 `;
 
 export const CLOSE_CASE_MUTATION = gql`
-  mutation CloseCase($id: ID!, $dischargeSummary: String, $outcomeStatus: CaseOutcomeStatus) {
-    closeCase(id: $id, dischargeSummary: $dischargeSummary, outcomeStatus: $outcomeStatus) {
+  mutation CloseCase($id: ID!) {
+    closeCase(id: $id) {
       id
       patientId
-      assignedClinicianId
-      caseNumber
+      caseName
       diagnosis
-      icd10Code
       chiefComplaint
-      injuryDate
       status
       startDate
       endDate
-      expectedDurationWeeks
-      patientGoals
-      functionalGoals
-      dischargeSummary
-      outcomeStatus
-      insuranceAuthorization
+      treatmentGoals
+      primaryCoverageId
+      authorizationNumber
+      authorizationExpiryDate
       authorizedVisits
       visitsUsed
-      insuranceCaseId
       createdAt
       updatedAt
       createdBy
-      closedBy
-      closedAt
+      updatedBy
     }
   }
 `;
@@ -617,19 +596,20 @@ export const GET_EXERCISES = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       organizationId
       createdBy
+      updatedBy
       createdAt
       updatedAt
     }
@@ -643,17 +623,17 @@ export const GET_SHARED_EXERCISES = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       createdAt
     }
   }
@@ -666,19 +646,20 @@ export const GET_EXERCISES_BY_CATEGORY = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       organizationId
       createdBy
+      updatedBy
       createdAt
       updatedAt
     }
@@ -692,19 +673,20 @@ export const GET_EXERCISES_BY_BODY_PART = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       organizationId
       createdBy
+      updatedBy
       createdAt
       updatedAt
     }
@@ -718,19 +700,20 @@ export const SEARCH_EXERCISES = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       organizationId
       createdBy
+      updatedBy
       createdAt
       updatedAt
     }
@@ -744,19 +727,20 @@ export const GET_EXERCISE = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       organizationId
       createdBy
+      updatedBy
       createdAt
       updatedAt
     }
@@ -770,17 +754,17 @@ export const CREATE_EXERCISE_MUTATION = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
       isShared
+      isActive
       createdAt
     }
   }
@@ -793,16 +777,16 @@ export const UPDATE_EXERCISE_MUTATION = gql`
       name
       description
       category
-      joint
-      movement
-      movementType
       bodyPart
+      muscleGroups
       difficultyLevel
-      equipmentNeeded
       instructions
       precautions
       contraindications
-      durationMinutes
+      videoUrl
+      imageUrl
+      demonstrationMediaId
+      isActive
       updatedAt
     }
   }
@@ -823,13 +807,25 @@ export const GET_EXERCISE_PRESCRIPTIONS = gql`
     exercisePrescriptions(patientId: $patientId, status: $status) {
       id
       prescriptionName
+      description
       startDate
       endDate
       status
+      frequency
       frequencyPerWeek
+      durationWeeks
+      generalInstructions
+      completedSessions
+      totalSessionsTarget
       notes
+      encounterId
+      createdBy
       createdAt
       updatedAt
+      encounter {
+        id
+        periodStart
+      }
       patient {
         id
         firstName
@@ -842,7 +838,7 @@ export const GET_EXERCISE_PRESCRIPTIONS = gql`
       }
       case {
         id
-        caseNumber
+        caseName
         diagnosis
       }
       prescribedExercises {
@@ -871,13 +867,25 @@ export const GET_EXERCISE_PRESCRIPTION = gql`
     exercisePrescription(id: $id) {
       id
       prescriptionName
+      description
       startDate
       endDate
       status
+      frequency
       frequencyPerWeek
+      durationWeeks
+      generalInstructions
+      completedSessions
+      totalSessionsTarget
       notes
+      encounterId
+      createdBy
       createdAt
       updatedAt
+      encounter {
+        id
+        periodStart
+      }
       patient {
         id
         firstName
@@ -890,7 +898,7 @@ export const GET_EXERCISE_PRESCRIPTION = gql`
       }
       case {
         id
-        caseNumber
+        caseName
         diagnosis
       }
       prescribedExercises {
@@ -942,11 +950,19 @@ export const CREATE_EXERCISE_PRESCRIPTION_MUTATION = gql`
     createExercisePrescription(input: $input) {
       id
       prescriptionName
+      description
       startDate
       endDate
       status
+      frequency
       frequencyPerWeek
+      durationWeeks
+      generalInstructions
+      completedSessions
+      totalSessionsTarget
       notes
+      encounterId
+      createdBy
       createdAt
     }
   }
@@ -957,8 +973,14 @@ export const UPDATE_EXERCISE_PRESCRIPTION_MUTATION = gql`
     updateExercisePrescription(id: $id, input: $input) {
       id
       prescriptionName
+      description
       endDate
+      frequency
       frequencyPerWeek
+      durationWeeks
+      generalInstructions
+      completedSessions
+      totalSessionsTarget
       notes
       status
       updatedAt
@@ -1098,7 +1120,7 @@ export const GET_MY_EXERCISE_PRESCRIPTIONS = gql`
       }
       case {
         id
-        caseNumber
+        caseName
         diagnosis
       }
       prescribedExercises {
@@ -1154,14 +1176,23 @@ export const GET_APPOINTMENTS = gql`
   query GetAppointments($patientId: ID, $clinicianId: ID, $status: AppointmentStatus) {
     appointments(patientId: $patientId, clinicianId: $clinicianId, status: $status) {
       id
-      scheduledStart
-      scheduledEnd
-      actualStart
-      actualEnd
+      appointmentDate
+      durationMinutes
       appointmentType
       status
       notes
+      reason
+      encounterId
+      encounter {
+        id
+        periodStart
+        case {
+          id
+          caseName
+        }
+      }
       createdAt
+      createdBy
       patient {
         id
         firstName
@@ -1172,6 +1203,10 @@ export const GET_APPOINTMENTS = gql`
         firstName
         lastName
       }
+      location {
+        id
+        name
+      }
     }
   }
 `;
@@ -1180,8 +1215,8 @@ export const GET_UPCOMING_APPOINTMENTS = gql`
   query GetUpcomingAppointments($clinicianId: ID) {
     upcomingAppointments(clinicianId: $clinicianId) {
       id
-      scheduledStart
-      scheduledEnd
+      appointmentDate
+      durationMinutes
       appointmentType
       status
       patient {
@@ -1189,6 +1224,10 @@ export const GET_UPCOMING_APPOINTMENTS = gql`
         firstName
         lastName
         medicalRecordNumber
+      }
+      location {
+        id
+        name
       }
     }
   }
@@ -1198,10 +1237,12 @@ export const CREATE_APPOINTMENT_MUTATION = gql`
   mutation CreateAppointment($input: CreateAppointmentInput!) {
     createAppointment(input: $input) {
       id
-      scheduledStart
-      scheduledEnd
+      appointmentDate
+      durationMinutes
       appointmentType
       status
+      notes
+      createdAt
     }
   }
 `;
@@ -1210,11 +1251,12 @@ export const UPDATE_APPOINTMENT_MUTATION = gql`
   mutation UpdateAppointment($id: ID!, $input: UpdateAppointmentInput!) {
     updateAppointment(id: $id, input: $input) {
       id
-      scheduledStart
-      scheduledEnd
+      appointmentDate
+      durationMinutes
       status
-      actualStart
-      actualEnd
+      notes
+      reason
+      updatedAt
     }
   }
 `;
@@ -1236,7 +1278,8 @@ export const GET_DASHBOARD_STATS = gql`
     # }
     upcomingAppointments {
       id
-      scheduledStart
+      appointmentDate
+      durationMinutes
       patient {
         firstName
         lastName

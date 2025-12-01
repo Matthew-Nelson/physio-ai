@@ -18,14 +18,28 @@ export const exercisePrescriptionSchema = `#graphql
     clinician: User
     caseId: ID
     case: Case
+    encounterId: ID
+    encounter: Encounter
 
     # Prescription details
     prescriptionName: String!
+    description: String
     startDate: String!
     endDate: String
     status: PrescriptionStatus!
-    frequencyPerWeek: Int!
+
+    # Schedule
+    frequency: String
+    durationWeeks: Int
+    frequencyPerWeek: Int
+
+    # Instructions
+    generalInstructions: String
     notes: String
+
+    # Progress tracking
+    completedSessions: Int!
+    totalSessionsTarget: Int
 
     # Prescribed exercises
     prescribedExercises: [PrescribedExercise!]!
@@ -33,12 +47,14 @@ export const exercisePrescriptionSchema = `#graphql
     # Audit
     createdAt: String!
     updatedAt: String!
+    createdBy: ID
   }
 
   enum PrescriptionStatus {
     ACTIVE
     COMPLETED
-    CANCELLED
+    DISCONTINUED
+    ON_HOLD
   }
 
   type PrescribedExercise {
@@ -87,18 +103,29 @@ export const exercisePrescriptionSchema = `#graphql
   input CreateExercisePrescriptionInput {
     patientId: ID!
     caseId: ID
+    encounterId: ID
     prescriptionName: String!
+    description: String
     startDate: String!
     endDate: String
-    frequencyPerWeek: Int!
+    frequency: String
+    durationWeeks: Int
+    frequencyPerWeek: Int
+    generalInstructions: String
     notes: String
+    totalSessionsTarget: Int
   }
 
   input UpdateExercisePrescriptionInput {
     prescriptionName: String
+    description: String
     endDate: String
+    frequency: String
+    durationWeeks: Int
     frequencyPerWeek: Int
+    generalInstructions: String
     notes: String
+    totalSessionsTarget: Int
     status: PrescriptionStatus
   }
 

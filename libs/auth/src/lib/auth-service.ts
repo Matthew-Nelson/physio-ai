@@ -35,6 +35,8 @@ export interface DbUser {
   email: string;
   password_hash: string;
   name: string;
+  first_name: string;
+  last_name: string;
   role: UserRole; // This maps to role in the database
   organization_id?: string;
 

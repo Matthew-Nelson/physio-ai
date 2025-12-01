@@ -38,6 +38,7 @@ export class AppointmentRepository extends BaseRepository<Appointment, DbAppoint
       encounterId: row.encounter_id || undefined,
       createdAt: row.created_at.toISOString(),
       updatedAt: row.updated_at.toISOString(),
+      createdBy: row.created_by,
     };
   }
 

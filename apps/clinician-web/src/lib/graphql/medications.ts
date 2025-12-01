@@ -31,6 +31,10 @@ export const GET_MEDICATIONS = gql`
       route
       effectiveStartDate
       effectiveEndDate
+      indicationCode
+      indicationText
+      indicationConditionId
+      adherenceStatus
       recordedBy
       recordedDate
       createdAt
@@ -66,6 +70,10 @@ export const GET_ACTIVE_MEDICATIONS = gql`
       route
       effectiveStartDate
       effectiveEndDate
+      indicationCode
+      indicationText
+      indicationConditionId
+      adherenceStatus
       recordedBy
       recordedDate
       createdAt
@@ -101,6 +109,10 @@ export const GET_MEDICATION = gql`
       route
       effectiveStartDate
       effectiveEndDate
+      indicationCode
+      indicationText
+      indicationConditionId
+      adherenceStatus
       recordedBy
       recordedDate
       createdAt
@@ -145,6 +157,10 @@ export const CREATE_MEDICATION = gql`
       route
       effectiveStartDate
       effectiveEndDate
+      indicationCode
+      indicationText
+      indicationConditionId
+      adherenceStatus
       recordedBy
       recordedDate
       createdAt
@@ -180,6 +196,10 @@ export const UPDATE_MEDICATION = gql`
       route
       effectiveStartDate
       effectiveEndDate
+      indicationCode
+      indicationText
+      indicationConditionId
+      adherenceStatus
       recordedBy
       recordedDate
       createdAt

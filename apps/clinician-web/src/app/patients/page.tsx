@@ -41,12 +41,11 @@ import { PatientFormModal } from '../../components/patients/PatientFormModal';
 export default function PatientsPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [clinicianFilter, setClinicianFilter] = useState<string>('all');
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
   // Fetch real patient data from GraphQL API
-  const { data, loading, error } = useQuery(GET_PATIENTS);
+  const { data, loading, error} = useQuery(GET_PATIENTS);
 
   // Map backend data to UI structure
   const allPatients = useMemo(() => {
@@ -59,7 +58,6 @@ export default function PatientsPage() {
       phone: p.phone,
       dateOfBirth: p.dateOfBirth,
       medicalRecordNumber: p.medicalRecordNumber,
-      status: p.isActive ? 'active' : 'inactive',
       assignedClinician: p.assignedClinician ? `${p.assignedClinician.firstName} ${p.assignedClinician.lastName}` : null,
       assignedClinicianId: p.assignedClinicianId,
       activeCases: p.activeCases || [],
@@ -90,33 +88,18 @@ export default function PatientsPage() {
         patient.medicalRecordNumber?.toLowerCase().includes(searchLower) ||
         patient.primaryDiagnosis?.toLowerCase().includes(searchLower);
 
-      // Status filter
-      const matchesStatus = statusFilter === 'all' || patient.status === statusFilter;
-
       // Clinician filter
       const matchesClinician = clinicianFilter === 'all' ||
         patient.assignedClinicianId === clinicianFilter;
 
-      return matchesSearch && matchesStatus && matchesClinician;
+      return matchesSearch && matchesClinician;
     });
-  }, [allPatients, searchTerm, statusFilter, clinicianFilter]);
+  }, [allPatients, searchTerm, clinicianFilter]);
 
   const activeFiltersCount = [
-    statusFilter !== 'all',
     clinicianFilter !== 'all',
     searchTerm.length > 0
   ].filter(Boolean).length;
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "active":
-        return <Badge variant="default">Active</Badge>;
-      case "inactive":
-        return <Badge variant="secondary">Inactive</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -204,7 +187,6 @@ export default function PatientsPage() {
                   size="sm"
                   onClick={() => {
                     setSearchTerm('');
-                    setStatusFilter('all');
                     setClinicianFilter('all');
                   }}
                 >
@@ -215,7 +197,7 @@ export default function PatientsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               {/* Search Input */}
               <div className="md:col-span-1">
                 <div className="relative">
@@ -228,18 +210,6 @@ export default function PatientsPage() {
                   />
                 </div>
               </div>
-
-              {/* Status Filter */}
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
 
               {/* Clinician Filter */}
               <Select value={clinicianFilter} onValueChange={setClinicianFilter}>
@@ -277,14 +247,13 @@ export default function PatientsPage() {
                   <TableHead>Active Cases</TableHead>
                   <TableHead>Date of Birth</TableHead>
                   <TableHead>Assigned Clinician</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
+                    <TableCell colSpan={6} className="text-center py-8">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2 text-primary" />
                       <p className="text-muted-foreground">Loading patients...</p>
                     </TableCell>
@@ -292,7 +261,7 @@ export default function PatientsPage() {
                 )}
                 {!loading && filteredPatients.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
+                    <TableCell colSpan={6} className="text-center py-8">
                       <p className="text-muted-foreground">
                         {allPatients.length === 0
                           ? 'No patients found. Add your first patient to get started!'
@@ -359,9 +328,6 @@ export default function PatientsPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {getStatusBadge(patient.status)}
-                    </TableCell>
-                    <TableCell>
                       <Button variant="ghost" size="icon">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
@@ -383,7 +349,7 @@ export default function PatientsPage() {
             <CardContent>
               <div className="text-2xl font-bold">{allPatients.length}</div>
               <p className="text-xs text-muted-foreground">
-                {allPatients.filter(p => p.status === 'active').length} active
+                All patients in your organization
               </p>
             </CardContent>
           </Card>

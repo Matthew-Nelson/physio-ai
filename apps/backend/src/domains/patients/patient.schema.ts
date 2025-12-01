@@ -72,9 +72,6 @@ export const patientSchema = `#graphql
     assignedClinician: User
     medicalHistory: JSON
 
-    # Status
-    isActive: Boolean!
-
     # Audit
     createdAt: String!
     updatedAt: String!
@@ -82,6 +79,7 @@ export const patientSchema = `#graphql
     # Related data (resolved via field resolvers)
     cases: [Case!]
     activeCases: [Case!]
+    hasActiveCases: Boolean!
     # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     # romSessions: [ROMSession!]
     exercisePrescriptions: [ExercisePrescription!]
@@ -214,9 +212,6 @@ export const patientSchema = `#graphql
     medicalRecordNumber: String
     assignedClinicianId: ID
     medicalHistory: JSON
-
-    # Status
-    isActive: Boolean
   }
 
   # JSON scalar type (for medicalHistory)

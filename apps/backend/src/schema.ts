@@ -29,8 +29,8 @@ const baseSchema = `#graphql
   type User {
     id: ID!
     email: String!
-    firstName: String!
-    lastName: String!
+    firstName: String
+    lastName: String
     role: UserRole!
     organizationId: ID!
     organization: Organization

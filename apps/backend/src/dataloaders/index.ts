@@ -36,6 +36,7 @@ import DataLoader from 'dataloader';
 import { createUserLoader } from './user-loader';
 import { createPatientLoader } from './patient-loader';
 import { createCaseLoader } from './case-loader';
+import { createEncounterLoader } from './encounter-loader';
 import { createOrganizationLoader } from './organization-loader';
 import { createExercisePrescriptionLoader } from './exercise-prescription-loader';
 import { createExerciseLoader } from './exercise-loader';
@@ -50,6 +51,7 @@ export interface DataLoaders {
   users: DataLoader<string, any>;
   patients: DataLoader<string, any>;
   cases: DataLoader<string, any>;
+  encounters: DataLoader<string, any>;
   organizations: DataLoader<string, any>;
   exercisePrescriptions: DataLoader<string, any>;
   exercises: DataLoader<string, any>;
@@ -76,6 +78,7 @@ export function createDataLoaders(organizationId: string | null): DataLoaders {
     users: createUserLoader(organizationId),
     patients: createPatientLoader(organizationId),
     cases: createCaseLoader(organizationId),
+    encounters: createEncounterLoader(organizationId),
     organizations: createOrganizationLoader(),
     exercisePrescriptions: createExercisePrescriptionLoader(organizationId),
     exercises: createExerciseLoader(),

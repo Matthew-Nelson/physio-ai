@@ -330,7 +330,40 @@ export const patientResolvers = {
 - Automatic caching (per request)
 - Null handling (returns null if field undefined)
 
-### 3. Resolver Layer (Auth Guards + Audit Logging)
+### 3. Enum Resolvers (Database → GraphQL Conversion)
+
+**Location:** `src/domains/shared/enum-resolver.ts`
+
+**Problem:** Database stores enums in FHIR-standard format (lowercase with hyphens: `on-hold`), but GraphQL requires uppercase with underscores (`ON_HOLD`).
+
+**Solution:** Use centralized enum resolver helpers in field resolvers.
+
+```typescript
+import { createEnumResolver } from '../shared/enum-resolver';
+
+export const appointmentResolvers = {
+  Appointment: {
+    // Converts "scheduled" → "SCHEDULED", "on-hold" → "ON_HOLD"
+    status: createEnumResolver(),
+  },
+};
+```
+
+**Available Helpers:**
+- `createEnumResolver(fieldName?)` - Converts to UPPERCASE_UNDERSCORED (default for status fields)
+- `createLowercaseEnumResolver(fieldName?)` - Only converts hyphens to underscores (for lowercase GraphQL enums)
+
+**Used by:**
+- Cases domain (status)
+- Appointments domain (status)
+- Exercise-Prescriptions domain (status)
+
+**When to Use:**
+- Use `createEnumResolver()` when GraphQL enum is UPPERCASE (most enums)
+- Use `createLowercaseEnumResolver()` when GraphQL enum is lowercase (Medications, Allergies)
+- No resolver needed if database and GraphQL formats already match
+
+### 4. Resolver Layer (Auth Guards + Audit Logging)
 
 **Location:** `src/domains/[domain]/[domain].resolvers.ts`
 

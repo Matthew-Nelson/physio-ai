@@ -20,6 +20,8 @@ function mapUser(row: any) {
     id: row.id,
     email: row.email,
     name: row.name,
+    firstName: row.first_name,
+    lastName: row.last_name,
     role: row.role,
     organizationId: row.organization_id,
     licenseNumber: row.license_number,

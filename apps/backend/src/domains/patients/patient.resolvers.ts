@@ -65,6 +65,20 @@ export const patientResolvers = {
       );
     },
 
+    /**
+     * Check if patient has any active cases (computed field)
+     */
+    hasActiveCases: async (parent: any, _args: any, context: GuardContext) => {
+      if (!parent.id || !context.user?.organization_id) {
+        return false;
+      }
+      const activeCases = await caseRepository.findActiveByPatient(
+        parent.id,
+        context.user.organization_id
+      );
+      return activeCases.length > 0;
+    },
+
     // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
     /**
      * Resolve ROM sessions (stub - will be implemented when ROM domain is migrated)

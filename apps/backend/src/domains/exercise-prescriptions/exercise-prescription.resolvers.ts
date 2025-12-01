@@ -32,6 +32,7 @@ import {
   UpdatePrescribedExerciseSchema,
 } from '@physio-ai/utils';
 import { FieldResolvers, createRelatedResolver } from '../shared/field-resolver-helpers';
+import { createEnumResolver } from '../shared/enum-resolver';
 import { query } from '../../database/db';
 
 /**
@@ -407,22 +408,17 @@ export const exercisePrescriptionFieldResolvers = {
     patient: FieldResolvers.patient(),
     clinician: FieldResolvers.user('clinicianId'),
     case: FieldResolvers.case(),
+    encounter: FieldResolvers.encounter('encounterId'),
     prescribedExercises: createRelatedResolver(
       'id',
       (prescriptionId: string) =>
         prescribedExerciseRepository.findByPrescription(prescriptionId)
     ),
     /**
-     * Custom resolver for status to ensure uppercase enum serialization
-     * GraphQL enum expects uppercase keys (ACTIVE), but TypeScript enum values are lowercase
+     * Convert database status (lowercase) to GraphQL enum (uppercase)
+     * Uses global enum resolver helper for consistent conversion
      */
-    status: (parent: any) => {
-      if (typeof parent.status === 'string') {
-        // Convert lowercase value to uppercase key for GraphQL enum
-        return parent.status.toUpperCase();
-      }
-      return parent.status;
-    },
+    status: createEnumResolver(),
   },
 
   PrescribedExercise: {

@@ -2,40 +2,48 @@
  * Appointment GraphQL Schema
  *
  * GraphQL type definitions for the appointments domain.
+ * Aligned with Migration 001 database schema.
  */
 
 export const appointmentSchema = `#graphql
   type Appointment {
     id: ID!
+    organizationId: ID!
+    organization: Organization
     patientId: ID!
     patient: Patient
     clinicianId: ID!
     clinician: User
-    organizationId: ID!
-    caseId: ID
-    case: Case
-    # When
-    scheduledStart: String!
-    scheduledEnd: String!
-    actualStart: String
-    actualEnd: String
-    # What
-    appointmentType: String!
+
+    # Appointment details
+    appointmentDate: String!
+    durationMinutes: Int!
+    appointmentType: String
+
+    # Status
     status: AppointmentStatus!
+
+    # Notes
+    reason: String
     notes: String
-    cancellationReason: String
-    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
-    # Link to ROM session
-    # romSessionId: ID
-    # romSession: ROMSession
+
+    # Linkage (appointment can be linked to encounter when completed)
+    encounterId: ID
+    encounter: Encounter
+
+    # Audit
     createdAt: String!
     updatedAt: String!
+    createdBy: ID!
+
+    # TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+    # Link to ROM session would be via encounter -> observations
   }
 
   enum AppointmentStatus {
     SCHEDULED
     CONFIRMED
-    IN_PROGRESS
+    ARRIVED
     COMPLETED
     CANCELLED
     NO_SHOW
@@ -56,19 +64,19 @@ export const appointmentSchema = `#graphql
 
   input CreateAppointmentInput {
     patientId: ID!
-    caseId: ID
-    scheduledStart: String!
-    scheduledEnd: String!
-    appointmentType: String!
+    appointmentDate: String!
+    durationMinutes: Int
+    appointmentType: String
+    reason: String
     notes: String
   }
 
   input UpdateAppointmentInput {
-    scheduledStart: String
-    scheduledEnd: String
+    appointmentDate: String
+    durationMinutes: Int
     status: AppointmentStatus
+    reason: String
     notes: String
-    actualStart: String
-    actualEnd: String
+    encounterId: ID
   }
 `;

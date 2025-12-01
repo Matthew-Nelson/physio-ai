@@ -49,7 +49,7 @@ export default function PatientDetailPage() {
   const [prescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [createCaseModalOpen, setCreateCaseModalOpen] = useState(false);
   const [editCaseModalOpen, setEditCaseModalOpen] = useState(false);
-  const [selectedCase, setSelectedCase] = useState<{ id: string; diagnosis?: string; icd10Code?: string; chiefComplaint?: string; caseNumber?: string; injuryDate?: string; startDate?: string; status?: 'ACTIVE' | 'CLOSED' | 'ON_HOLD'; endDate?: string; expectedDurationWeeks?: number; patientGoals?: string; functionalGoals?: string; dischargeSummary?: string; outcomeStatus?: 'GOALS_MET' | 'PARTIAL' | 'REFERRED' | 'DISCHARGED' | 'PATIENT_DISCONTINUED'; insuranceAuthorization?: string; authorizedVisits?: number; visitsUsed?: number; insuranceCaseId?: string; assignedClinicianId?: string; } | null>(null);
+  const [selectedCase, setSelectedCase] = useState<{ id: string; diagnosis?: string; chiefComplaint?: string; caseName?: string; startDate?: string; status?: 'ACTIVE' | 'COMPLETED' | 'ON_HOLD' | 'CANCELLED'; endDate?: string; treatmentGoals?: string; primaryCoverageId?: string; authorizationNumber?: string; authorizationExpiryDate?: string; authorizedVisits?: number; visitsUsed?: number; } | null>(null);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
@@ -167,12 +167,12 @@ export default function PatientDetailPage() {
 
   // Sort appointments by date
   const upcomingAppointments = appointments
-    .filter((apt: any) => ['SCHEDULED', 'CONFIRMED'].includes(apt.status))
-    .sort((a: any, b: any) => new Date(a.scheduledStart).getTime() - new Date(b.scheduledStart).getTime());
+    .filter((apt: any) => ['SCHEDULED', 'CONFIRMED', 'ARRIVED'].includes(apt.status))
+    .sort((a: any, b: any) => new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime());
 
   const pastAppointments = appointments
     .filter((apt: any) => apt.status === 'COMPLETED')
-    .sort((a: any, b: any) => new Date(b.scheduledStart).getTime() - new Date(a.scheduledStart).getTime());
+    .sort((a: any, b: any) => new Date(b.appointmentDate).getTime() - new Date(a.appointmentDate).getTime());
 
   // TEMP DISABLED: Calculate compliance for prescriptions
   // const calculateCompliance = (logs: any[]) => {
@@ -185,6 +185,7 @@ export default function PatientDetailPage() {
     const variants: Record<string, any> = {
       SCHEDULED: { variant: 'outline', text: 'Scheduled' },
       CONFIRMED: { variant: 'default', text: 'Confirmed' },
+      ARRIVED: { variant: 'default', text: 'Arrived' },
       COMPLETED: { variant: 'secondary', text: 'Completed' },
       CANCELLED: { variant: 'destructive', text: 'Cancelled' },
       NO_SHOW: { variant: 'destructive', text: 'No Show' },
@@ -363,12 +364,6 @@ export default function PatientDetailPage() {
               {patient.activeCases && patient.activeCases.length > 0 ? (
                 <div className="space-y-4">
                   {patient.activeCases.map((caseItem: any) => {
-                    const weeksElapsed = caseItem.startDate
-                      ? Math.floor((new Date().getTime() - new Date(caseItem.startDate).getTime()) / (1000 * 60 * 60 * 24 * 7))
-                      : 0;
-                    const progressPercent = caseItem.expectedDurationWeeks
-                      ? Math.min(100, Math.round((weeksElapsed / caseItem.expectedDurationWeeks) * 100))
-                      : 0;
                     const visitsPercent = caseItem.authorizedVisits
                       ? Math.round((caseItem.visitsUsed / caseItem.authorizedVisits) * 100)
                       : 0;
@@ -380,17 +375,12 @@ export default function PatientDetailPage() {
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
                               <h3 className="font-semibold text-lg">{caseItem.diagnosis}</h3>
-                              {caseItem.caseNumber && (
+                              {caseItem.caseName && (
                                 <Badge variant="outline" className="font-mono text-xs">
-                                  {caseItem.caseNumber}
+                                  {caseItem.caseName}
                                 </Badge>
                               )}
                             </div>
-                            {caseItem.icd10Code && (
-                              <p className="text-sm text-muted-foreground">
-                                ICD-10: {caseItem.icd10Code}
-                              </p>
-                            )}
                             {caseItem.chiefComplaint && (
                               <p className="text-sm text-muted-foreground mt-1">
                                 <span className="font-medium">Chief Complaint:</span> {caseItem.chiefComplaint}
@@ -415,30 +405,9 @@ export default function PatientDetailPage() {
                         </div>
 
                         {/* Progress Bars */}
-                        <div className="space-y-2">
-                          {/* Treatment Duration Progress */}
-                          {caseItem.expectedDurationWeeks && (
-                            <div>
-                              <div className="flex items-center justify-between text-sm mb-1">
-                                <span className="text-muted-foreground flex items-center">
-                                  <Calendar className="mr-1 h-3 w-3" />
-                                  Treatment Progress
-                                </span>
-                                <span className="font-medium">
-                                  Week {weeksElapsed} of {caseItem.expectedDurationWeeks}
-                                </span>
-                              </div>
-                              <div className="h-2 bg-muted rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-blue-500 transition-all"
-                                  style={{ width: `${progressPercent}%` }}
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Authorized Visits Progress */}
-                          {caseItem.authorizedVisits && (
+                        {caseItem.authorizedVisits && (
+                          <div className="space-y-2">
+                            {/* Authorized Visits Progress */}
                             <div>
                               <div className="flex items-center justify-between text-sm mb-1">
                                 <span className="text-muted-foreground flex items-center">
@@ -446,7 +415,7 @@ export default function PatientDetailPage() {
                                   Visits Used
                                 </span>
                                 <span className="font-medium">
-                                  {caseItem.visitsUsed} of {caseItem.authorizedVisits} visits
+                                  {caseItem.visitsUsed || 0} of {caseItem.authorizedVisits} visits
                                 </span>
                               </div>
                               <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -469,43 +438,27 @@ export default function PatientDetailPage() {
                                 </p>
                               )}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        )}
 
-                        {/* Goals */}
-                        {(caseItem.patientGoals || caseItem.functionalGoals) && (
+                        {/* Treatment Goals */}
+                        {caseItem.treatmentGoals && (
                           <div className="space-y-2 pt-2 border-t">
-                            {caseItem.patientGoals && (
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
-                                  <Target className="mr-1 h-3 w-3" />
-                                  Patient Goals
-                                </p>
-                                <p className="text-sm">{caseItem.patientGoals}</p>
-                              </div>
-                            )}
-                            {caseItem.functionalGoals && (
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
-                                  <Activity className="mr-1 h-3 w-3" />
-                                  Functional Goals
-                                </p>
-                                <p className="text-sm">{caseItem.functionalGoals}</p>
-                              </div>
-                            )}
+                            <div>
+                              <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center">
+                                <Target className="mr-1 h-3 w-3" />
+                                Treatment Goals
+                              </p>
+                              <p className="text-sm">{caseItem.treatmentGoals}</p>
+                            </div>
                           </div>
                         )}
 
                         {/* Footer */}
                         <div className="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground">
-                          <div className="flex items-center gap-4">
-                            <span>Started: {formatDate(caseItem.startDate)}</span>
-                            {caseItem.injuryDate && (
-                              <span>Injury: {formatDate(caseItem.injuryDate)}</span>
-                            )}
-                          </div>
-                          {caseItem.assignedClinician && (
-                            <span>Clinician: {caseItem.assignedClinician.firstName} {caseItem.assignedClinician.lastName}</span>
+                          <span>Started: {formatDate(caseItem.startDate)}</span>
+                          {caseItem.endDate && (
+                            <span>Ended: {formatDate(caseItem.endDate)}</span>
                           )}
                         </div>
                       </div>
@@ -607,7 +560,7 @@ export default function PatientDetailPage() {
                           <div>
                             <p className="text-sm font-medium">{apt.appointmentType}</p>
                             <p className="text-xs text-muted-foreground">
-                              {formatDateTime(apt.scheduledStart)}
+                              {formatDateTime(apt.appointmentDate)} ({apt.durationMinutes} min)
                             </p>
                           </div>
                           {getStatusBadge(apt.status)}
@@ -627,7 +580,7 @@ export default function PatientDetailPage() {
                           <div>
                             <p className="text-sm font-medium">{apt.appointmentType}</p>
                             <p className="text-xs text-muted-foreground">
-                              {formatDateTime(apt.actualStart || apt.scheduledStart)}
+                              {formatDateTime(apt.appointmentDate)} ({apt.durationMinutes} min)
                             </p>
                             {apt.notes && (
                               <p className="text-xs text-muted-foreground mt-1 line-clamp-1">

@@ -2,6 +2,7 @@
  * Medication GraphQL Schema
  *
  * GraphQL type definitions for medication management.
+ * Aligned with Migration 001 database schema (USCDI v3 compliant).
  */
 
 export const medicationSchema = `#graphql
@@ -33,6 +34,14 @@ export const medicationSchema = `#graphql
     effectiveStartDate: String
     effectiveEndDate: String
 
+    # Indication (USCDI v3 Required)
+    indicationCode: String
+    indicationText: String
+    indicationConditionId: ID
+
+    # Medication Adherence (USCDI v3 Required)
+    adherenceStatus: String
+
     # Metadata
     recordedBy: ID!
     recordedByUser: User
@@ -46,6 +55,7 @@ export const medicationSchema = `#graphql
     completed
     stopped
     on_hold
+    intended
   }
 
   enum MedicationRoute {
@@ -84,6 +94,10 @@ export const medicationSchema = `#graphql
     status: MedicationStatus
     effectiveStartDate: String
     effectiveEndDate: String
+    indicationCode: String
+    indicationText: String
+    indicationConditionId: ID
+    adherenceStatus: String
   }
 
   input UpdateMedicationInput {
@@ -100,6 +114,10 @@ export const medicationSchema = `#graphql
     status: MedicationStatus
     effectiveStartDate: String
     effectiveEndDate: String
+    indicationCode: String
+    indicationText: String
+    indicationConditionId: ID
+    adherenceStatus: String
   }
 
   input StopMedicationInput {

@@ -27,6 +27,9 @@
     "epic:list": "node scripts/epic/list-epics.js",
     "epic:dashboard": "node scripts/epic/generate-dashboard.js && open epics/dashboard.html",
     "epic:report": "node scripts/epic/generate-report.js",
+    "db:seed": "node scripts/db/seed-dev-data.js",
+    "db:migrate": "node apps/backend/migrate-database.js",
+    "db:reset": "npm run db:migrate && npm run db:seed",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
@@ -59,6 +62,7 @@
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.2",
     "@eslint/js": "^9.8.0",
+    "@faker-js/faker": "^10.1.0",
     "@jest/globals": "^30.2.0",
     "@playwright/test": "^1.36.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.7",
