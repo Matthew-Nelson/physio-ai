@@ -6,8 +6,10 @@
 
 export {
   email,
+  optionalEmail,
   uuid,
   phone,
+  optionalPhone,
   date,
   dateTime,
   nonEmptyString,
@@ -18,4 +20,6 @@ export {
   optionalPositiveInt,
   degreesAngle,
   optionalDegreesAngle,
+  formatDateToISO,
+  parseISODate,
 } from './common.js';

@@ -7,8 +7,10 @@
 import { describe, it, expect } from '@jest/globals';
 import {
   email,
+  optionalEmail,
   uuid,
   phone,
+  optionalPhone,
   date,
   dateTime,
   nonEmptyString,
@@ -53,6 +55,45 @@ describe('Common Validators', () => {
 
       invalidEmails.forEach((testEmail) => {
         expect(() => email.parse(testEmail)).toThrow(ZodError);
+      });
+    });
+  });
+
+  describe('optionalEmail', () => {
+    it('should accept valid email addresses', () => {
+      const validEmails = [
+        'user@example.com',
+        'test.user@example.co.uk',
+      ];
+
+      validEmails.forEach((testEmail) => {
+        expect(() => optionalEmail.parse(testEmail)).not.toThrow();
+      });
+    });
+
+    it('should normalize email to lowercase', () => {
+      const result = optionalEmail.parse('USER@EXAMPLE.COM');
+      expect(result).toBe('user@example.com');
+    });
+
+    it('should treat empty string as undefined (no email provided)', () => {
+      // Empty string is transformed to undefined, which is valid for optional field
+      expect(optionalEmail.parse('')).toBeUndefined();
+    });
+
+    it('should accept undefined (optional field)', () => {
+      expect(optionalEmail.parse(undefined)).toBeUndefined();
+    });
+
+    it('should reject invalid email formats', () => {
+      const invalidEmails = [
+        'notanemail',
+        '@example.com',
+        'user@',
+      ];
+
+      invalidEmails.forEach((testEmail) => {
+        expect(() => optionalEmail.parse(testEmail)).toThrow(ZodError);
       });
     });
 
@@ -110,10 +151,6 @@ describe('Common Validators', () => {
       expect(result).toBe('+12025551234');
     });
 
-    it('should accept undefined (optional field)', () => {
-      expect(() => phone.parse(undefined)).not.toThrow();
-    });
-
     it('should reject phone numbers without + prefix (strict E.164)', () => {
       const invalidPhones = ['1234567890', '447911123456', '61412345678'];
 
@@ -130,16 +167,47 @@ describe('Common Validators', () => {
         { value: '+1-202-555-1234', reason: 'Has dashes' },
         { value: '+1 202 555 1234', reason: 'Has spaces' },
         { value: '+123', reason: 'Too few digits' },
+        { value: '', reason: 'Empty string' },
       ];
 
-      invalidPhones.forEach(({ value, reason }) => {
+      invalidPhones.forEach(({ value }) => {
         expect(() => phone.parse(value)).toThrow(ZodError);
       });
     });
+  });
 
-    it('should reject empty string', () => {
-      // Empty string should fail - it's not undefined
-      expect(() => phone.parse('')).toThrow();
+  describe('optionalPhone', () => {
+    it('should accept valid E.164 phone numbers with + prefix', () => {
+      const validPhones = ['+12025551234', '+442071234567'];
+
+      validPhones.forEach((testPhone) => {
+        expect(() => optionalPhone.parse(testPhone)).not.toThrow();
+      });
+    });
+
+    it('should trim whitespace from phone numbers', () => {
+      const result = optionalPhone.parse('  +12025551234  ');
+      expect(result).toBe('+12025551234');
+    });
+
+    it('should accept undefined (optional field)', () => {
+      expect(optionalPhone.parse(undefined)).toBeUndefined();
+    });
+
+    it('should treat empty string as undefined (no phone provided)', () => {
+      // Empty string is transformed to undefined, which is valid for optional field
+      expect(optionalPhone.parse('')).toBeUndefined();
+    });
+
+    it('should reject invalid phone formats', () => {
+      const invalidPhones = [
+        { value: '123', reason: 'Too short' },
+        { value: 'not-a-phone', reason: 'Not a number' },
+      ];
+
+      invalidPhones.forEach(({ value }) => {
+        expect(() => optionalPhone.parse(value)).toThrow(ZodError);
+      });
     });
   });
 

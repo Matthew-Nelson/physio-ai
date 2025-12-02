@@ -1,81 +1,73 @@
 /**
  * Exercise Schema Tests
+ *
+ * Aligned with GraphQL schema which uses UPPERCASE enums.
  */
 
 import { describe, it, expect } from '@jest/globals';
 import {
   ExerciseCategoryEnum,
-  MovementTypeEnum,
   DifficultyLevelEnum,
   CreateExerciseSchema,
   UpdateExerciseSchema,
 } from '../exercise.schema';
 
 describe('ExerciseCategoryEnum', () => {
-  it('should accept strength category', () => {
-    expect(() => ExerciseCategoryEnum.parse('strength')).not.toThrow();
+  it('should accept STRENGTH category', () => {
+    expect(() => ExerciseCategoryEnum.parse('STRENGTH')).not.toThrow();
   });
 
-  it('should accept flexibility category', () => {
-    expect(() => ExerciseCategoryEnum.parse('flexibility')).not.toThrow();
+  it('should accept FLEXIBILITY category', () => {
+    expect(() => ExerciseCategoryEnum.parse('FLEXIBILITY')).not.toThrow();
   });
 
-  it('should accept balance category', () => {
-    expect(() => ExerciseCategoryEnum.parse('balance')).not.toThrow();
+  it('should accept BALANCE category', () => {
+    expect(() => ExerciseCategoryEnum.parse('BALANCE')).not.toThrow();
   });
 
-  it('should accept cardio category', () => {
-    expect(() => ExerciseCategoryEnum.parse('cardio')).not.toThrow();
+  it('should accept CARDIO category', () => {
+    expect(() => ExerciseCategoryEnum.parse('CARDIO')).not.toThrow();
   });
 
-  it('should accept other category', () => {
-    expect(() => ExerciseCategoryEnum.parse('other')).not.toThrow();
+  it('should accept OTHER category', () => {
+    expect(() => ExerciseCategoryEnum.parse('OTHER')).not.toThrow();
   });
 
   it('should reject invalid category', () => {
     expect(() => ExerciseCategoryEnum.parse('INVALID')).toThrow();
   });
-});
 
-describe('MovementTypeEnum', () => {
-  it('should accept single_joint type', () => {
-    expect(() => MovementTypeEnum.parse('single_joint')).not.toThrow();
-  });
-
-  it('should accept compound type', () => {
-    expect(() => MovementTypeEnum.parse('compound')).not.toThrow();
-  });
-
-  it('should accept functional type', () => {
-    expect(() => MovementTypeEnum.parse('functional')).not.toThrow();
-  });
-
-  it('should reject invalid movement type', () => {
-    expect(() => MovementTypeEnum.parse('INVALID')).toThrow();
+  it('should reject lowercase category', () => {
+    expect(() => ExerciseCategoryEnum.parse('strength')).toThrow();
   });
 });
 
 describe('DifficultyLevelEnum', () => {
-  it('should accept beginner level', () => {
-    expect(() => DifficultyLevelEnum.parse('beginner')).not.toThrow();
+  it('should accept BEGINNER level', () => {
+    expect(() => DifficultyLevelEnum.parse('BEGINNER')).not.toThrow();
   });
 
-  it('should accept intermediate level', () => {
-    expect(() => DifficultyLevelEnum.parse('intermediate')).not.toThrow();
+  it('should accept INTERMEDIATE level', () => {
+    expect(() => DifficultyLevelEnum.parse('INTERMEDIATE')).not.toThrow();
   });
 
-  it('should accept advanced level', () => {
-    expect(() => DifficultyLevelEnum.parse('advanced')).not.toThrow();
+  it('should accept ADVANCED level', () => {
+    expect(() => DifficultyLevelEnum.parse('ADVANCED')).not.toThrow();
   });
 
   it('should reject invalid difficulty level', () => {
     expect(() => DifficultyLevelEnum.parse('EXPERT')).toThrow();
+  });
+
+  it('should reject lowercase difficulty level', () => {
+    expect(() => DifficultyLevelEnum.parse('beginner')).toThrow();
   });
 });
 
 describe('CreateExerciseSchema', () => {
   const validInput = {
     name: 'Shoulder Press',
+    category: 'STRENGTH' as const,  // category is required
   };
 
   it('should accept minimal valid exercise', () => {
@@ -86,10 +78,9 @@ describe('CreateExerciseSchema', () => {
     const fullInput = {
       ...validInput,
       description: 'A compound upper body exercise',
-      category: 'strength' as const,
       bodyPart: 'shoulders',
       muscleGroups: ['deltoids', 'triceps'],
-      difficultyLevel: 'intermediate' as const,
+      difficultyLevel: 'INTERMEDIATE' as const,
       instructions: 'Stand with feet shoulder-width apart. Press weights overhead. Lower with control.',
       precautions: 'Avoid if shoulder pain present',
       contraindications: 'Rotator cuff injury',
@@ -102,16 +93,20 @@ describe('CreateExerciseSchema', () => {
   });
 
   it('should reject missing name', () => {
-    expect(() => CreateExerciseSchema.parse({})).toThrow();
+    expect(() => CreateExerciseSchema.parse({ category: 'STRENGTH' })).toThrow();
+  });
+
+  it('should reject missing category', () => {
+    expect(() => CreateExerciseSchema.parse({ name: 'Test Exercise' })).toThrow();
   });
 
   it('should reject name that is too long', () => {
-    const input = { name: 'a'.repeat(256) };
+    const input = { ...validInput, name: 'a'.repeat(256) };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
   it('should reject invalid category', () => {
-    const input = { ...validInput, category: 'INVALID' };
+    const input = { name: 'Test', category: 'INVALID' };
     expect(() => CreateExerciseSchema.parse(input)).toThrow();
   });
 
@@ -167,11 +162,11 @@ describe('UpdateExerciseSchema', () => {
   });
 
   it('should accept category update', () => {
-    expect(() => UpdateExerciseSchema.parse({ category: 'flexibility' })).not.toThrow();
+    expect(() => UpdateExerciseSchema.parse({ category: 'FLEXIBILITY' })).not.toThrow();
   });
 
   it('should accept difficultyLevel update', () => {
-    expect(() => UpdateExerciseSchema.parse({ difficultyLevel: 'advanced' })).not.toThrow();
+    expect(() => UpdateExerciseSchema.parse({ difficultyLevel: 'ADVANCED' })).not.toThrow();
   });
 
   it('should accept instructions update', () => {

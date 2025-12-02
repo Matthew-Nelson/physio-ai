@@ -16,8 +16,13 @@ export {
 
 // Patient schemas
 export {
+  USStateEnum,
+  SexEnum,
+  DisabilityStatusEnum,
+  MedicalHistorySchema,
   CreatePatientSchema,
   UpdatePatientSchema,
+  type MedicalHistory,
   type CreatePatientInput,
   type UpdatePatientInput,
 } from './patient.schema.js';
@@ -53,7 +58,6 @@ export {
 // Exercise schemas
 export {
   ExerciseCategoryEnum,
-  MovementTypeEnum,
   DifficultyLevelEnum,
   CreateExerciseSchema,
   UpdateExerciseSchema,
@@ -77,7 +81,6 @@ export {
 // Case schemas
 export {
   CaseStatusEnum,
-  OutcomeStatusEnum,
   CreateCaseSchema,
   UpdateCaseSchema,
   CloseCaseSchema,
@@ -100,8 +103,11 @@ export {
   CriticalityEnum,
   CategoryEnum,
   ClinicalStatusEnum,
+  VerificationStatusEnum,
+  AllergyTypeEnum,
   ReactionSeverityEnum,
   RxNormCodeValidator,
+  SnomedCodeValidator,
   CreateAllergySchema,
   UpdateAllergySchema,
   ResolveAllergySchema,
@@ -114,6 +120,7 @@ export {
 export {
   MedicationStatusEnum,
   MedicationRouteEnum,
+  AdherenceStatusEnum,
   RxNormCodeValidator as MedicationRxNormCodeValidator,
   CreateMedicationSchema,
   UpdateMedicationSchema,

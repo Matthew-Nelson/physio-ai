@@ -1,11 +1,12 @@
 /**
  * Case Schema Tests
+ *
+ * Aligned with Migration 001 database schema and GraphQL schema.
  */
 
 import { describe, it, expect } from '@jest/globals';
 import {
   CaseStatusEnum,
-  OutcomeStatusEnum,
   CreateCaseSchema,
   UpdateCaseSchema,
   CloseCaseSchema,
@@ -16,12 +17,20 @@ describe('CaseStatusEnum', () => {
     expect(() => CaseStatusEnum.parse('ACTIVE')).not.toThrow();
   });
 
-  it('should accept CLOSED status', () => {
-    expect(() => CaseStatusEnum.parse('CLOSED')).not.toThrow();
-  });
-
   it('should accept ON_HOLD status', () => {
     expect(() => CaseStatusEnum.parse('ON_HOLD')).not.toThrow();
+  });
+
+  it('should accept COMPLETED status', () => {
+    expect(() => CaseStatusEnum.parse('COMPLETED')).not.toThrow();
+  });
+
+  it('should accept CANCELLED status', () => {
+    expect(() => CaseStatusEnum.parse('CANCELLED')).not.toThrow();
+  });
+
+  it('should reject CLOSED status (old value)', () => {
+    expect(() => CaseStatusEnum.parse('CLOSED')).toThrow();
   });
 
   it('should reject invalid status', () => {
@@ -29,36 +38,10 @@ describe('CaseStatusEnum', () => {
   });
 });
 
-describe('OutcomeStatusEnum', () => {
-  it('should accept GOALS_MET outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('GOALS_MET')).not.toThrow();
-  });
-
-  it('should accept PARTIAL outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('PARTIAL')).not.toThrow();
-  });
-
-  it('should accept REFERRED outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('REFERRED')).not.toThrow();
-  });
-
-  it('should accept DISCHARGED outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('DISCHARGED')).not.toThrow();
-  });
-
-  it('should accept PATIENT_DISCONTINUED outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('PATIENT_DISCONTINUED')).not.toThrow();
-  });
-
-  it('should reject invalid outcome', () => {
-    expect(() => OutcomeStatusEnum.parse('UNKNOWN')).toThrow();
-  });
-});
-
 describe('CreateCaseSchema', () => {
   const validInput = {
     patientId: '123e4567-e89b-12d3-a456-426614174000',
-    diagnosis: 'Rotator cuff tear',
+    caseName: 'Rotator Cuff Rehabilitation',
     startDate: '2024-01-15',
   };
 
@@ -66,20 +49,16 @@ describe('CreateCaseSchema', () => {
     expect(() => CreateCaseSchema.parse(validInput)).not.toThrow();
   });
 
-  it('should accept valid case with all insurance fields', () => {
+  it('should accept valid case with all optional fields', () => {
     const fullInput = {
       ...validInput,
-      assignedClinicianId: '223e4567-e89b-12d3-a456-426614174001',
-      caseNumber: 'CASE-2024-001',
-      icd10Code: 'M75.1',
       chiefComplaint: 'Shoulder pain and limited mobility',
-      injuryDate: '2024-01-10',
-      expectedDurationWeeks: 12,
-      patientGoals: 'Return to full range of motion',
-      functionalGoals: 'Resume work activities',
-      insuranceAuthorization: 'AUTH-12345',
+      diagnosis: 'Rotator cuff tear',
+      primaryCoverageId: '223e4567-e89b-12d3-a456-426614174001',
+      authorizationNumber: 'AUTH-12345',
       authorizedVisits: 20,
-      insuranceCaseId: 'INS-CASE-789',
+      authorizationExpiryDate: '2024-06-15',
+      treatmentGoals: 'Return to full range of motion',
     };
     expect(() => CreateCaseSchema.parse(fullInput)).not.toThrow();
   });
@@ -89,8 +68,8 @@ describe('CreateCaseSchema', () => {
     expect(() => CreateCaseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing diagnosis', () => {
-    const { diagnosis, ...input } = validInput;
+  it('should reject missing caseName', () => {
+    const { caseName, ...input } = validInput;
     expect(() => CreateCaseSchema.parse(input)).toThrow();
   });
 
@@ -105,27 +84,21 @@ describe('CreateCaseSchema', () => {
     ).toThrow('Invalid ID format');
   });
 
-  it('should reject invalid UUID for assignedClinicianId', () => {
+  it('should reject invalid UUID for primaryCoverageId', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, assignedClinicianId: 'invalid-uuid' })
+      CreateCaseSchema.parse({ ...validInput, primaryCoverageId: 'invalid-uuid' })
     ).toThrow('Invalid ID format');
   });
 
-  it('should reject empty diagnosis after trim', () => {
+  it('should reject empty caseName after trim', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, diagnosis: '   ' })
-    ).toThrow('Diagnosis is required');
+      CreateCaseSchema.parse({ ...validInput, caseName: '   ' })
+    ).toThrow();
   });
 
-  it('should reject diagnosis exceeding 500 characters', () => {
+  it('should reject caseName exceeding 255 characters', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, diagnosis: 'a'.repeat(501) })
-    ).toThrow('Diagnosis must be 500 characters or less');
-  });
-
-  it('should reject invalid date format for injuryDate', () => {
-    expect(() =>
-      CreateCaseSchema.parse({ ...validInput, injuryDate: 'not-a-date' })
+      CreateCaseSchema.parse({ ...validInput, caseName: 'a'.repeat(256) })
     ).toThrow();
   });
 
@@ -135,39 +108,39 @@ describe('CreateCaseSchema', () => {
     ).toThrow();
   });
 
-  it('should reject expectedDurationWeeks zero or negative', () => {
-    expect(() =>
-      CreateCaseSchema.parse({ ...validInput, expectedDurationWeeks: 0 })
-    ).toThrow('Expected duration must be a positive integer');
-  });
-
   it('should reject authorizedVisits negative', () => {
     expect(() =>
       CreateCaseSchema.parse({ ...validInput, authorizedVisits: -1 })
-    ).toThrow('Authorized visits must be 0 or greater');
-  });
-
-  it('should reject caseNumber exceeding 50 characters', () => {
-    expect(() =>
-      CreateCaseSchema.parse({ ...validInput, caseNumber: 'a'.repeat(51) })
     ).toThrow();
   });
 
-  it('should reject icd10Code exceeding 20 characters', () => {
+  it('should accept authorizedVisits of 0', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, icd10Code: 'a'.repeat(21) })
+      CreateCaseSchema.parse({ ...validInput, authorizedVisits: 0 })
+    ).not.toThrow();
+  });
+
+  it('should reject chiefComplaint exceeding 2000 characters', () => {
+    expect(() =>
+      CreateCaseSchema.parse({ ...validInput, chiefComplaint: 'a'.repeat(2001) })
     ).toThrow();
   });
 
-  it('should reject patientGoals exceeding 2000 characters', () => {
+  it('should reject diagnosis exceeding 2000 characters', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, patientGoals: 'a'.repeat(2001) })
+      CreateCaseSchema.parse({ ...validInput, diagnosis: 'a'.repeat(2001) })
     ).toThrow();
   });
 
-  it('should reject functionalGoals exceeding 2000 characters', () => {
+  it('should reject treatmentGoals exceeding 5000 characters', () => {
     expect(() =>
-      CreateCaseSchema.parse({ ...validInput, functionalGoals: 'a'.repeat(2001) })
+      CreateCaseSchema.parse({ ...validInput, treatmentGoals: 'a'.repeat(5001) })
+    ).toThrow();
+  });
+
+  it('should reject authorizationNumber exceeding 100 characters', () => {
+    expect(() =>
+      CreateCaseSchema.parse({ ...validInput, authorizationNumber: 'a'.repeat(101) })
     ).toThrow();
   });
 });
@@ -179,25 +152,25 @@ describe('UpdateCaseSchema', () => {
 
   it('should accept valid status update', () => {
     expect(() =>
-      UpdateCaseSchema.parse({ status: 'CLOSED' })
-    ).not.toThrow();
-  });
-
-  it('should accept valid outcomeStatus update', () => {
-    expect(() =>
-      UpdateCaseSchema.parse({ outcomeStatus: 'GOALS_MET' })
+      UpdateCaseSchema.parse({ status: 'COMPLETED' })
     ).not.toThrow();
   });
 
   it('should reject invalid status enum', () => {
     expect(() =>
-      UpdateCaseSchema.parse({ status: 'PENDING' })
+      UpdateCaseSchema.parse({ status: 'CLOSED' })
     ).toThrow();
   });
 
-  it('should reject invalid outcomeStatus enum', () => {
+  it('should accept endDate update', () => {
     expect(() =>
-      UpdateCaseSchema.parse({ outcomeStatus: 'UNKNOWN' })
+      UpdateCaseSchema.parse({ endDate: '2024-03-15' })
+    ).not.toThrow();
+  });
+
+  it('should reject invalid endDate format', () => {
+    expect(() =>
+      UpdateCaseSchema.parse({ endDate: 'not-a-date' })
     ).toThrow();
   });
 
@@ -213,15 +186,20 @@ describe('UpdateCaseSchema', () => {
     ).not.toThrow();
   });
 
-  it('should reject dischargeSummary exceeding 5000 characters', () => {
-    expect(() =>
-      UpdateCaseSchema.parse({ dischargeSummary: 'a'.repeat(5001) })
-    ).toThrow();
+  it('should accept null primaryCoverageId to remove coverage', () => {
+    const result = UpdateCaseSchema.parse({ primaryCoverageId: null });
+    expect(result.primaryCoverageId).toBeNull();
   });
 
   it('should accept partial update with only diagnosis', () => {
     expect(() =>
       UpdateCaseSchema.parse({ diagnosis: 'Updated diagnosis' })
+    ).not.toThrow();
+  });
+
+  it('should accept partial update with only caseName', () => {
+    expect(() =>
+      UpdateCaseSchema.parse({ caseName: 'Updated case name' })
     ).not.toThrow();
   });
 });
@@ -231,16 +209,7 @@ describe('CloseCaseSchema', () => {
     id: '123e4567-e89b-12d3-a456-426614174000',
   };
 
-  it('should accept valid case closure with all fields', () => {
-    const fullInput = {
-      ...validInput,
-      dischargeSummary: 'Patient achieved all goals',
-      outcomeStatus: 'GOALS_MET' as const,
-    };
-    expect(() => CloseCaseSchema.parse(fullInput)).not.toThrow();
-  });
-
-  it('should accept valid closure with only id', () => {
+  it('should accept valid case closure with id', () => {
     expect(() => CloseCaseSchema.parse(validInput)).not.toThrow();
   });
 
@@ -252,17 +221,5 @@ describe('CloseCaseSchema', () => {
     expect(() =>
       CloseCaseSchema.parse({ id: 'invalid-uuid' })
     ).toThrow('Invalid ID format');
-  });
-
-  it('should reject dischargeSummary exceeding 5000 characters', () => {
-    expect(() =>
-      CloseCaseSchema.parse({ ...validInput, dischargeSummary: 'a'.repeat(5001) })
-    ).toThrow();
-  });
-
-  it('should reject invalid outcomeStatus enum', () => {
-    expect(() =>
-      CloseCaseSchema.parse({ ...validInput, outcomeStatus: 'UNKNOWN' })
-    ).toThrow();
   });
 });

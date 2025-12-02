@@ -4,11 +4,14 @@ import { useEffect } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import {
   CreateCaseSchema,
   UpdateCaseSchema,
   type CreateCaseInput,
-  type UpdateCaseInput
+  type UpdateCaseInput,
+  formatDateToISO,
+  parseISODate,
 } from '@physio-ai/utils';
 import {
   Dialog,
@@ -25,6 +28,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  DatePicker,
 } from '@physio-ai/ui';
 import { Loader2, Briefcase, Edit, AlertCircle } from 'lucide-react';
 import {
@@ -126,17 +130,32 @@ export function CaseFormModal({
   // Mutations
   const [createCase, { error: createError }] = useMutation(CREATE_CASE_MUTATION, {
     refetchQueries: [{ query: GET_PATIENT_DETAIL, variables: { id: patientId } }],
-    onCompleted: () => {
+    onCompleted: (data) => {
+      const caseName = data?.createCase?.caseName || 'Case';
+      toast.success('Case created successfully', {
+        description: caseName,
+      });
       reset();
       onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.error('Failed to create case', {
+        description: error.message,
+      });
     },
   });
 
   const [updateCase, { error: updateError }] = useMutation(UPDATE_CASE_MUTATION, {
     refetchQueries: [{ query: GET_PATIENT_DETAIL, variables: { id: patientId } }],
     onCompleted: () => {
+      toast.success('Case updated successfully');
       reset();
       onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.error('Failed to update case', {
+        description: error.message,
+      });
     },
   });
 
@@ -250,12 +269,21 @@ export function CaseFormModal({
               <Label htmlFor="startDate">
                 Start Date <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="startDate"
-                type="date"
-                {...register('startDate')}
-                disabled={isSubmitting}
-                aria-invalid={errors.startDate ? 'true' : 'false'}
+              <Controller
+                name="startDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    id="startDate"
+                    value={parseISODate(field.value)}
+                    onChange={(date) => {
+                      field.onChange(date ? formatDateToISO(date) : '');
+                    }}
+                    placeholder="Select start date"
+                    disabled={isSubmitting}
+                    aria-invalid={errors.startDate ? 'true' : 'false'}
+                  />
+                )}
               />
               {errors.startDate && (
                 <p className="text-sm text-destructive mt-1">{errors.startDate.message}</p>
@@ -265,11 +293,20 @@ export function CaseFormModal({
           {isEditMode && (
             <div className="space-y-2">
               <Label htmlFor="endDate">End Date</Label>
-              <Input
-                id="endDate"
-                type="date"
-                {...register('endDate')}
-                disabled={isSubmitting}
+              <Controller
+                name="endDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    id="endDate"
+                    value={parseISODate(field.value)}
+                    onChange={(date) => {
+                      field.onChange(date ? formatDateToISO(date) : '');
+                    }}
+                    placeholder="Select end date"
+                    disabled={isSubmitting}
+                  />
+                )}
               />
             </div>
           )}
@@ -313,11 +350,20 @@ export function CaseFormModal({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="authorizationExpiryDate">Authorization Expiry Date</Label>
-                <Input
-                  id="authorizationExpiryDate"
-                  type="date"
-                  {...register('authorizationExpiryDate')}
-                  disabled={isSubmitting}
+                <Controller
+                  name="authorizationExpiryDate"
+                  control={control}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="authorizationExpiryDate"
+                      value={parseISODate(field.value)}
+                      onChange={(date) => {
+                        field.onChange(date ? formatDateToISO(date) : '');
+                      }}
+                      placeholder="Select expiry date"
+                      disabled={isSubmitting}
+                    />
+                  )}
                 />
               </div>
             </div>

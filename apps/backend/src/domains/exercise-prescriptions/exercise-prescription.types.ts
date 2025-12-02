@@ -47,7 +47,7 @@ export interface ExercisePrescription {
   encounterId?: string;
 
   // Prescription details
-  name: string;
+  prescriptionName: string;
   description?: string;
   startDate: string;
   endDate?: string;
@@ -163,23 +163,27 @@ export interface CreateExercisePrescriptionInput {
   patientId: string;
   caseId?: string;
   encounterId?: string;
-  name: string;
+  prescriptionName: string;
   description?: string;
   startDate: string;
   endDate?: string;
   frequency?: string;
   durationWeeks?: number;
+  frequencyPerWeek?: number;
   generalInstructions?: string;
+  notes?: string;
   totalSessionsTarget?: number;
 }
 
 export interface UpdateExercisePrescriptionInput {
-  name?: string;
+  prescriptionName?: string;
   description?: string;
   endDate?: string;
   frequency?: string;
   durationWeeks?: number;
+  frequencyPerWeek?: number;
   generalInstructions?: string;
+  notes?: string;
   status?: PrescriptionStatus;
   completedSessions?: number;
   totalSessionsTarget?: number;

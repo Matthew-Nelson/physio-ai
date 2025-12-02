@@ -18,6 +18,7 @@ describe('Patient Schemas', () => {
         firstName: 'John',
         lastName: 'Doe',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234', // Phone is required
       };
 
       expect(() => CreatePatientSchema.parse(validInput)).not.toThrow();
@@ -28,7 +29,7 @@ describe('Patient Schemas', () => {
         firstName: 'Jane',
         lastName: 'Smith',
         dateOfBirth: '1985-05-20',
-        sex: 'Female',
+        sex: 'female',  // lowercase to match SexEnum
         email: 'jane.smith@example.com',
         phone: '+12025551234',
         medicalRecordNumber: 'MRN-12345',
@@ -151,12 +152,13 @@ describe('Patient Schemas', () => {
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
     });
 
-    it('should reject medicalRecordNumber longer than 50 characters', () => {
+    it('should reject medicalRecordNumber longer than 100 characters', () => {
       const input = {
         firstName: 'John',
         lastName: 'Doe',
         dateOfBirth: '1990-01-15',
-        medicalRecordNumber: 'a'.repeat(51),
+        phone: '+12025551234',
+        medicalRecordNumber: 'a'.repeat(101),
       };
 
       expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
@@ -168,18 +170,21 @@ describe('Patient Schemas', () => {
           firstName: 'John',
           lastName: 'Doe',
           dateOfBirth: '1990-01-15',
+          phone: '+12025551234',
           medicalHistory: { conditions: ['Diabetes'], medications: ['Metformin'] },
         },
         {
           firstName: 'John',
           lastName: 'Doe',
           dateOfBirth: '1990-01-15',
+          phone: '+12025551234',
           medicalHistory: {},
         },
         {
           firstName: 'John',
           lastName: 'Doe',
           dateOfBirth: '1990-01-15',
+          phone: '+12025551234',
           medicalHistory: { nested: { data: { here: true } } },
         },
       ];
@@ -187,6 +192,16 @@ describe('Patient Schemas', () => {
       validInputs.forEach((input) => {
         expect(() => CreatePatientSchema.parse(input)).not.toThrow();
       });
+    });
+
+    it('should reject missing phone', () => {
+      const input = {
+        firstName: 'John',
+        lastName: 'Doe',
+        dateOfBirth: '1990-01-15',
+      };
+
+      expect(() => CreatePatientSchema.parse(input)).toThrow(ZodError);
     });
   });
 
@@ -202,7 +217,7 @@ describe('Patient Schemas', () => {
         { lastName: 'Smith' },
         { email: 'newemail@example.com' },
         { phone: '+19995551234' },
-        { isActive: false },
+        { sex: 'female' },
       ];
 
       validInputs.forEach((input) => {
@@ -235,16 +250,16 @@ describe('Patient Schemas', () => {
       });
     });
 
-    it('should accept isActive boolean', () => {
-      expect(() => UpdatePatientSchema.parse({ isActive: true })).not.toThrow();
-      expect(() => UpdatePatientSchema.parse({ isActive: false })).not.toThrow();
+    it('should accept interpreterNeeded boolean', () => {
+      expect(() => UpdatePatientSchema.parse({ interpreterNeeded: true })).not.toThrow();
+      expect(() => UpdatePatientSchema.parse({ interpreterNeeded: false })).not.toThrow();
     });
 
-    it('should reject non-boolean isActive', () => {
+    it('should reject non-boolean interpreterNeeded', () => {
       const invalidInputs = [
-        { isActive: 'true' },
-        { isActive: 1 },
-        { isActive: null },
+        { interpreterNeeded: 'true' },
+        { interpreterNeeded: 1 },
+        { interpreterNeeded: null },
       ];
 
       invalidInputs.forEach((input) => {
@@ -257,13 +272,13 @@ describe('Patient Schemas', () => {
         firstName: 'Jane',
         lastName: 'Smith',
         dateOfBirth: '1985-05-20',
-        sex: 'Female',
+        sex: 'female',  // lowercase to match SexEnum
         email: 'jane.smith@example.com',
         phone: '+12025551234',
         medicalRecordNumber: 'MRN-12345',
         assignedClinicianId: '123e4567-e89b-12d3-a456-426614174000',
         medicalHistory: { conditions: ['None'] },
-        isActive: true,
+        interpreterNeeded: true,
       };
 
       expect(() => UpdatePatientSchema.parse(input)).not.toThrow();

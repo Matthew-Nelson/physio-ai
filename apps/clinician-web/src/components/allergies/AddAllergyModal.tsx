@@ -19,7 +19,13 @@ import React, { useState } from 'react';
 import { useMutation } from '@apollo/client';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CreateAllergySchema, type CreateAllergyInput } from '@physio-ai/utils';
+import { toast } from 'sonner';
+import {
+  CreateAllergySchema,
+  type CreateAllergyInput,
+  formatDateToISO,
+  parseISODate,
+} from '@physio-ai/utils';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
+  DatePicker,
 } from '@physio-ai/ui';
 import { Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { CREATE_ALLERGY, GET_ALLERGIES, GET_HIGH_CRITICALITY_ALLERGIES } from '@/lib/graphql/allergies';
@@ -82,10 +89,27 @@ export function AddAllergyModal({ open, onOpenChange, patientId }: AddAllergyMod
       { query: GET_ALLERGIES, variables: { patientId } },
       { query: GET_HIGH_CRITICALITY_ALLERGIES, variables: { patientId } },
     ],
-    onCompleted: () => {
+    onCompleted: (data) => {
+      const allergyName = data?.createAllergyIntolerance?.textDescription || 'Allergy';
+      const recordedCriticality = data?.createAllergyIntolerance?.criticality;
+
+      if (recordedCriticality === 'high') {
+        toast.warning('High criticality allergy recorded', {
+          description: `${allergyName} will display prominent warnings on all patient screens.`,
+          duration: 5000,
+        });
+      } else {
+        toast.success('Allergy recorded');
+      }
+
       reset();
       setReactionInput('');
       onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.error('Failed to record allergy', {
+        description: error.message,
+      });
     },
   });
 
@@ -261,7 +285,7 @@ export function AddAllergyModal({ open, onOpenChange, patientId }: AddAllergyMod
                       <SelectItem value="high" className="text-red-600 font-semibold">
                         High (triggers warning)
                       </SelectItem>
-                      <SelectItem value="unable-to-assess">Unable to Assess</SelectItem>
+                      <SelectItem value="unable_to_assess">Unable to Assess</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -381,12 +405,22 @@ export function AddAllergyModal({ open, onOpenChange, patientId }: AddAllergyMod
           {/* Onset Date */}
           <div className="space-y-2">
             <Label htmlFor="onsetDate">Onset Date</Label>
-            <Input
-              id="onsetDate"
-              type="date"
-              {...register('onsetDate')}
-              disabled={isSubmitting}
-              aria-invalid={errors.onsetDate ? 'true' : 'false'}
+            <Controller
+              name="onsetDate"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  id="onsetDate"
+                  value={parseISODate(field.value)}
+                  onChange={(date) => {
+                    field.onChange(date ? formatDateToISO(date) : '');
+                  }}
+                  placeholder="Select onset date"
+                  disableFuture
+                  disabled={isSubmitting}
+                  aria-invalid={errors.onsetDate ? 'true' : 'false'}
+                />
+              )}
             />
             {errors.onsetDate && (
               <p className="text-sm text-destructive">{errors.onsetDate.message}</p>

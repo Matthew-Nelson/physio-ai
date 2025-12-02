@@ -2,60 +2,64 @@
  * Case Validation Schemas
  *
  * Zod schemas for case (episode of care) related inputs.
+ * Aligned with Migration 001 database schema and GraphQL schema.
  * These provide runtime validation for case management and insurance tracking.
  */
 
 import { z } from 'zod';
-import { uuid, date, nonEmptyString, nonNegativeInt, optionalPositiveInt } from '../validators/common.js';
+import { uuid, date, nonEmptyString, nonNegativeInt } from '../validators/common.js';
 
 /**
  * Enum for case status
+ * Matches GraphQL CaseStatus enum (UPPERCASE)
+ * Note: Backend repository handles conversion to/from DB format (lowercase, hyphenated)
  */
-export const CaseStatusEnum = z.enum(['ACTIVE', 'CLOSED', 'ON_HOLD']);
-
-/**
- * Enum for case outcome status
- */
-export const OutcomeStatusEnum = z.enum([
-  'GOALS_MET',
-  'PARTIAL',
-  'REFERRED',
-  'DISCHARGED',
-  'PATIENT_DISCONTINUED',
-]);
+export const CaseStatusEnum = z.enum(['ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED']);
 
 /**
  * Schema for createCase mutation
- * Validates case creation with insurance and clinical fields
+ * Aligned with GraphQL CreateCaseInput and Migration 001 schema
  */
 export const CreateCaseSchema = z.object({
+  // Required fields
   patientId: uuid,
-  assignedClinicianId: uuid.optional(),
-  caseNumber: z.string().max(50).optional(),
-  diagnosis: nonEmptyString('Diagnosis', 500),
-  icd10Code: z.string().max(20).optional(),
-  chiefComplaint: z.string().max(1000).optional(),
-  injuryDate: date.optional(),
+  caseName: nonEmptyString('Case name', 255), // Required in DB/GraphQL
   startDate: date,
-  expectedDurationWeeks: optionalPositiveInt('Expected duration'),
-  patientGoals: z.string().max(2000).optional(),
-  functionalGoals: z.string().max(2000).optional(),
-  insuranceAuthorization: z.string().max(200).optional(),
+
+  // Optional clinical fields
+  chiefComplaint: z.string().trim().max(2000).optional(),
+  diagnosis: z.string().trim().max(2000).optional(), // Optional in new schema
+
+  // Insurance (links to coverage table)
+  primaryCoverageId: uuid.optional(),
+
+  // Authorization
+  authorizationNumber: z.string().trim().max(100).optional(),
   authorizedVisits: nonNegativeInt('Authorized visits').optional(),
-  insuranceCaseId: z.string().max(100).optional(),
+  authorizationExpiryDate: date.optional(),
+
+  // Clinical goals
+  treatmentGoals: z.string().trim().max(5000).optional(),
 });
 
 /**
  * Schema for updateCase mutation
- * Validates partial case updates with visit count validation
+ * All fields optional except what's needed for validation
+ * Aligned with GraphQL UpdateCaseInput
  */
-export const UpdateCaseSchema = CreateCaseSchema.partial()
-  .extend({
+export const UpdateCaseSchema = z
+  .object({
+    caseName: z.string().trim().min(1).max(255).optional(),
+    chiefComplaint: z.string().trim().max(2000).optional(),
+    diagnosis: z.string().trim().max(2000).optional(),
     status: CaseStatusEnum.optional(),
     endDate: date.optional(),
-    dischargeSummary: z.string().max(5000).optional(),
-    outcomeStatus: OutcomeStatusEnum.optional(),
+    primaryCoverageId: uuid.optional().nullable(),
+    authorizationNumber: z.string().trim().max(100).optional(),
+    authorizedVisits: nonNegativeInt('Authorized visits').optional(),
     visitsUsed: nonNegativeInt('Visits used').optional(),
+    authorizationExpiryDate: date.optional(),
+    treatmentGoals: z.string().trim().max(5000).optional(),
   })
   .refine(
     (data: { visitsUsed?: number; authorizedVisits?: number }) => {
@@ -72,12 +76,10 @@ export const UpdateCaseSchema = CreateCaseSchema.partial()
 
 /**
  * Schema for closeCase mutation
- * Validates case closure with discharge summary
+ * Used when completing a case
  */
 export const CloseCaseSchema = z.object({
   id: uuid,
-  dischargeSummary: z.string().max(5000).optional(),
-  outcomeStatus: OutcomeStatusEnum.optional(),
 });
 
 // Export inferred types

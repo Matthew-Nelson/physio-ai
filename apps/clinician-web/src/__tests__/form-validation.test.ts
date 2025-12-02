@@ -126,6 +126,7 @@ describe('Form Validation - P0 Schemas', () => {
         firstName: 'John',
         lastName: 'Doe',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234', // Phone is required
       };
 
       expect(() => CreatePatientSchema.parse(validInput)).not.toThrow();
@@ -180,6 +181,7 @@ describe('Form Validation - P0 Schemas', () => {
         firstName: 'John',
         lastName: 'Doe',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234',
         email: 'not-an-email',
       };
 
@@ -223,6 +225,7 @@ describe('Form Validation - P0 Schemas', () => {
         firstName: '  John  ',
         lastName: '  Doe  ',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234',
         email: '  john@example.com  ',
       };
 
@@ -237,6 +240,7 @@ describe('Form Validation - P0 Schemas', () => {
         firstName: 'José',
         lastName: 'García',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234',
       };
 
       expect(() => CreatePatientSchema.parse(validInput)).not.toThrow();
@@ -322,6 +326,7 @@ describe('Form Validation - P0 Schemas', () => {
         firstName: 'John',
         lastName: 'Doe',
         dateOfBirth: '1990-01-15',
+        phone: '+12025551234',
         email: testEmail,
       });
       expect(createResult.email).toBe('test@example.com');

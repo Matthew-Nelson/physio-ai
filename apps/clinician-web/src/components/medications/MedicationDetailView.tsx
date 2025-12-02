@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation } from '@apollo/client';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import {
   Badge,
   Separator,
 } from '@physio-ai/ui';
-import { Pill, Edit, StopCircle, X } from 'lucide-react';
+import { Pill, Edit, StopCircle, X, Loader2 } from 'lucide-react';
 import { STOP_MEDICATION, GET_MEDICATIONS } from '../../lib/graphql/medications';
 import { AddMedicationModal } from './AddMedicationModal';
 
@@ -81,8 +82,14 @@ export function MedicationDetailView({
           },
         },
       });
+      toast.success('Medication stopped', {
+        description: `${medication.textDescription} has been marked as stopped.`,
+      });
     } catch (err) {
       console.error('Error stopping medication:', err);
+      toast.error('Failed to stop medication', {
+        description: err instanceof Error ? err.message : 'An error occurred',
+      });
     }
   };
 

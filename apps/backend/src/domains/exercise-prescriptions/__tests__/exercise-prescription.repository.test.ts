@@ -113,7 +113,7 @@ describe('ExercisePrescriptionRepository', () => {
         const input = {
           patientId: testPatientId,
           caseId: testCaseId,
-          name: 'Lower Back Strengthening',
+          prescriptionName: 'Lower Back Strengthening',
           description: 'Strengthening program for lower back',
           startDate: '2024-01-01',
           frequency: '3x per week',
@@ -129,7 +129,7 @@ describe('ExercisePrescriptionRepository', () => {
         expect(result.patientId).toBe(testPatientId);
         expect(result.prescribedBy).toBe(testUserId);
         expect(result.caseId).toBe(testCaseId);
-        expect(result.name).toBe('Lower Back Strengthening');
+        expect(result.prescriptionName).toBe('Lower Back Strengthening');
         expect(result.description).toBe('Strengthening program for lower back');
         expect(result.status).toBe(PrescriptionStatus.ACTIVE);
         expect(result.frequency).toBe('3x per week');
@@ -141,7 +141,7 @@ describe('ExercisePrescriptionRepository', () => {
       it('should create prescription without case ID', async () => {
         const input = {
           patientId: testPatientId,
-          name: 'General Exercise',
+          prescriptionName: 'General Exercise',
           startDate: '2024-01-01',
           frequency: '2x per week',
         };
@@ -157,7 +157,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'Test Prescription',
+            prescriptionName: 'Test Prescription',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -169,7 +169,7 @@ describe('ExercisePrescriptionRepository', () => {
 
         expect(found).toBeDefined();
         expect(found?.id).toBe(created.id);
-        expect(found?.name).toBe('Test Prescription');
+        expect(found?.prescriptionName).toBe('Test Prescription');
       });
 
       it('should return null for non-existent ID', async () => {
@@ -186,7 +186,7 @@ describe('ExercisePrescriptionRepository', () => {
         await repository.create(
           {
             patientId: testPatientId,
-            name: 'Prescription 1',
+            prescriptionName: 'Prescription 1',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -197,7 +197,7 @@ describe('ExercisePrescriptionRepository', () => {
         await repository.create(
           {
             patientId: testPatientId,
-            name: 'Prescription 2',
+            prescriptionName: 'Prescription 2',
             startDate: '2024-01-02',
           },
           testOrgId,
@@ -216,7 +216,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'Active Prescription',
+            prescriptionName: 'Active Prescription',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -248,7 +248,7 @@ describe('ExercisePrescriptionRepository', () => {
           {
             patientId: testPatientId,
             caseId: testCaseId,
-            name: 'Case Prescription',
+            prescriptionName: 'Case Prescription',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -268,7 +268,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'Original Name',
+            prescriptionName: 'Original Name',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -279,7 +279,7 @@ describe('ExercisePrescriptionRepository', () => {
         const updated = await repository.update(
           created.id,
           {
-            name: 'Updated Name',
+            prescriptionName: 'Updated Name',
             frequency: '5x per week',
             generalInstructions: 'New instructions',
           },
@@ -287,7 +287,7 @@ describe('ExercisePrescriptionRepository', () => {
           testUserId
         );
 
-        expect(updated.name).toBe('Updated Name');
+        expect(updated.prescriptionName).toBe('Updated Name');
         expect(updated.frequency).toBe('5x per week');
         expect(updated.generalInstructions).toBe('New instructions');
       });
@@ -296,7 +296,7 @@ describe('ExercisePrescriptionRepository', () => {
         await expect(
           repository.update(
             '00000000-0000-0000-0000-000000000000',
-            { name: 'Test' },
+            { prescriptionName: 'Test' },
             testOrgId,
             testUserId
           )
@@ -309,7 +309,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'To Cancel',
+            prescriptionName: 'To Cancel',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -328,7 +328,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'To Complete',
+            prescriptionName: 'To Complete',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -347,7 +347,7 @@ describe('ExercisePrescriptionRepository', () => {
         const created = await repository.create(
           {
             patientId: testPatientId,
-            name: 'To Delete',
+            prescriptionName: 'To Delete',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -367,7 +367,7 @@ describe('ExercisePrescriptionRepository', () => {
         await repository.create(
           {
             patientId: testPatientId,
-            name: 'Prescription 1',
+            prescriptionName: 'Prescription 1',
             startDate: '2024-01-01',
           },
           testOrgId,
@@ -378,7 +378,7 @@ describe('ExercisePrescriptionRepository', () => {
         await repository.create(
           {
             patientId: testPatientId,
-            name: 'Prescription 2',
+            prescriptionName: 'Prescription 2',
             startDate: '2024-01-02',
           },
           testOrgId,
@@ -400,7 +400,7 @@ describe('ExercisePrescriptionRepository', () => {
       const prescription = await repository.create(
         {
           patientId: testPatientId,
-          name: 'Test Prescription',
+          prescriptionName: 'Test Prescription',
           startDate: '2024-01-01',
         },
         testOrgId,

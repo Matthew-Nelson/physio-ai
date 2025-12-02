@@ -41,7 +41,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
       prescribedBy: row.prescribed_by,
       caseId: row.case_id || undefined,
       encounterId: row.encounter_id || undefined,
-      name: row.name,
+      prescriptionName: row.name,
       description: row.description || undefined,
       startDate: this.formatDate(row.start_date)!, // NOT NULL in DB
       endDate: this.formatDate(row.end_date),
@@ -81,7 +81,7 @@ export class ExercisePrescriptionRepository extends BaseRepository<
           prescribedBy,
           input.caseId || null,
           input.encounterId || null,
-          input.name,
+          input.prescriptionName,
           input.description || null,
           input.startDate,
           input.endDate || null,
@@ -112,12 +112,14 @@ export class ExercisePrescriptionRepository extends BaseRepository<
   ): Promise<ExercisePrescription> {
     try {
       const fieldMap: Record<string, string> = {
-        name: 'name',
+        prescriptionName: 'name',
         description: 'description',
         endDate: 'end_date',
         frequency: 'frequency',
         durationWeeks: 'duration_weeks',
+        frequencyPerWeek: 'frequency_per_week',
         generalInstructions: 'general_instructions',
+        notes: 'notes',
         status: 'status',
         completedSessions: 'completed_sessions',
         totalSessionsTarget: 'total_sessions_target',

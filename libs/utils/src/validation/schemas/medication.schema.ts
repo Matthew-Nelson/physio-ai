@@ -2,7 +2,8 @@
  * Medication Validation Schemas
  *
  * Zod schemas for medication validation.
- * Aligns with FHIR MedicationStatement resource for current medication tracking.
+ * Aligned with FHIR MedicationStatement resource, Migration 001 DB schema,
+ * and GraphQL medication schema for current medication tracking.
  */
 
 import { z } from 'zod';
@@ -10,12 +11,14 @@ import { uuid, date } from '../validators/common.js';
 
 /**
  * Status of the medication statement
+ * Matches GraphQL MedicationStatus enum (lowercase with underscore)
  * FHIR: http://hl7.org/fhir/medication-statement-status
  */
-export const MedicationStatusEnum = z.enum(['active', 'completed', 'stopped', 'on_hold']);
+export const MedicationStatusEnum = z.enum(['active', 'completed', 'stopped', 'on_hold', 'intended']);
 
 /**
  * Route of medication administration
+ * Matches GraphQL MedicationRoute enum
  * FHIR: http://hl7.org/fhir/route-codes
  */
 export const MedicationRouteEnum = z.enum([
@@ -26,6 +29,12 @@ export const MedicationRouteEnum = z.enum([
   'inhalation',
   'other',
 ]);
+
+/**
+ * Medication adherence status (USCDI v3 Required)
+ * FHIR: US Core Medication Adherence Extension
+ */
+export const AdherenceStatusEnum = z.enum(['taking', 'not-taking', 'unknown']);
 
 /**
  * RxNorm code validator
@@ -39,6 +48,7 @@ export const RxNormCodeValidator = z
 
 /**
  * Schema for creating a new medication record
+ * Aligned with GraphQL CreateMedicationInput
  */
 export const CreateMedicationSchema = z.object({
   patientId: uuid,
@@ -46,17 +56,17 @@ export const CreateMedicationSchema = z.object({
     .string()
     .trim()
     .min(1, 'Medication name is required')
-    .max(255, 'Medication name must be 255 characters or less'),
+    .max(500, 'Medication name must be 500 characters or less'),
   rxnormCode: RxNormCodeValidator,
   rxnormDisplay: z
     .string()
     .trim()
-    .max(255, 'RxNorm display must be 255 characters or less')
+    .max(500, 'RxNorm display must be 500 characters or less')
     .optional(),
   dosageText: z
     .string()
     .trim()
-    .max(500, 'Dosage instructions must be 500 characters or less')
+    .max(1000, 'Dosage instructions must be 1000 characters or less')
     .optional(),
   doseValue: z.number().positive('Dose value must be a positive number').optional(),
   doseUnit: z.string().trim().max(50, 'Dose unit must be 50 characters or less').optional(),
@@ -69,36 +79,44 @@ export const CreateMedicationSchema = z.object({
   frequencyPeriodUnit: z
     .string()
     .trim()
-    .max(50, 'Frequency period unit must be 50 characters or less')
+    .max(20, 'Frequency period unit must be 20 characters or less')
     .optional(),
   route: MedicationRouteEnum.optional(),
   status: MedicationStatusEnum.default('active'),
   effectiveStartDate: date.optional(),
-  notes: z.string().trim().max(2000, 'Notes must be 2000 characters or less').optional(),
+  effectiveEndDate: date.optional(),
+
+  // Indication fields (USCDI v3 Required)
+  indicationCode: z.string().trim().max(50).optional(), // ICD-10 code
+  indicationText: z.string().trim().max(1000).optional(),
+  indicationConditionId: uuid.optional(),
+
+  // Medication Adherence (USCDI v3 Required)
+  adherenceStatus: AdherenceStatusEnum.optional(),
 });
 
 /**
  * Schema for updating an existing medication record
  * All fields optional except id (partial update)
+ * Aligned with GraphQL UpdateMedicationInput
  */
 export const UpdateMedicationSchema = z.object({
-  id: uuid,
   textDescription: z
     .string()
     .trim()
     .min(1, 'Medication name is required')
-    .max(255, 'Medication name must be 255 characters or less')
+    .max(500, 'Medication name must be 500 characters or less')
     .optional(),
   rxnormCode: RxNormCodeValidator,
   rxnormDisplay: z
     .string()
     .trim()
-    .max(255, 'RxNorm display must be 255 characters or less')
+    .max(500, 'RxNorm display must be 500 characters or less')
     .optional(),
   dosageText: z
     .string()
     .trim()
-    .max(500, 'Dosage instructions must be 500 characters or less')
+    .max(1000, 'Dosage instructions must be 1000 characters or less')
     .optional(),
   doseValue: z.number().positive('Dose value must be a positive number').optional(),
   doseUnit: z.string().trim().max(50, 'Dose unit must be 50 characters or less').optional(),
@@ -111,12 +129,20 @@ export const UpdateMedicationSchema = z.object({
   frequencyPeriodUnit: z
     .string()
     .trim()
-    .max(50, 'Frequency period unit must be 50 characters or less')
+    .max(20, 'Frequency period unit must be 20 characters or less')
     .optional(),
   route: MedicationRouteEnum.optional(),
   status: MedicationStatusEnum.optional(),
   effectiveStartDate: date.optional(),
-  notes: z.string().trim().max(2000, 'Notes must be 2000 characters or less').optional(),
+  effectiveEndDate: date.optional(),
+
+  // Indication fields (USCDI v3 Required)
+  indicationCode: z.string().trim().max(50).optional(),
+  indicationText: z.string().trim().max(1000).optional(),
+  indicationConditionId: uuid.optional(),
+
+  // Medication Adherence (USCDI v3 Required)
+  adherenceStatus: AdherenceStatusEnum.optional(),
 });
 
 /**

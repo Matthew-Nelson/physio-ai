@@ -65,7 +65,7 @@ export const exercisePrescriptionQueries = {
         ResourceType.EXERCISE_PRESCRIPTION,
         id,
         'VIEW',
-        { prescriptionName: prescription.name }
+        { prescriptionName: prescription.prescriptionName }
       );
     }
 
@@ -199,7 +199,7 @@ export const exercisePrescriptionMutations = {
         prescription.id,
         {
           patientId: input.patientId,
-          prescriptionName: validatedInput.name,
+          prescriptionName: validatedInput.prescriptionName,
         }
       );
     }

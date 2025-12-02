@@ -46,7 +46,7 @@ describe('PatientRepository', () => {
         lastName: 'Doe',
         dateOfBirth: '1980-01-15',
         email: 'john.doe@example.com',
-        phone: '555-1234',
+        phone: '+15551234567', // E.164 format
         sex: 'male',
         medicalRecordNumber: 'MRN001',
         assignedClinicianId: userId,
@@ -59,11 +59,14 @@ describe('PatientRepository', () => {
       expect(patient.firstName).toBe('John');
       expect(patient.lastName).toBe('Doe');
       expect(patient.email).toBe('john.doe@example.com');
+      expect(patient.phone).toBe('+15551234567');
       expect(patient.organizationId).toBe(orgId);
     });
 
-    it('should create a patient with minimal data', async () => {
+    it('should create a patient with required fields only', async () => {
       const { orgId, userId } = await createTestData();
+      // Note: Repository layer doesn't validate - Zod validation happens in resolvers
+      // This tests the repository can store minimal data (DB allows nullable phone)
       const input = {
         firstName: 'Jane',
         lastName: 'Smith',
@@ -133,13 +136,13 @@ describe('PatientRepository', () => {
 
       const updateInput = {
         email: 'charlie.brown@example.com',
-        phone: '555-5678',
+        phone: '+15555678901', // E.164 format
       };
 
       const updated = await repository.update(created.id, updateInput, orgId, userId);
 
       expect(updated.email).toBe('charlie.brown@example.com');
-      expect(updated.phone).toBe('555-5678');
+      expect(updated.phone).toBe('+15555678901');
       expect(updated.firstName).toBe('Charlie'); // unchanged
     });
   });

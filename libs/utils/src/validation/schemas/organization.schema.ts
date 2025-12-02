@@ -6,7 +6,7 @@
  */
 
 import { z } from 'zod';
-import { uuid, email, phone, nonEmptyString } from '../validators/common.js';
+import { uuid, optionalEmail, optionalPhone, nonEmptyString } from '../validators/common.js';
 
 /**
  * Enum for organization types
@@ -20,8 +20,8 @@ export const OrganizationTypeEnum = z.enum(['SOLO', 'SMALL_CLINIC', 'LARGE_CLINI
 export const UpdateOrganizationSchema = z.object({
   name: nonEmptyString('Organization name', 200).optional(),
   type: OrganizationTypeEnum.optional(),
-  email: email.optional(),
-  phone: phone, // Already optional from common validator
+  email: optionalEmail,
+  phone: optionalPhone,
 });
 
 /**

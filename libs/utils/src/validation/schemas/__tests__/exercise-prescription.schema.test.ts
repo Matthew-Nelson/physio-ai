@@ -1,5 +1,8 @@
 /**
  * Exercise Prescription Schema Tests
+ *
+ * Tests for exercise prescription validation schemas.
+ * Aligned with GraphQL schema definitions.
  */
 
 import { describe, it, expect } from '@jest/globals';
@@ -14,28 +17,24 @@ import {
 } from '../exercise-prescription.schema';
 
 describe('IntensityEnum', () => {
-  it('should accept low intensity', () => {
-    expect(() => IntensityEnum.parse('low')).not.toThrow();
+  it('should accept LOW intensity', () => {
+    expect(() => IntensityEnum.parse('LOW')).not.toThrow();
   });
 
-  it('should accept moderate intensity', () => {
-    expect(() => IntensityEnum.parse('moderate')).not.toThrow();
+  it('should accept MODERATE intensity', () => {
+    expect(() => IntensityEnum.parse('MODERATE')).not.toThrow();
   });
 
-  it('should accept high intensity', () => {
-    expect(() => IntensityEnum.parse('high')).not.toThrow();
-  });
-
-  it('should accept max intensity', () => {
-    expect(() => IntensityEnum.parse('max')).not.toThrow();
+  it('should accept HIGH intensity', () => {
+    expect(() => IntensityEnum.parse('HIGH')).not.toThrow();
   });
 
   it('should reject invalid intensity value', () => {
     expect(() => IntensityEnum.parse('EXTREME')).toThrow();
   });
 
-  it('should reject uppercase values', () => {
-    expect(() => IntensityEnum.parse('LOW')).toThrow();
+  it('should reject lowercase values', () => {
+    expect(() => IntensityEnum.parse('low')).toThrow();
   });
 });
 
@@ -62,31 +61,35 @@ describe('ResistanceUnitEnum', () => {
 });
 
 describe('PrescriptionStatusEnum', () => {
-  it('should accept active status', () => {
-    expect(() => PrescriptionStatusEnum.parse('active')).not.toThrow();
+  it('should accept ACTIVE status', () => {
+    expect(() => PrescriptionStatusEnum.parse('ACTIVE')).not.toThrow();
   });
 
-  it('should accept completed status', () => {
-    expect(() => PrescriptionStatusEnum.parse('completed')).not.toThrow();
+  it('should accept COMPLETED status', () => {
+    expect(() => PrescriptionStatusEnum.parse('COMPLETED')).not.toThrow();
   });
 
-  it('should accept discontinued status', () => {
-    expect(() => PrescriptionStatusEnum.parse('discontinued')).not.toThrow();
+  it('should accept DISCONTINUED status', () => {
+    expect(() => PrescriptionStatusEnum.parse('DISCONTINUED')).not.toThrow();
   });
 
-  it('should accept on-hold status', () => {
-    expect(() => PrescriptionStatusEnum.parse('on-hold')).not.toThrow();
+  it('should accept ON_HOLD status', () => {
+    expect(() => PrescriptionStatusEnum.parse('ON_HOLD')).not.toThrow();
   });
 
   it('should reject invalid status value', () => {
     expect(() => PrescriptionStatusEnum.parse('PENDING')).toThrow();
+  });
+
+  it('should reject lowercase status', () => {
+    expect(() => PrescriptionStatusEnum.parse('active')).toThrow();
   });
 });
 
 describe('CreateExercisePrescriptionSchema', () => {
   const validInput = {
     patientId: '123e4567-e89b-12d3-a456-426614174000',
-    name: 'Post-Op Knee Rehab',
+    prescriptionName: 'Post-Op Knee Rehab',
     startDate: '2024-01-15',
   };
 
@@ -103,7 +106,9 @@ describe('CreateExercisePrescriptionSchema', () => {
       endDate: '2024-03-15',
       frequency: '3x per week',
       durationWeeks: 8,
+      frequencyPerWeek: 3,
       generalInstructions: 'Perform all exercises slowly with good form',
+      notes: 'Patient prefers morning sessions',
       totalSessionsTarget: 24,
     };
     expect(() => CreateExercisePrescriptionSchema.parse(fullInput)).not.toThrow();
@@ -114,8 +119,8 @@ describe('CreateExercisePrescriptionSchema', () => {
     expect(() => CreateExercisePrescriptionSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing name', () => {
-    const { name, ...input } = validInput;
+  it('should reject missing prescriptionName', () => {
+    const { prescriptionName, ...input } = validInput;
     expect(() => CreateExercisePrescriptionSchema.parse(input)).toThrow();
   });
 
@@ -163,6 +168,16 @@ describe('CreateExercisePrescriptionSchema', () => {
     const input = { ...validInput, durationWeeks: 53 };
     expect(() => CreateExercisePrescriptionSchema.parse(input)).toThrow();
   });
+
+  it('should reject frequencyPerWeek less than 1', () => {
+    const input = { ...validInput, frequencyPerWeek: 0 };
+    expect(() => CreateExercisePrescriptionSchema.parse(input)).toThrow();
+  });
+
+  it('should reject frequencyPerWeek greater than 21', () => {
+    const input = { ...validInput, frequencyPerWeek: 22 };
+    expect(() => CreateExercisePrescriptionSchema.parse(input)).toThrow();
+  });
 });
 
 describe('UpdateExercisePrescriptionSchema', () => {
@@ -174,13 +189,13 @@ describe('UpdateExercisePrescriptionSchema', () => {
 
   it('should accept valid status update', () => {
     expect(() =>
-      UpdateExercisePrescriptionSchema.parse({ status: 'completed' })
+      UpdateExercisePrescriptionSchema.parse({ status: 'COMPLETED' })
     ).not.toThrow();
   });
 
-  it('should accept name update', () => {
+  it('should accept prescriptionName update', () => {
     expect(() =>
-      UpdateExercisePrescriptionSchema.parse({ name: 'Updated Prescription Name' })
+      UpdateExercisePrescriptionSchema.parse({ prescriptionName: 'Updated Prescription Name' })
     ).not.toThrow();
   });
 
@@ -199,7 +214,7 @@ describe('AddPrescribedExerciseSchema', () => {
   const validInput = {
     prescriptionId: '123e4567-e89b-12d3-a456-426614174000',
     exerciseId: '223e4567-e89b-12d3-a456-426614174001',
-    exerciseOrder: 1,
+    orderIndex: 1,
   };
 
   it('should accept valid prescribed exercise', () => {
@@ -210,15 +225,25 @@ describe('AddPrescribedExerciseSchema', () => {
     const fullInput = {
       ...validInput,
       sets: 3,
-      repetitions: 12,
-      holdDurationSeconds: 30,
-      restDurationSeconds: 60,
-      resistanceAmount: 10.5,
-      resistanceUnit: 'lbs' as const,
-      intensityLevel: 'moderate' as const,
+      reps: 12,
+      durationSeconds: 30,
+      restSeconds: 60,
+      intensity: 'MODERATE' as const,
+      clinicianNotes: 'Focus on proper form',
       progressionNotes: 'Increase weight when patient can complete 15 reps',
     };
     expect(() => AddPrescribedExerciseSchema.parse(fullInput)).not.toThrow();
+  });
+
+  it('should accept custom exercise without exerciseId', () => {
+    const customInput = {
+      prescriptionId: '123e4567-e89b-12d3-a456-426614174000',
+      customExerciseName: 'Custom Stretch',
+      customExerciseDescription: 'A custom stretching exercise',
+      customExerciseInstructions: ['Step 1', 'Step 2'],
+      orderIndex: 1,
+    };
+    expect(() => AddPrescribedExerciseSchema.parse(customInput)).not.toThrow();
   });
 
   it('should reject missing prescriptionId', () => {
@@ -226,8 +251,8 @@ describe('AddPrescribedExerciseSchema', () => {
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject missing exerciseId', () => {
-    const { exerciseId, ...input } = validInput;
+  it('should reject missing orderIndex', () => {
+    const { orderIndex, ...input } = validInput;
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
@@ -241,43 +266,28 @@ describe('AddPrescribedExerciseSchema', () => {
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow('Invalid ID format');
   });
 
-  it('should reject negative sets', () => {
+  it('should reject sets less than 1', () => {
     const input = { ...validInput, sets: 0 };
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject negative repetitions', () => {
-    const input = { ...validInput, repetitions: 0 };
+  it('should reject reps less than 1', () => {
+    const input = { ...validInput, reps: 0 };
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject negative resistanceAmount', () => {
-    const input = { ...validInput, resistanceAmount: -5 };
+  it('should reject invalid intensity', () => {
+    const input = { ...validInput, intensity: 'EXTREME' };
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should accept zero resistanceAmount', () => {
-    const input = { ...validInput, resistanceAmount: 0 };
-    expect(() => AddPrescribedExerciseSchema.parse(input)).not.toThrow();
-  });
-
-  it('should reject invalid resistanceUnit', () => {
-    const input = { ...validInput, resistanceUnit: 'INVALID' };
+  it('should reject negative orderIndex', () => {
+    const input = { ...validInput, orderIndex: -1 };
     expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
   });
 
-  it('should reject invalid intensityLevel', () => {
-    const input = { ...validInput, intensityLevel: 'EXTREME' };
-    expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
-  });
-
-  it('should reject negative exerciseOrder', () => {
-    const input = { ...validInput, exerciseOrder: -1 };
-    expect(() => AddPrescribedExerciseSchema.parse(input)).toThrow();
-  });
-
-  it('should accept zero exerciseOrder', () => {
-    const input = { ...validInput, exerciseOrder: 0 };
+  it('should accept zero orderIndex', () => {
+    const input = { ...validInput, orderIndex: 0 };
     expect(() => AddPrescribedExerciseSchema.parse(input)).not.toThrow();
   });
 });
@@ -285,19 +295,19 @@ describe('AddPrescribedExerciseSchema', () => {
 describe('UpdatePrescribedExerciseSchema', () => {
   it('should accept partial updates', () => {
     expect(() =>
-      UpdatePrescribedExerciseSchema.parse({ sets: 4, repetitions: 15 })
+      UpdatePrescribedExerciseSchema.parse({ sets: 4, reps: 15 })
     ).not.toThrow();
   });
 
-  it('should accept resistanceAmount update', () => {
+  it('should accept intensity update', () => {
     expect(() =>
-      UpdatePrescribedExerciseSchema.parse({ resistanceAmount: 15.5, resistanceUnit: 'lbs' })
+      UpdatePrescribedExerciseSchema.parse({ intensity: 'HIGH' })
     ).not.toThrow();
   });
 
-  it('should accept intensityLevel update', () => {
+  it('should accept clinicianNotes update', () => {
     expect(() =>
-      UpdatePrescribedExerciseSchema.parse({ intensityLevel: 'high' })
+      UpdatePrescribedExerciseSchema.parse({ clinicianNotes: 'Updated notes' })
     ).not.toThrow();
   });
 

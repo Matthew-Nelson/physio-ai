@@ -88,14 +88,15 @@ export interface DbExercise {
 
 /**
  * Input for creating a new exercise
+ * Uses UPPERCASE string literals to match GraphQL schema
  */
 export interface CreateExerciseInput {
   name: string;
   description?: string;
-  category?: ExerciseCategory;
+  category: 'STRENGTH' | 'FLEXIBILITY' | 'BALANCE' | 'CARDIO' | 'OTHER';
   bodyPart?: string;
   muscleGroups?: string[];
-  difficultyLevel?: DifficultyLevel;
+  difficultyLevel?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   instructions?: string;
   precautions?: string;
   contraindications?: string;
@@ -107,14 +108,15 @@ export interface CreateExerciseInput {
 
 /**
  * Input for updating an existing exercise
+ * Uses UPPERCASE string literals to match GraphQL schema
  */
 export interface UpdateExerciseInput {
   name?: string;
   description?: string;
-  category?: ExerciseCategory;
+  category?: 'STRENGTH' | 'FLEXIBILITY' | 'BALANCE' | 'CARDIO' | 'OTHER';
   bodyPart?: string;
   muscleGroups?: string[];
-  difficultyLevel?: DifficultyLevel;
+  difficultyLevel?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   instructions?: string;
   precautions?: string;
   contraindications?: string;

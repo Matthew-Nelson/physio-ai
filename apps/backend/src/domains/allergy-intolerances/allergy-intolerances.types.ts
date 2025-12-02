@@ -11,7 +11,7 @@
 export enum Criticality {
   LOW = 'low',
   HIGH = 'high',
-  UNABLE_TO_ASSESS = 'unable-to-assess',
+  UNABLE_TO_ASSESS = 'unable_to_assess',
 }
 
 /**
@@ -149,7 +149,7 @@ export interface CreateAllergyInput {
   verificationStatus?: 'confirmed' | 'unconfirmed' | 'refuted';
   type?: 'allergy' | 'intolerance';
   category: 'food' | 'medication' | 'environment' | 'biologic';
-  criticality: 'low' | 'high' | 'unable-to-assess';
+  criticality: 'low' | 'high' | 'unable_to_assess';
   rxnormCode?: string;
   rxnormDisplay?: string;
   snomedCode?: string;
@@ -171,7 +171,7 @@ export interface UpdateAllergyInput {
   verificationStatus?: 'confirmed' | 'unconfirmed' | 'refuted';
   type?: 'allergy' | 'intolerance';
   category?: 'food' | 'medication' | 'environment' | 'biologic';
-  criticality?: 'low' | 'high' | 'unable-to-assess';
+  criticality?: 'low' | 'high' | 'unable_to_assess';
   rxnormCode?: string;
   rxnormDisplay?: string;
   snomedCode?: string;

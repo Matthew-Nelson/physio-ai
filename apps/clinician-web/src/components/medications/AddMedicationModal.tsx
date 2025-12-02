@@ -3,7 +3,13 @@
 import { useMutation } from '@apollo/client';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CreateMedicationSchema, type CreateMedicationInput } from '@physio-ai/utils';
+import { toast } from 'sonner';
+import {
+  CreateMedicationSchema,
+  type CreateMedicationInput,
+  formatDateToISO,
+  parseISODate,
+} from '@physio-ai/utils';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  DatePicker,
 } from '@physio-ai/ui';
 import { Loader2, Pill, AlertCircle } from 'lucide-react';
 import { CREATE_MEDICATION, GET_MEDICATIONS } from '../../lib/graphql/medications';
@@ -83,9 +90,18 @@ export function AddMedicationModal({
 
   const [createMedication, { error: serverError }] = useMutation(CREATE_MEDICATION, {
     refetchQueries: [{ query: GET_MEDICATIONS, variables: { patientId } }],
-    onCompleted: () => {
+    onCompleted: (data) => {
+      const medicationName = data?.createMedication?.textDescription || 'Medication';
+      toast.success('Medication added', {
+        description: medicationName,
+      });
       reset();
       onOpenChange(false);
+    },
+    onError: (error) => {
+      toast.error('Failed to add medication', {
+        description: error.message,
+      });
     },
   });
 
@@ -365,12 +381,21 @@ export function AddMedicationModal({
 
               <div className="space-y-2">
                 <Label htmlFor="effectiveStartDate">Start Date</Label>
-                <Input
-                  id="effectiveStartDate"
-                  type="date"
-                  {...register('effectiveStartDate')}
-                  disabled={isSubmitting}
-                  aria-invalid={errors.effectiveStartDate ? 'true' : 'false'}
+                <Controller
+                  name="effectiveStartDate"
+                  control={control}
+                  render={({ field }) => (
+                    <DatePicker
+                      id="effectiveStartDate"
+                      value={parseISODate(field.value)}
+                      onChange={(date) => {
+                        field.onChange(date ? formatDateToISO(date) : '');
+                      }}
+                      placeholder="Select start date"
+                      disabled={isSubmitting}
+                      aria-invalid={errors.effectiveStartDate ? 'true' : 'false'}
+                    />
+                  )}
                 />
                 {errors.effectiveStartDate && (
                   <p className="text-sm text-destructive">{errors.effectiveStartDate.message}</p>

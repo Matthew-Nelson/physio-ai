@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@apollo/client';
+import { toast } from 'sonner';
 import { ChangePasswordSchema, type ChangePasswordInput } from '@physio-ai/utils';
 import {
   Dialog,
@@ -47,6 +48,7 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
       setSuccessMessage('Password changed successfully!');
       setServerError('');
       reset();
+      toast.success('Password changed successfully');
       // Auto-close after 2 seconds
       setTimeout(() => {
         setSuccessMessage('');
@@ -60,6 +62,9 @@ export function ChangePasswordModal({ open, onOpenChange }: ChangePasswordModalP
     if (mutationError) {
       setServerError(mutationError.message || 'Failed to change password. Please try again.');
       setSuccessMessage('');
+      toast.error('Failed to change password', {
+        description: mutationError.message,
+      });
     }
   }, [mutationError]);
 

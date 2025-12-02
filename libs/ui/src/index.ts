@@ -27,5 +27,7 @@ export * from './components/ui/dropdown-menu.js';
 export * from './components/ui/popover.js';
 export * from './components/ui/progress.js';
 export * from './components/ui/calendar.js';
+export * from './components/ui/date-picker.js';
+export * from './components/ui/phone-input.js';
 export * from './components/ui/sonner.js';
 export { toast } from 'sonner';

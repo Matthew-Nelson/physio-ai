@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@physio-ai/types';
 import { useMutation } from '@apollo/client';
+import { toast } from 'sonner';
 import {
   AUTHENTICATE_MUTATION,
   REFRESH_TOKEN_MUTATION,
@@ -128,19 +129,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
         localStorage.setItem('user', JSON.stringify(authResult.user));
       }
 
+      // Show welcome toast
+      const userName = authResult.user?.name || authResult.user?.email || 'User';
+      toast.success(`Welcome back, ${userName}!`);
+
       return { success: true };
     } catch (error: any) {
       console.error('Login failed:', error);
 
       // Handle Apollo Client errors
       if (error.networkError) {
+        toast.error('Unable to connect to server. Please check your connection.');
         return { success: false, error: 'Unable to connect to server. Please check your connection and try again.' };
       }
 
       if (error.graphQLErrors?.length > 0) {
+        toast.error('Invalid email or password');
         return { success: false, error: error.graphQLErrors[0].message || 'Invalid email or password.' };
       }
 
+      toast.error('An unexpected error occurred');
       return { success: false, error: 'An unexpected error occurred. Please try again.' };
     } finally {
       setIsLoading(false);
@@ -163,6 +171,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('refresh_token');
       localStorage.removeItem('user');
+      toast.success('You have been logged out');
     }
   };
 
