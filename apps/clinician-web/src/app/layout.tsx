@@ -2,6 +2,7 @@ import './global.css';
 import { AuthProvider } from '../contexts/AuthContext';
 import { GraphQLProvider } from '../lib/apollo-client';
 import { ErrorBoundary } from '../components/error/ErrorBoundary';
+import { CommandPaletteProvider } from '../components/command-palette';
 import { Toaster } from '@physio-ai/ui';
 
 export const metadata = {
@@ -20,7 +21,9 @@ export default function RootLayout({
         <ErrorBoundary>
           <GraphQLProvider>
             <AuthProvider>
-              {children}
+              <CommandPaletteProvider>
+                {children}
+              </CommandPaletteProvider>
               <Toaster />
             </AuthProvider>
           </GraphQLProvider>

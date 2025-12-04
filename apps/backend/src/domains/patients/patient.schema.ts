@@ -89,6 +89,7 @@ export const patientSchema = `#graphql
     patient(id: ID!): Patient
     patients: [Patient!]!
     myPatients: [Patient!]!
+    searchPatients(search: String!, limit: Int): [Patient!]!
   }
 
   extend type Mutation {

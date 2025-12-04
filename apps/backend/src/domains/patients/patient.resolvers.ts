@@ -176,6 +176,40 @@ export const patientResolvers = {
 
       return patients;
     },
+
+    /**
+     * Search patients by name or MRN
+     * Staff only - Used by command palette for quick patient lookup
+     */
+    searchPatients: async (
+      _parent: ResolverParent,
+      args: { search: string; limit?: number },
+      context: GuardContext
+    ) => {
+      requireStaff(context);
+      const orgId = getOrganizationId(context);
+      const user = context.user;
+
+      // Require minimum 2 characters to search
+      if (args.search.length < 2) {
+        return [];
+      }
+
+      const limit = args.limit ?? 10;
+      const patients = await patientRepository.searchByName(args.search, orgId, limit);
+
+      // Audit log - search operation
+      if (user) {
+        await AuditLogger.logList(
+          user,
+          ResourceType.PATIENT,
+          AuditAction.SEARCH,
+          { listType: 'searchPatients', searchTerm: args.search, count: patients.length }
+        );
+      }
+
+      return patients;
+    },
   },
 
   Mutation: {

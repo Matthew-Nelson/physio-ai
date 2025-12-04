@@ -166,6 +166,18 @@ export const GET_PATIENTS = gql`
   }
 `;
 
+export const SEARCH_PATIENTS = gql`
+  query SearchPatients($search: String!, $limit: Int) {
+    searchPatients(search: $search, limit: $limit) {
+      id
+      firstName
+      lastName
+      dateOfBirth
+      medicalRecordNumber
+    }
+  }
+`;
+
 export const GET_PATIENT = gql`
   query GetPatient($id: ID!) {
     patient(id: $id) {

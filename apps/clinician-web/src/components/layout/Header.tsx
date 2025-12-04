@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@physio-ai/ui';
 import { Avatar, AvatarFallback, AvatarImage } from '@physio-ai/ui';
-import { Badge } from '@physio-ai/ui';
-import { Bell, Settings, LogOut } from 'lucide-react';
+import { Bell, Settings, LogOut, Search } from 'lucide-react';
 import { ChangePasswordModal } from '../auth/ChangePasswordModal';
+import { useCommandPalette } from '../command-palette';
 
 interface HeaderProps {
   user?: {
@@ -19,6 +19,13 @@ interface HeaderProps {
 
 export function Header({ user, onLogout }: HeaderProps) {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [isMac, setIsMac] = useState(true); // Default to Mac for SSR
+  const { setOpen: setCommandPaletteOpen } = useCommandPalette();
+
+  // Detect platform on client side
+  useEffect(() => {
+    setIsMac(navigator.platform?.toLowerCase().includes('mac') ?? false);
+  }, []);
 
   return (
     <>
@@ -35,6 +42,18 @@ export function Header({ user, onLogout }: HeaderProps) {
               <p className="text-xs text-muted-foreground">Clinician Portal</p>
             </div>
           </div>
+
+          {/* Search Trigger */}
+          <button
+            onClick={() => setCommandPaletteOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 text-sm text-muted-foreground bg-muted/50 rounded-md hover:bg-muted transition-colors ml-4"
+          >
+            <Search className="h-4 w-4" />
+            <span className="hidden md:inline">Search...</span>
+            <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border bg-background px-1.5 text-xs">
+              <span className="text-xs">{isMac ? '⌘' : 'Ctrl+'}</span>K
+            </kbd>
+          </button>
         </div>
 
         {/* User Actions */}

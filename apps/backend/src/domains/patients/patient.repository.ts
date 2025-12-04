@@ -237,23 +237,28 @@ export class PatientRepository extends BaseRepository<Patient, DbPatient> {
 
 
   /**
-   * Search patients by name
+   * Search patients by name or MRN
    */
   async searchByName(
     searchTerm: string,
-    organizationId: string
+    organizationId: string,
+    limit: number = 10
   ): Promise<Patient[]> {
+    // Escape LIKE wildcards to prevent unintended pattern matching
+    const escapedTerm = searchTerm.replace(/[%_]/g, '\\$&');
+
     const result = await query(
       `SELECT * FROM ${this.tableName}
        WHERE organization_id = $1
        AND (
-         LOWER(first_name) LIKE LOWER($2) OR
-         LOWER(last_name) LIKE LOWER($2) OR
-         LOWER(first_name || ' ' || last_name) LIKE LOWER($2)
+         LOWER(first_name) LIKE LOWER($2) ESCAPE '\\' OR
+         LOWER(last_name) LIKE LOWER($2) ESCAPE '\\' OR
+         LOWER(first_name || ' ' || last_name) LIKE LOWER($2) ESCAPE '\\' OR
+         LOWER(medical_record_number) LIKE LOWER($2) ESCAPE '\\'
        )
        ORDER BY last_name, first_name
-       LIMIT 50`,
-      [organizationId, `%${searchTerm}%`]
+       LIMIT $3`,
+      [organizationId, `%${escapedTerm}%`, limit]
     );
 
     return result.rows.map(row => this.mapToEntity(row));
