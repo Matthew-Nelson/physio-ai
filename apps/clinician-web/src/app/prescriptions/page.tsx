@@ -185,7 +185,7 @@ const PrescriptionCard: React.FC<{ prescription: Prescription; onStatusChange: (
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            <div className="flex items-center gap-6 text-sm text-gray-600">
+            <div className="flex flex-wrap items-center gap-4 md:gap-6 text-sm text-gray-600">
               <span className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
                 Start: {formatDate(prescription.startDate)}
@@ -354,13 +354,13 @@ const PrescriptionsPage: React.FC = () => {
   return (
     <ProtectedRoute>
       <MainLayout>
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex items-center justify-between mb-6">
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold">Exercise Prescriptions</h1>
               <p className="text-gray-600 mt-1">Manage patient exercise programs</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant={statusFilter === 'all' ? 'default' : 'outline'}
                 onClick={() => setStatusFilter('all')}

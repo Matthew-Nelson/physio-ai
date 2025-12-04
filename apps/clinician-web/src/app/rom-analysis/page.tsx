@@ -99,9 +99,9 @@ export default function ROMAnalysisPage() {
         </div>
 
         {/* Main Analysis Interface */}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {/* Camera View */}
-          <Card className="lg:col-span-2">
+          <Card className="md:col-span-1 lg:col-span-2">
             <CardHeader>
               <CardTitle>Camera View</CardTitle>
               <CardDescription>

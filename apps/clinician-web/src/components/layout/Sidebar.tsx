@@ -114,7 +114,7 @@ const bottomItems = [
 export function Sidebar({ currentPath, onNavigate, className }: SidebarProps) {
   return (
     <aside className={cn(
-      "hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 md:pt-16",
+      "hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 md:pt-16 md:z-40",
       "bg-background border-r",
       className
     )}>

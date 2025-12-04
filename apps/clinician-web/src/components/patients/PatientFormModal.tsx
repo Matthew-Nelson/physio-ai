@@ -308,7 +308,7 @@ export function PatientFormModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[95vw] sm:max-w-[600px] md:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {isEditMode ? <Edit className="h-5 w-5" /> : <User className="h-5 w-5" />}
@@ -343,7 +343,7 @@ export function PatientFormModal({
             <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
               Patient Name
             </h4>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">
                   First Name <span className="text-destructive">*</span>
@@ -401,7 +401,7 @@ export function PatientFormModal({
             <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
               Demographics
             </h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth">
                   Date of Birth <span className="text-destructive">*</span>
@@ -463,7 +463,7 @@ export function PatientFormModal({
             <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
               Contact Information
             </h4>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -535,8 +535,8 @@ export function PatientFormModal({
                   <p className="text-sm text-destructive">{errors.addressLine2.message}</p>
                 )}
               </div>
-              <div className="grid grid-cols-6 gap-4">
-                <div className="col-span-2 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-2">
                   <Label htmlFor="city">City</Label>
                   <Input
                     id="city"
@@ -549,7 +549,7 @@ export function PatientFormModal({
                     <p className="text-sm text-destructive">{errors.city.message}</p>
                   )}
                 </div>
-                <div className="col-span-2 space-y-2">
+                <div className="space-y-2">
                   <Label htmlFor="state">State</Label>
                   <Controller
                     name="state"
@@ -577,7 +577,7 @@ export function PatientFormModal({
                     <p className="text-sm text-destructive">{errors.state.message}</p>
                   )}
                 </div>
-                <div className="col-span-2 space-y-2">
+                <div className="space-y-2">
                   <Label htmlFor="zipCode">ZIP Code</Label>
                   <Input
                     id="zipCode"

@@ -322,7 +322,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
   return (
     <ProtectedRoute>
       <MainLayout>
-        <div className="container mx-auto px-4 py-8">
+        <div className="space-y-6">
           <Button
             variant="ghost"
             onClick={() => router.push('/prescriptions')}
@@ -332,7 +332,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
             Back to Prescriptions
           </Button>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
               {/* Header Card */}
@@ -353,7 +353,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
                               className="mt-1"
                             />
                           </div>
-                          <div className="grid grid-cols-2 gap-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <Label htmlFor="endDate">End Date</Label>
                               <Input
@@ -411,7 +411,7 @@ const PrescriptionDetailPage: React.FC<{ params: Promise<{ id: string }> }> = ({
                             <CardTitle className="text-2xl">{prescription.prescriptionName}</CardTitle>
                             {getStatusBadge(prescription.status)}
                           </div>
-                          <div className="flex items-center gap-6 text-sm text-gray-600">
+                          <div className="flex flex-wrap items-center gap-4 md:gap-6 text-sm text-gray-600">
                             <span className="flex items-center gap-1">
                               <Calendar className="w-4 h-4" />
                               Start: {formatDate(prescription.startDate)}

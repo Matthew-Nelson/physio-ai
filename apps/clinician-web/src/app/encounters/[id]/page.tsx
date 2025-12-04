@@ -131,7 +131,7 @@ export default function EncounterPage() {
   return (
     <ProtectedRoute>
       <MainLayout currentPath="/encounters">
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 h-[calc(100vh-8rem)]">
+        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] lg:grid-cols-[320px_1fr] gap-6 h-[calc(100vh-8rem)]">
           {/* LEFT SIDEBAR - Patient Context */}
           <aside className="border-r bg-card rounded-clinical-lg p-clinical-md space-y-clinical-lg overflow-y-auto">
             {/* Patient Header */}
@@ -217,7 +217,7 @@ export default function EncounterPage() {
           {/* MAIN AREA - SOAP Note */}
           <main className="relative bg-card rounded-clinical-lg p-clinical-md overflow-hidden flex">
             {/* SOAP Tabs - Vertical Left */}
-            <div className="w-48 flex-shrink-0 pr-clinical-md border-r">
+            <div className="w-full sm:w-48 flex-shrink-0 pr-clinical-md border-r">
               <SOAPTabGroup
                 activeSection={activeSection}
                 onSectionChange={setActiveSection}

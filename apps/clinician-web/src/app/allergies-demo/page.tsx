@@ -52,9 +52,9 @@ export default function AllergiesDemoPage() {
   return (
     <ProtectedRoute>
       <MainLayout currentPath="/allergies-demo">
-        <div className="container mx-auto px-4 py-8 max-w-7xl">
+        <div className="space-y-6">
           {/* Page Header */}
-          <div className="mb-8">
+          <div>
             <h1 className="text-3xl font-bold mb-2">Allergies & Intolerances</h1>
             <p className="text-muted-foreground">
               Manage patient allergies and intolerances with comprehensive safety features
