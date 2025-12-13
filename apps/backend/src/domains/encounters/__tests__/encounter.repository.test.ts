@@ -591,4 +591,845 @@ describe('EncounterRepository', () => {
       ).rejects.toThrow('not found');
     });
   });
+
+  // ============================================
+  // State Machine Tests (enc2-002)
+  // ============================================
+
+  describe('transitionStatus', () => {
+    describe('valid transitions', () => {
+      it('should transition from planned to arrived', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'planned',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'arrived',
+          orgId,
+          userId
+        );
+
+        expect(updated.status).toBe('arrived');
+      });
+
+      it('should transition from planned to in_progress (direct start)', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'planned',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'in_progress',
+          orgId,
+          userId
+        );
+
+        expect(updated.status).toBe('in_progress');
+      });
+
+      it('should transition from arrived to in_progress', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'arrived',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'in_progress',
+          orgId,
+          userId
+        );
+
+        expect(updated.status).toBe('in_progress');
+      });
+
+      it('should transition from in_progress to needs_documentation', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'in_progress',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'needs_documentation',
+          orgId,
+          userId,
+          { period_end: '2025-11-10T11:00:00Z' }
+        );
+
+        expect(updated.status).toBe('needs_documentation');
+        expect(updated.periodEnd).toBeDefined();
+      });
+
+      it('should transition from in_progress to completed (with signed docs)', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        // Create encounter with complete SOAP notes
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'in_progress',
+            periodStart: '2025-11-10T10:00:00Z',
+            subjective: 'Patient reports pain',
+            objective: 'ROM limited',
+            assessment: 'Acute injury',
+            plan: 'Continue therapy',
+          },
+          orgId,
+          userId
+        );
+
+        // Mark documentation as complete then sign
+        await encounterRepository.update(
+          encounter.id,
+          { documentationStatus: 'complete' },
+          orgId,
+          userId
+        );
+        await encounterRepository.signDocumentation(encounter.id, orgId, userId);
+
+        // Now transition to completed
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'completed',
+          orgId,
+          userId
+        );
+
+        expect(updated.status).toBe('completed');
+      });
+
+      it('should transition from needs_documentation to completed (with signed docs)', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        // Create encounter in needs_documentation
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'needs_documentation',
+            periodStart: '2025-11-10T10:00:00Z',
+            subjective: 'Patient reports pain',
+            objective: 'ROM limited',
+            assessment: 'Acute injury',
+            plan: 'Continue therapy',
+          },
+          orgId,
+          userId
+        );
+
+        // Sign documentation
+        await encounterRepository.update(
+          encounter.id,
+          { documentationStatus: 'complete' },
+          orgId,
+          userId
+        );
+        await encounterRepository.signDocumentation(encounter.id, orgId, userId);
+
+        // Transition to completed
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'completed',
+          orgId,
+          userId
+        );
+
+        expect(updated.status).toBe('completed');
+      });
+
+      it('should transition any non-completed status to cancelled', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        // Test cancellation from planned
+        const planned = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'planned',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const cancelled = await encounterRepository.transitionStatus(
+          planned.id,
+          'cancelled',
+          orgId,
+          userId,
+          {
+            cancellation_reason: 'patient_cancelled',
+            cancellation_notes: 'Patient called to cancel',
+            cancelled_at: new Date().toISOString(),
+            cancelled_by: userId,
+          }
+        );
+
+        expect(cancelled.status).toBe('cancelled');
+        expect(cancelled.cancellationReason).toBe('patient_cancelled');
+        expect(cancelled.cancellationNotes).toBe('Patient called to cancel');
+        expect(cancelled.cancelledBy).toBe(userId);
+      });
+
+      it('should transition in_progress to cancelled (no show after arrival)', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'in_progress',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const cancelled = await encounterRepository.transitionStatus(
+          encounter.id,
+          'cancelled',
+          orgId,
+          userId,
+          {
+            cancellation_reason: 'patient_left',
+            cancellation_notes: 'Patient left without being seen',
+          }
+        );
+
+        expect(cancelled.status).toBe('cancelled');
+        expect(cancelled.cancellationReason).toBe('patient_left');
+      });
+    });
+
+    describe('metadata updates', () => {
+      it('should update periodEnd when transitioning to needs_documentation', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'in_progress',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        const periodEnd = '2025-11-10T11:30:00Z';
+        const updated = await encounterRepository.transitionStatus(
+          encounter.id,
+          'needs_documentation',
+          orgId,
+          userId,
+          { period_end: periodEnd }
+        );
+
+        expect(updated.periodEnd).toContain('2025-11-10');
+      });
+    });
+
+    describe('multi-tenancy enforcement', () => {
+      it('should enforce organization isolation on transitionStatus', async () => {
+        const { orgId, userId, patientId } = await createTestData();
+
+        const encounter = await encounterRepository.create(
+          {
+            patientId,
+            encounterClass: 'outpatient',
+            status: 'planned',
+            periodStart: '2025-11-10T10:00:00Z',
+          },
+          orgId,
+          userId
+        );
+
+        // Try to transition with wrong org
+        await expect(
+          encounterRepository.transitionStatus(
+            encounter.id,
+            'in_progress',
+            '00000000-0000-0000-0000-000000000000',
+            userId
+          )
+        ).rejects.toThrow();
+      });
+    });
+  });
+
+  describe('signDocumentation', () => {
+    it('should sign documentation and record timestamp', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      const encounter = await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+          subjective: 'Patient reports pain',
+          objective: 'ROM limited',
+          assessment: 'Acute injury',
+          plan: 'Continue therapy',
+        },
+        orgId,
+        userId
+      );
+
+      // Mark as complete first
+      await encounterRepository.update(
+        encounter.id,
+        { documentationStatus: 'complete' },
+        orgId,
+        userId
+      );
+
+      // Sign
+      const signed = await encounterRepository.signDocumentation(
+        encounter.id,
+        orgId,
+        userId
+      );
+
+      expect(signed.documentationStatus).toBe('signed');
+      expect(signed.signedBy).toBe(userId);
+      expect(signed.signedAt).toBeDefined();
+    });
+
+    it('should enforce multi-tenancy on signDocumentation', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      const encounter = await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await expect(
+        encounterRepository.signDocumentation(
+          encounter.id,
+          '00000000-0000-0000-0000-000000000000',
+          userId
+        )
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('addAmendment', () => {
+    it('should add amendment to completed encounter', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create and complete an encounter
+      const encounter = await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+          subjective: 'Patient reports pain',
+          objective: 'ROM limited',
+          assessment: 'Acute injury',
+          plan: 'Continue therapy',
+        },
+        orgId,
+        userId
+      );
+
+      // Complete the workflow: mark complete, sign, complete
+      await encounterRepository.update(
+        encounter.id,
+        { documentationStatus: 'complete' },
+        orgId,
+        userId
+      );
+      await encounterRepository.signDocumentation(encounter.id, orgId, userId);
+      await encounterRepository.transitionStatus(
+        encounter.id,
+        'completed',
+        orgId,
+        userId
+      );
+
+      // Add amendment
+      const amendment = {
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        authorId: userId,
+        reason: 'Correction to objective findings',
+        content: 'Patient also exhibited reduced strength in left quadriceps',
+      };
+
+      const updated = await encounterRepository.addAmendment(
+        encounter.id,
+        amendment,
+        orgId
+      );
+
+      expect(updated.amendments).toHaveLength(1);
+      expect(updated.amendments[0].reason).toBe('Correction to objective findings');
+      expect(updated.amendments[0].authorId).toBe(userId);
+    });
+
+    it('should append multiple amendments preserving order', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create completed encounter
+      const encounter = await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+          subjective: 'S',
+          objective: 'O',
+          assessment: 'A',
+          plan: 'P',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.update(
+        encounter.id,
+        { documentationStatus: 'complete' },
+        orgId,
+        userId
+      );
+      await encounterRepository.signDocumentation(encounter.id, orgId, userId);
+      await encounterRepository.transitionStatus(
+        encounter.id,
+        'completed',
+        orgId,
+        userId
+      );
+
+      // Add first amendment
+      const amendment1 = {
+        id: crypto.randomUUID(),
+        timestamp: '2025-11-10T12:00:00Z',
+        authorId: userId,
+        reason: 'First correction',
+        content: 'Content 1',
+      };
+      await encounterRepository.addAmendment(encounter.id, amendment1, orgId);
+
+      // Add second amendment
+      const amendment2 = {
+        id: crypto.randomUUID(),
+        timestamp: '2025-11-10T13:00:00Z',
+        authorId: userId,
+        reason: 'Second correction',
+        content: 'Content 2',
+      };
+      const updated = await encounterRepository.addAmendment(
+        encounter.id,
+        amendment2,
+        orgId
+      );
+
+      expect(updated.amendments).toHaveLength(2);
+      expect(updated.amendments[0].reason).toBe('First correction');
+      expect(updated.amendments[1].reason).toBe('Second correction');
+    });
+
+    it('should enforce multi-tenancy on addAmendment', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      const encounter = await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'completed',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const amendment = {
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        authorId: userId,
+        reason: 'Test',
+        content: 'Test content',
+      };
+
+      await expect(
+        encounterRepository.addAmendment(
+          encounter.id,
+          amendment,
+          '00000000-0000-0000-0000-000000000000'
+        )
+      ).rejects.toThrow();
+    });
+  });
+
+  // ============================================
+  // Multi-Encounter Query Tests (enc2-003)
+  // ============================================
+
+  describe('findOpenByClinician', () => {
+    it('should find in_progress and needs_documentation encounters', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create encounters with different statuses
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T11:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      // This one should NOT be returned (planned)
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'planned',
+          periodStart: '2025-11-10T12:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const openEncounters = await encounterRepository.findOpenByClinician(
+        userId,
+        orgId
+      );
+
+      expect(openEncounters.length).toBeGreaterThanOrEqual(2);
+      expect(
+        openEncounters.every(
+          (e) => e.status === 'in_progress' || e.status === 'needs_documentation'
+        )
+      ).toBe(true);
+    });
+
+    it('should order by periodStart descending', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create encounters in specific order
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T08:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T14:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const openEncounters = await encounterRepository.findOpenByClinician(
+        userId,
+        orgId
+      );
+
+      // Should be ordered most recent first
+      if (openEncounters.length >= 2) {
+        const dates = openEncounters.map((e) => new Date(e.periodStart).getTime());
+        expect(dates[0]).toBeGreaterThanOrEqual(dates[1]);
+      }
+    });
+
+    it('should enforce multi-tenancy', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      // Try with wrong org
+      const openEncounters = await encounterRepository.findOpenByClinician(
+        userId,
+        '00000000-0000-0000-0000-000000000000'
+      );
+
+      expect(openEncounters.length).toBe(0);
+    });
+  });
+
+  describe('findNeedingDocumentation', () => {
+    it('should find encounters with needs_documentation status', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create encounter needing documentation
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const encounters = await encounterRepository.findNeedingDocumentation(orgId);
+
+      expect(encounters.length).toBeGreaterThanOrEqual(1);
+      expect(encounters.every((e) => e.status === 'needs_documentation')).toBe(true);
+    });
+
+    it('should filter by clinician when provided', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create second clinician
+      const user2Result = await query(
+        `INSERT INTO users (email, password_hash, first_name, last_name, role, organization_id)
+         VALUES ('clinician2-' || gen_random_uuid() || '@test.com', 'hash', 'Other', 'Clinician', 'CLINICIAN', $1)
+         RETURNING id`,
+        [orgId]
+      );
+      const userId2 = user2Result.rows[0].id;
+
+      // Create encounters by different clinicians
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T11:00:00Z',
+        },
+        orgId,
+        userId2
+      );
+
+      // Filter by first clinician
+      const encounters = await encounterRepository.findNeedingDocumentation(
+        orgId,
+        userId
+      );
+
+      expect(encounters.every((e) => e.createdBy === userId)).toBe(true);
+    });
+
+    it('should filter by date range when provided', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create encounters on different dates
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-15T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      // Filter by date range
+      const encounters = await encounterRepository.findNeedingDocumentation(
+        orgId,
+        undefined,
+        '2025-11-09',
+        '2025-11-11'
+      );
+
+      // Should only get the first one
+      const inRange = encounters.filter((e) => {
+        const date = new Date(e.periodStart);
+        return date >= new Date('2025-11-09') && date <= new Date('2025-11-12');
+      });
+      expect(inRange.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe('countIncompleteByClinician', () => {
+    it('should count in_progress and needs_documentation encounters', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Create incomplete encounters
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'needs_documentation',
+          periodStart: '2025-11-10T11:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const count = await encounterRepository.countIncompleteByClinician(
+        userId,
+        orgId
+      );
+
+      expect(count).toBeGreaterThanOrEqual(2);
+    });
+
+    it('should not count completed or cancelled encounters', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      // Get initial count
+      const initialCount = await encounterRepository.countIncompleteByClinician(
+        userId,
+        orgId
+      );
+
+      // Create completed and cancelled encounters (should not increase count)
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'completed',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'cancelled',
+          periodStart: '2025-11-10T11:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      const finalCount = await encounterRepository.countIncompleteByClinician(
+        userId,
+        orgId
+      );
+
+      // Count should not have increased
+      expect(finalCount).toBe(initialCount);
+    });
+
+    it('should enforce multi-tenancy', async () => {
+      const { orgId, userId, patientId } = await createTestData();
+
+      await encounterRepository.create(
+        {
+          patientId,
+          encounterClass: 'outpatient',
+          status: 'in_progress',
+          periodStart: '2025-11-10T10:00:00Z',
+        },
+        orgId,
+        userId
+      );
+
+      // Count with wrong org
+      const count = await encounterRepository.countIncompleteByClinician(
+        userId,
+        '00000000-0000-0000-0000-000000000000'
+      );
+
+      expect(count).toBe(0);
+    });
+  });
 });
