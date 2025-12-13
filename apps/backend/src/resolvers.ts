@@ -17,7 +17,9 @@ import { exerciseResolvers } from './domains/exercises';
 import { exercisePrescriptionResolvers } from './domains/exercise-prescriptions';
 import { allergyIntoleranceResolvers } from './domains/allergy-intolerances';
 import { medicationResolvers } from './domains/medications';
-// TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+import { observationResolvers } from './domains/observations';
+import { mediaAttachmentResolvers } from './domains/media-attachments';
+// TEMP DISABLED (Migration 006): Old ROM tables replaced by observations + media_attachments
 // import { romSessionResolvers } from './domains/rom-sessions';
 // import { romKeyframeResolvers } from './domains/rom-keyframes';
 
@@ -82,7 +84,13 @@ export const resolvers = {
   Medication: {
     ...medicationResolvers.Medication,
   },
-  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+  Observation: {
+    ...observationResolvers.Observation,
+  },
+  MediaAttachment: {
+    ...mediaAttachmentResolvers.MediaAttachment,
+  },
+  // TEMP DISABLED (Migration 006): Old ROM tables replaced by observations + media_attachments
   // ROMSession: {
   //   ...romSessionResolvers.ROMSession,
   // },
@@ -101,7 +109,9 @@ export const resolvers = {
     ...exercisePrescriptionResolvers.Query,
     ...allergyIntoleranceResolvers.Query,
     ...medicationResolvers.Query,
-    // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+    ...observationResolvers.Query,
+    ...mediaAttachmentResolvers.Query,
+    // TEMP DISABLED (Migration 006): Old ROM tables replaced by observations + media_attachments
     // ...romSessionResolvers.Query,
     // ...romKeyframeResolvers.Query,
   },
@@ -119,7 +129,9 @@ export const resolvers = {
     ...exercisePrescriptionResolvers.Mutation,
     ...allergyIntoleranceResolvers.Mutation,
     ...medicationResolvers.Mutation,
-    // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
+    ...observationResolvers.Mutation,
+    ...mediaAttachmentResolvers.Mutation,
+    // TEMP DISABLED (Migration 006): Old ROM tables replaced by observations + media_attachments
     // ...romSessionResolvers.Mutation,
     // ...romKeyframeResolvers.Mutation,
   },

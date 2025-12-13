@@ -323,10 +323,12 @@ Each domain follows a consistent 5-file pattern:
 - Client-side encryption (AES-256-GCM) for keyframes before transmission
 - Protected routes with JWT authentication
 
-**MediaPipe Integration**:
-- Location: `src/lib/mediapipe/use-pose-detector.ts`
-- Loads WASM from CDN (unpkg.com)
+**MediaPipe Integration** (Tasks Vision API):
+- Core: `src/lib/mediapipe/pose-landmarker.ts` - Singleton PoseLandmarker initialization
+- Hook: `src/lib/mediapipe/use-pose-landmarker.ts` - React hook with lifecycle management
+- Loads WASM from CDN (jsdelivr.net/@mediapipe/tasks-vision)
 - Detects 33 keypoints with confidence scores
+- Synchronous detection API (no callbacks)
 - Runs entirely client-side (no video transmission)
 
 **Encryption**:

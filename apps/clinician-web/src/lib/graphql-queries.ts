@@ -1301,6 +1301,149 @@ export const GET_DASHBOARD_STATS = gql`
 `;
 
 // ============================================
+// ROM OBSERVATIONS QUERIES & MUTATIONS
+// (New FHIR-aligned implementation - replaces ROM Sessions)
+// ============================================
+
+export const GET_ROM_OBSERVATIONS = gql`
+  query GetROMObservations($patientId: ID!) {
+    observationsByCategory(patientId: $patientId, category: "therapy") {
+      id
+      patientId
+      encounterId
+      category
+      observationType
+      status
+      valueQuantity
+      valueUnit
+      interpretation
+      bodySite
+      laterality
+      notes
+      observationDate
+      performer {
+        id
+        firstName
+        lastName
+      }
+      mediaAttachments {
+        id
+        mediaType
+        encryptedData
+        contentType
+        originalSizeBytes
+      }
+    }
+  }
+`;
+
+export const GET_ROM_HISTORY = gql`
+  query GetROMHistory($patientId: ID!, $movementType: String) {
+    romHistory(patientId: $patientId, movementType: $movementType) {
+      id
+      observationType
+      valueQuantity
+      valueUnit
+      interpretation
+      bodySite
+      laterality
+      observationDate
+      notes
+      performer {
+        id
+        firstName
+        lastName
+      }
+    }
+  }
+`;
+
+export const GET_LATEST_ROM_BY_MOVEMENT = gql`
+  query GetLatestROMByMovement($patientId: ID!) {
+    latestROMByMovement(patientId: $patientId) {
+      id
+      observationType
+      valueQuantity
+      interpretation
+      observationDate
+    }
+  }
+`;
+
+export const CREATE_ROM_OBSERVATION = gql`
+  mutation CreateROMObservation($input: CreateROMObservationInput!) {
+    createROMObservation(input: $input) {
+      id
+      patientId
+      observationType
+      valueQuantity
+      valueUnit
+      interpretation
+      observationDate
+    }
+  }
+`;
+
+export const CREATE_ROM_ASSESSMENT = gql`
+  mutation CreateROMAssessment($input: CreateROMAssessmentInput!) {
+    createROMAssessment(input: $input) {
+      id
+      patientId
+      observationType
+      valueQuantity
+      valueUnit
+      interpretation
+      bodySite
+      laterality
+      observationDate
+      notes
+    }
+  }
+`;
+
+export const CREATE_ROM_KEYFRAMES_BATCH = gql`
+  mutation CreateROMKeyframesBatch($input: CreateROMKeyframesBatchInput!) {
+    createROMKeyframesBatch(input: $input) {
+      id
+      observationId
+      mediaType
+      contentType
+      originalSizeBytes
+      createdAt
+    }
+  }
+`;
+
+export const GET_MEDIA_ATTACHMENT = gql`
+  query GetMediaAttachment($id: ID!) {
+    mediaAttachment(id: $id) {
+      id
+      observationId
+      mediaType
+      contentType
+      encryptedData
+      encryptionAlgorithm
+      originalSizeBytes
+      createdAt
+    }
+  }
+`;
+
+export const GET_MEDIA_ATTACHMENTS_BY_OBSERVATION = gql`
+  query GetMediaAttachmentsByObservation($observationId: ID!) {
+    mediaAttachmentsByObservation(observationId: $observationId) {
+      id
+      mediaType
+      contentType
+      encryptedData
+      encryptionAlgorithm
+      originalSizeBytes
+      createdAt
+    }
+  }
+`;
+
+// ============================================
 // AUDIT LOG QUERIES (Admin Only)
 // ============================================
 

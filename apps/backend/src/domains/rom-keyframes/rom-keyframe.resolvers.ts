@@ -16,7 +16,8 @@ import {
   GuardContext,
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
-import { NotFoundError, CreateROMKeyframesSchema } from '@physio-ai/utils';
+import { NotFoundError } from '@physio-ai/utils';
+// NOTE: CreateROMKeyframesSchema removed (Migration 006) - ROM uses Observations now
 
 type ResolverParent = unknown;
 
@@ -80,8 +81,9 @@ export const romKeyframeMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
-    // Validate input with Zod (runtime validation)
-    const validatedInput = CreateROMKeyframesSchema.parse(input) as CreateROMKeyframeInput;
+    // NOTE: Schema validation disabled (Migration 006) - ROM uses Observations now
+    // This resolver is deprecated and not registered
+    const validatedInput = input;
 
     // Verify ROM session exists and belongs to this organization
     const session = await romSessionRepository.findById(validatedInput.romSessionId, orgId);

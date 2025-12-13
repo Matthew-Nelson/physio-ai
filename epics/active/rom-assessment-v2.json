@@ -1,0 +1,388 @@
+{
+  "epic": {
+    "name": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+    "description": "Complete redesign of ROM (Range of Motion) assessment feature with AI-assisted, clinician-controlled capture workflow. DESIGN PHILOSOPHY: AI provides real-time angle calculation and feedback; clinician manually controls capture timing; review before save. KEY CHANGES: (1) Fullscreen capture mode instead of cramped modal, (2) Manual [Capture]/[Redo]/[Skip] controls instead of auto-detection, (3) Multi-movement queue for efficient assessments (3-12 movements), (4) Real-time angle display with target ranges and progress bars, (5) Review & edit screen before saving, (6) Reference images showing correct form. PRESERVES: Working MediaPipe pose detection, angle calculator, movement config registry, AES-256-GCM encryption. FHIR INTEGRATION: Measurements saved as Observations (category='rom-analysis') with MediaAttachments for keyframes. COMPETITIVE CONTEXT: Core PT EMR feature - differentiates from manual-only competitors (WebPT, TheraOffice). PRIORITY: P0 - Critical for product differentiation and clinical workflows.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P0",
+    "progress": 0.95,
+    "status": "In Progress",
+    "targetRelease": "2026-02-01",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-12-03T00:00:00.000Z",
+    "documents": [
+      {
+        "title": "ROM Feature Audit",
+        "path": "rom-assessment-v2/feature-audit.md",
+        "description": "Comprehensive audit of existing ROM implementation with UX recommendations",
+        "addedAt": "2025-12-03T00:00:00.000Z",
+        "addedBy": "claude-code"
+      }
+    ],
+    "stories": [
+      {
+        "name": "Assessment Setup Page - Movement Queue Selection",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Create the entry point for ROM assessments with patient context and movement queue selection. DELIVERABLES: (1) New page at /patients/[id]/rom-assessment with fullscreen layout, (2) Patient header showing name, DOB, and current case/encounter context, (3) Movement selection grid - checkboxes for all 9 movements organized by joint (Shoulder, Elbow, Knee, Hip), (4) Quick-select presets: 'Shoulder Screen' (flexion, abduction, ext rotation), 'Knee Screen' (flexion, extension), 'Full Upper Extremity', 'Full Lower Extremity', (5) Selected movements shown as ordered queue with drag-to-reorder, (6) 'Start Assessment' button that navigates to capture phase with selected movements in state, (7) Persist movement selection in localStorage for repeat assessments. UI: Use shadcn/ui components (Card, Checkbox, Button), TailwindCSS grid layout. STATE: Use React useState or Zustand for assessment context. TESTING: Manual test all movement selections, verify queue ordering, test preset buttons.",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-001-setup-page",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "Assessment Setup Page implemented at /patients/[id]/rom-assessment/page.tsx. Features: patient info card, movement selection by joint, quick presets (Shoulder Screen, Knee Screen, Full Upper/Lower Extremity), movement queue with ordering, localStorage persistence, Start Assessment button."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Foundation for multi-movement assessment workflow. Must be completed before capture phase can be built. Estimated 6-8 hours.",
+          "2025-12-03: Implementation complete. Created /patients/[id]/rom-assessment/page.tsx with all deliverables: patient header, movement grid by joint, 4 presets, queue preview, localStorage persistence. Ready for review."
+        ]
+      },
+      {
+        "name": "Real-time Angle Display Component",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Create reusable component showing live angle measurement with target range visualization. DELIVERABLES: (1) AngleDisplay component in src/components/rom/AngleDisplay.tsx, (2) Large angle readout (e.g., '127°') with dynamic color based on clinical range (red=severe, orange=limited, yellow=functional, green=normal), (3) Target range indicator showing min-max (e.g., 'Target: 120-180°'), (4) Visual progress bar showing current angle relative to target range, (5) Confidence indicator (high/medium/low based on pose detection confidence), (6) 'In Range' / 'Below Target' / 'Hold Steady' status text, (7) Props: currentAngle, targetMin, targetMax, confidence, movementType. INTEGRATION: Uses getClinicalInterpretation() from movement-config.ts for color/category. STYLING: Large, readable from 3-4 feet away (clinical viewing distance). TESTING: Unit tests for color logic, visual regression test for progress bar.",
+        "effort": "S",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-002-angle-display",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "AngleDisplay component implemented at src/components/rom/AngleDisplay.tsx. Features: large angle readout with clinical color coding, target range indicator, progress bar with target zone, confidence indicator (3 dots), status text, size variants."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Critical UX component - users need real-time feedback during capture. Reusable across capture and review screens. Estimated 3-4 hours.",
+          "2025-12-03: Implementation complete. Created AngleDisplay.tsx with all deliverables: dynamic colors from getClinicalInterpretation(), progress bar with target zone highlight, confidence indicator, status text. Exported via index.ts. Ready for review."
+        ]
+      },
+      {
+        "name": "Manual Capture Controls Component",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Create control panel with manual capture buttons replacing auto-detection. DELIVERABLES: (1) CaptureControls component in src/components/rom/CaptureControls.tsx, (2) Three primary actions: [Capture] (save current angle), [Redo] (discard and retry), [Skip] (skip this movement), (3) [Capture] button: Large, prominent, disabled until confidence > 0.7, shows 'Hold steady...' when angle is changing rapidly (>5° per second), (4) [Redo] button: Secondary style, clears captured data for current movement, resets to capture mode, (5) [Skip] button: Tertiary style, moves to next movement in queue without saving, (6) Keyboard shortcuts: Space = Capture, R = Redo, S = Skip, (7) Visual feedback: Button press animation, success checkmark after capture. STATE: Callbacks for onCapture(angle, frames), onRedo(), onSkip(). ACCESSIBILITY: ARIA labels, focus management, keyboard navigation. TESTING: Unit tests for disabled states, keyboard shortcut tests.",
+        "effort": "S",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-003-capture-controls",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "CaptureControls component implemented at src/components/rom/CaptureControls.tsx. Features: [Capture] button with smart disable logic, [Redo] and [Skip] buttons, keyboard shortcuts (Space/R/S), stability and ready-to-capture indicators, success animation."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Core UX change - replaces frustrating auto-detection with clinician control. Keyboard shortcuts important for workflow efficiency. Estimated 3-4 hours.",
+          "2025-12-03: Implementation complete. Created CaptureControls.tsx with all deliverables: smart capture button states, keyboard shortcuts with useEffect, stability indicators, success state animation. Exported via index.ts. Ready for review."
+        ]
+      },
+      {
+        "name": "Fullscreen Capture Screen",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Build the main capture interface combining video feed, angle display, and controls. DELIVERABLES: (1) New page/component at /patients/[id]/rom-assessment/capture (or modal with fullscreen mode), (2) Layout: Left side (70%) = video feed with skeleton overlay, Right side (30%) = movement info + angle display + controls, (3) Video feed: Full height, uses existing usePoseDetector hook, canvas overlay for skeleton, (4) Movement info panel: Current movement name, instructions, reference image placeholder, (5) Angle display: Integrate AngleDisplay component with live data from pose detector, (6) Controls: Integrate CaptureControls component, (7) Progress indicator: '1 of 3' with dots showing completed/current/pending movements, (8) Exit button: 'End Assessment' with confirmation if unsaved data, (9) Responsive: Works on 1080p and 1440p monitors (primary clinical use case). INTEGRATION: Receives movement queue from setup page via state/URL params. Uses existing pose detector, angle calculator, movement config. TESTING: Manual test full capture flow, test camera permissions, test exit confirmation.",
+        "effort": "L",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-004-capture-screen",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-10T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T14:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "Fullscreen Capture Screen implemented at src/components/rom/CaptureScreen.tsx and /patients/[id]/rom-assessment/capture/page.tsx. Features: 70/30 split layout with video feed and skeleton overlay, real-time angle display, capture controls with keyboard shortcuts, progress indicator, exit confirmation dialog, movement instructions panel. 14 tests added and passing."
+          },
+          {
+            "timestamp": "2025-12-10T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "Review",
+            "newValue": "Done",
+            "notes": "CaptureScreenV2 major upgrade: (1) Migrated from legacy @mediapipe/pose to @mediapipe/tasks-vision API, (2) Implemented 5-phase capture flow (instruction → position_check → countdown → recording → confirmation), (3) Added ready signal detection (hand-raised gesture), (4) Added position validation (ensures required landmarks visible), (5) Added countdown timer with visual feedback, (6) Continuous recording with peak angle detection. New files: CaptureScreenV2.tsx, CountdownTimer.tsx, ReferenceMedia.tsx, pose-landmarker.ts, use-pose-landmarker.ts, capture-readiness.ts, trace-logger.ts. Old CaptureScreen.tsx removed."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Main capture interface - combines all components. Largest frontend story. Estimated 8-10 hours.",
+          "2025-12-03: Implementation complete. CaptureScreen component combines video feed, skeleton overlay, AngleDisplay, CaptureControls, and movement queue navigation. Exit confirmation dialog prevents accidental data loss. 14 unit tests covering rendering, progress, navigation, and exit flow. Ready for review.",
+          "2025-12-10: Major upgrade to CaptureScreenV2 with MediaPipe Tasks Vision API migration and 5-phase capture workflow. Improved reliability and UX with ready signal detection, position validation, and countdown timer."
+        ]
+      },
+      {
+        "name": "Review & Edit Screen",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Create review screen showing all captured measurements before saving. DELIVERABLES: (1) Review screen after all movements captured (or accessible via 'Review' button), (2) Summary table: Movement name, Captured angle, Clinical interpretation (Normal/Functional/Limited/Severe), Edit button, Redo button, (3) Edit inline: Click angle to manually adjust (input field with +/- buttons), (4) Redo action: Returns to capture screen for that specific movement, (5) Add SOAP notes section: Subjective, Objective (pre-filled from measurements), Assessment (pre-filled from interpretations), Plan (free text), (6) Comparison view (future): Show previous assessment angles if available, (7) Save button: Disabled until all required movements captured, shows spinner during save, (8) Cancel button: Confirmation dialog if unsaved changes. VALIDATION: Angles must be 0-180°, at least one movement required. TESTING: Test edit flow, test redo navigation, test save with various data.",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-005-review-screen",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T18:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "ReviewScreen component implemented at src/components/rom/ReviewScreen.tsx. Features: measurement summary table with clinical interpretation, inline angle editing with +/- controls, SOAP notes section with pre-filled objective/assessment, save/cancel with confirmation dialogs, empty state handling. Review page at /patients/[id]/rom-assessment/review/page.tsx. 17 tests added and passing."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Quality control step before committing data. Allows clinician to correct AI errors. Estimated 6-8 hours.",
+          "2025-12-03: Implementation complete. Created ReviewScreen.tsx with all deliverables: summary table, inline editing, SOAP notes (pre-filled objective from measurements, auto-generated assessment from interpretations), save/cancel with confirmations. 17 unit tests covering all functionality. Ready for review."
+        ]
+      },
+      {
+        "name": "Reference Images for Movement Guidance",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Add reference images/animations showing correct form for each movement. DELIVERABLES: (1) Create/source reference images for all 9 movements (can be simple stick figures or stock images), (2) Store in public/images/rom-reference/ directory, (3) Add imagePath field to MovementConfig in movement-config.ts, (4) ReferenceImage component: Shows image with caption, expandable to larger view, (5) Integration: Display in capture screen's movement info panel, (6) Fallback: Show text instructions if image not available. IMAGE REQUIREMENTS: Clear demonstration of starting position and end position, ideally side-by-side or animated GIF. NOTE: Can use placeholder images initially and replace with professional images later. TESTING: Verify all 9 movements have images, test fallback behavior.",
+        "effort": "S",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 6,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-006-reference-images",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T18:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "ReferenceImage component implemented at src/components/rom/ReferenceImage.tsx. Features: SVG reference illustrations for all 9 movements showing start/end positions, expandable modal view with legend, compact mode for capture screen. Integrated into CaptureScreen. 7 tests added. All 88 ROM tests passing."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Helps patients position correctly. Can start with placeholder images. Estimated 2-4 hours depending on image sourcing.",
+          "2025-12-03: Implementation complete. Created ReferenceImage.tsx with SVG illustrations for all 9 movements (shoulder-flexion, shoulder-abduction, shoulder-external-rotation, shoulder-internal-rotation, elbow-flexion, knee-flexion, knee-extension, hip-flexion, hip-abduction). Each SVG shows starting position (gray dashed) and end position (green) with movement arrow (blue). Expandable modal with legend. Integrated into CaptureScreen side panel. 7 unit tests. Ready for review."
+        ]
+      },
+      {
+        "name": "Backend - Observations Domain for ROM Data",
+        "expertise": "backend",
+        "blockers": ["None"],
+        "description": "Implement Observations domain to store ROM measurements per FHIR spec. DELIVERABLES: (1) Create src/domains/observations/ with standard 5-file pattern (types, schema, repository, resolvers, tests), (2) Observation entity: id, organizationId, patientId, encounterId (optional), code (SNOMED: 'range-of-motion'), category ('rom-analysis'), status, effectiveDateTime, valueQuantity (angle + 'deg' unit), components (array for multi-part observations), derivedFrom (links to MediaAttachments), interpretation (normal/limited/etc), notes, (3) GraphQL schema: Observation type, createObservation mutation, observations query (filter by patient, category, date range), (4) Repository: Extends BaseRepository, findByPatient, findByEncounter, findByCategory, (5) Resolvers: Auth guards (requireStaff for mutations), audit logging for PHI access, organization isolation, (6) Batch creation: createROMAssessment mutation that creates multiple observations (one per movement) in single transaction. FHIR ALIGNMENT: Follow Observation resource spec, use LOINC/SNOMED codes where applicable. TESTING: Repository tests for CRUD, multi-tenancy isolation, batch creation.",
+        "effort": "L",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 7,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "rom-v2-007-observations-domain",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T20:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T20:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "Observations domain implemented. Files: observation.types.ts, observation.repository.ts, observation.schema.ts, observation.resolvers.ts, index.ts, tests. Features: FHIR-aligned schema, ROM-specific mutations (createROMObservation, createROMAssessment batch), findByCategory, findByDateRange, multi-tenancy, audit logging. 19 tests written."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Core backend work - observations table exists from migration 001, needs domain implementation. Estimated 8-12 hours including tests.",
+          "2025-12-03: Implementation complete. Created full observations domain with FHIR-aligned types, GraphQL schema with Observation type + CRUD mutations + ROM convenience methods (createROMAssessment batch), repository with findByPatient/Category/DateRange/Encounter, resolvers with auth guards and audit logging, OBSERVATION ResourceType added to audit logger. 19 comprehensive tests. Ready for review."
+        ]
+      },
+      {
+        "name": "Backend - MediaAttachments Domain for Keyframes",
+        "expertise": "backend",
+        "blockers": ["None"],
+        "description": "Implement MediaAttachments domain for encrypted keyframe storage. DELIVERABLES: (1) Create src/domains/media-attachments/ with standard 5-file pattern, (2) MediaAttachment entity: id, organizationId, observationId (FK), mediaType ('rom-keyframe', 'image', 'video', 'pdf'), contentType (MIME), encryptedData (base64), storageLocation (for S3 future), metadata (JSON: frameCount, durationMs, encryptionVersion), createdAt, createdBy, (3) GraphQL schema: MediaAttachment type, createMediaAttachment mutation, getMediaAttachment query (returns encrypted data), (4) Repository: Extends BaseRepository, findByObservation, findByPatient (via observation join), (5) Resolvers: Auth guards, audit logging (PHI access), organization isolation, (6) Size limits: Reject uploads > 10MB (keyframes should be ~100KB typical). ENCRYPTION: Backend stores pre-encrypted data from client, never decrypts. Client handles encryption/decryption. TESTING: Repository tests, verify encrypted data stored correctly, multi-tenancy tests.",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 8,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "rom-v2-008-media-attachments-domain",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T20:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T20:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "MediaAttachments domain implemented. Files: media-attachment.types.ts, media-attachment.repository.ts, media-attachment.schema.ts, media-attachment.resolvers.ts, index.ts, tests. Features: encrypted storage (AES-256-GCM default), 10MB size limit, ROM keyframe batch creation, HIPAA sensitivity levels, multi-tenancy, audit logging. 12 tests written."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Stores encrypted pose keyframes. Backend never decrypts - client handles crypto. Estimated 6-8 hours including tests.",
+          "2025-12-03: Implementation complete. Created full media-attachments domain with encrypted storage support, GraphQL schema with MediaAttachment type + CRUD mutations + ROM keyframe batch creation, repository with findByObservation/Patient/Encounter, 10MB size limit enforcement, PHI sensitivity levels, MEDIA_ATTACHMENT ResourceType added to audit logger. Integrated with Observation.mediaAttachments field resolver. 12 comprehensive tests. Ready for review."
+        ]
+      },
+      {
+        "name": "Frontend-Backend Integration - Save Assessment Flow",
+        "expertise": "fullstack",
+        "blockers": ["None"],
+        "description": "Wire up frontend to save ROM assessments via GraphQL. DELIVERABLES: (1) GraphQL queries/mutations in src/lib/graphql-queries.ts: CREATE_ROM_ASSESSMENT (batch), GET_ROM_OBSERVATIONS, GET_MEDIA_ATTACHMENT, (2) Update Review screen to call createROMAssessment on save, (3) Encryption flow: Before save, encrypt keyframes using existing keyframe-encryption.ts, include encrypted payload in createMediaAttachment input, (4) Error handling: Show toast on save failure, retry option, (5) Success flow: Navigate to patient detail page, show success toast, (6) Loading states: Disable save button during save, show progress for multi-movement save, (7) Optimistic updates: Add new observations to Apollo cache. TESTING: End-to-end test: setup -> capture -> review -> save -> verify in database. Test encryption/decryption round-trip.",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 9,
+        "status": "Done",
+        "vertical": "Fullstack",
+        "id": "rom-v2-009-integration",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T08:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T08:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "Frontend-backend integration complete. Ready for review."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Connects frontend and backend. Critical integration point. Estimated 6-8 hours.",
+          "2025-12-03: Implementation complete. Created rom-assessment-service.ts with saveROMAssessment() integrating GraphQL mutations, encryption, and error handling. Updated review page with useApolloClient, toast notifications for success/error, retry functionality. Added 8 new GraphQL queries/mutations for observations and media attachments. Re-exported types from ReviewScreen for consistency. All type checks pass. Ready for review."
+        ]
+      },
+      {
+        "name": "Patient Detail - ROM History Display",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Display ROM assessment history on patient detail page. DELIVERABLES: (1) ROM History section on patient detail page (src/app/patients/[id]/page.tsx), (2) Query observations where category='rom-analysis' for patient, (3) Display as timeline or table: Date, Movements measured, Summary (e.g., 'Shoulder: Normal, Knee: Limited'), (4) Expandable row showing all measurements from that assessment, (5) 'View Details' link to replay/review screen, (6) 'New Assessment' button linking to setup page, (7) Trend indicators (future): Show improvement/decline vs previous assessment. STYLING: Consistent with existing patient detail sections. TESTING: Test with 0, 1, and multiple assessments. Test date formatting, sorting.",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 10,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-010-history-display",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T08:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T08:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "ROM history display complete. Ready for review."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Users need to see ROM history on patient page. Estimated 4-6 hours.",
+          "2025-12-03: Implementation complete. Created ROMHistorySection component with: grouped observations by date, expandable rows with detailed measurements, clinical interpretation badges (Normal/Functional/Limited/Severe), trend indicators comparing to previous assessments, New Assessment button, empty state handling. Replaced old disabled ROM section on patient detail page. Cleaned up unused imports. All type checks pass. Ready for review."
+        ]
+      },
+      {
+        "name": "ROM Replay - Keyframe Visualization",
+        "expertise": "frontend",
+        "blockers": ["None"],
+        "description": "Allow clinicians to replay captured ROM sessions with skeleton visualization. DELIVERABLES: (1) Replay page/modal accessible from ROM history, (2) Fetch encrypted keyframes via getMediaAttachment query, (3) Decrypt keyframes client-side using existing decryptKeyframes function, (4) Canvas-based skeleton visualization (can reuse drawing code from old ROMCaptureModal), (5) Playback controls: Play/Pause, speed (0.5x, 1x, 2x), scrubber/timeline, frame-by-frame step, (6) Angle overlay: Show angle at current frame, (7) Side-by-side option: Show reference image next to replay. OPTIONAL (future): Three.js 3D skeleton visualization. TESTING: Test decryption, playback controls, edge cases (empty keyframes, corrupted data).",
+        "effort": "M",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 11,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "rom-v2-011-replay",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T18:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-03T18:30:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Review",
+            "notes": "ROM Replay implemented. ROMReplayModal component with canvas skeleton visualization, playback controls (play/pause, speed 0.5x/1x/2x, frame stepping), progress scrubber, angle overlay. Integrated with ROMHistorySection via View Replay button. Decrypts keyframes client-side using decryptKeyframes function. All ROM tests passing."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-03. Allows reviewing captured sessions. Lower priority than capture flow. Estimated 6-8 hours.",
+          "2025-12-03: Implementation complete. Created ROMReplayModal.tsx with all deliverables: fetches encrypted keyframes via GET_MEDIA_ATTACHMENTS_BY_OBSERVATION query, decrypts using decryptKeyframes(), canvas skeleton visualization with landmark dots and bone connections, playback controls (play/pause/reset, 0.5x/1x/2x speed, frame stepping via SkipBack/SkipForward), progress scrubber with timeline, angle overlay with confidence indicator, movement info panel. Integrated with ROMHistorySection - View Replay button and per-observation replay buttons. Cleaned up unused imports in related files. 121 frontend tests passing. Ready for review."
+        ]
+      },
+      {
+        "name": "Video Recording (Optional Feature)",
+        "expertise": "fullstack",
+        "blockers": ["Waiting on FE - Story 4 (Capture Screen)"],
+        "description": "Add optional video recording during ROM capture for complex cases. DELIVERABLES: (1) Checkbox in capture screen: 'Record video (for documentation)', default OFF, (2) MediaRecorder implementation: VP9 codec, 2Mbps, 720p, (3) Recording indicator in UI when active, (4) Store video blob in state until save, (5) Display file size after capture (warn if >50MB), (6) Backend: S3 storage service for videos (separate story for infrastructure), (7) Upload flow: After saving observations, upload video to S3, store S3 key in MediaAttachment. NOTE: This is nice-to-have. Core ROM functionality works without video. Can be split into sub-stories if needed. TESTING: Test recording on Chrome/Firefox/Safari, test large file handling.",
+        "effort": "L",
+        "epic": "ROM Assessment 2.0 - Clinician-Controlled Capture",
+        "epicUrl": null,
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Fullstack",
+        "id": "rom-v2-012-video-recording",
+        "importedAt": "2025-12-03T00:00:00.000Z",
+        "lastModified": "2025-12-03T00:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-03. Optional feature from original epic. Lower priority - do after core flow works. Estimated 8-12 hours including S3 setup."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastImportedAt": "2025-12-03T00:00:00.000Z",
+    "lastExportedAt": null
+  }
+}

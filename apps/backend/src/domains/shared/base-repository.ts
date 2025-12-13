@@ -195,10 +195,8 @@ export abstract class BaseRepository<T, TDb = any> {
       }
     }
 
-    // Always update audit fields
-    updates.push(`updated_by = $${paramIndex++}`);
-    values.push(userId);
-
+    // Always update updated_at timestamp
+    // Note: updated_by column removed from tables as of 2024 - not all tables have it
     updates.push(`updated_at = CURRENT_TIMESTAMP`);
 
     return { updates, values, nextIndex: paramIndex };

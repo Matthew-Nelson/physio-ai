@@ -83,8 +83,8 @@ apps/clinician-web/
 │   │   ├── encryption/
 │   │   │   └── keyframe-encryption.ts # AES-256-GCM encryption
 │   │   ├── mediapipe/
-│   │   │   ├── use-pose-detector.ts  # Pose detection hook
-│   │   │   └── drawing-utils.ts      # Visualization utilities
+│   │   │   ├── pose-landmarker.ts    # MediaPipe Tasks Vision singleton
+│   │   │   └── use-pose-landmarker.ts # React hook for pose detection
 │   │   └── rom/
 │   │       ├── movement-config.ts    # Data-driven movement configs
 │   │       └── angle-calculator.ts   # Biomechanical calculations
@@ -332,50 +332,58 @@ import { MainLayout } from '@/components/layout/MainLayout';
 
 ### MediaPipe Pose Detection (ROM Capture)
 
-**Location:** `src/lib/mediapipe/use-pose-detector.ts`
+**Architecture:** MediaPipe Tasks Vision API (upgraded from legacy @mediapipe/pose)
+
+**Files:**
+- `src/lib/mediapipe/pose-landmarker.ts` - Singleton PoseLandmarker with lazy initialization
+- `src/lib/mediapipe/use-pose-landmarker.ts` - React hook with lifecycle management
+- `src/lib/rom/capture-readiness.ts` - Position validation and ready signal detection
 
 **Hook API:**
 ```typescript
-import { usePoseDetector } from '@/lib/mediapipe/use-pose-detector';
+import { usePoseLandmarker } from '@/lib/mediapipe/use-pose-landmarker';
 
 function ROMCapture() {
   const {
     isInitialized,
-    isCapturing,
+    isRunning,
+    currentFrame,
+    error,
     initialize,
     startCamera,
     stopCamera,
-    onResults,
-    dispose
-  } = usePoseDetector();
+    detectFrame,
+    cleanup,
+  } = usePoseLandmarker();
 
-  // 1. Initialize MediaPipe
+  // 1. Initialize MediaPipe (loads WASM + model)
   useEffect(() => {
-    initialize().then(() => console.log('Ready'));
-  }, []);
+    initialize();
+  }, [initialize]);
 
-  // 2. Set up results callback
-  onResults((frame: PoseFrame) => {
-    // frame.landmarks: 33 body keypoints
-    // frame.angles: calculated joint angles
-    // frame.quality: confidence metrics
-    // frame.t: timestamp
-  });
+  // 2. Start camera when initialized
+  useEffect(() => {
+    if (isInitialized && videoRef.current) {
+      startCamera(videoRef.current);
+    }
+  }, [isInitialized, startCamera]);
 
-  // 3. Start camera
-  startCamera(videoRef);
+  // 3. Access current frame (updates on each detection)
+  // currentFrame: { landmarks, timestamp, confidence }
 
   // 4. Cleanup on unmount
-  useEffect(() => () => dispose(), []);
+  useEffect(() => () => cleanup(), [cleanup]);
 }
 ```
 
 **Key Concepts:**
-- Loads MediaPipe scripts from CDN (unpkg.com)
+- Uses @mediapipe/tasks-vision (Tasks Vision API)
+- Loads WASM from CDN (jsdelivr.net)
+- Synchronous detection (no callback-based API)
 - Detects 33 landmarks (nose, shoulders, elbows, wrists, hips, knees, ankles, etc.)
 - Runs entirely client-side (no video transmission)
 - Returns confidence scores for each landmark
-- Used in `ROMCaptureModal.tsx`
+- Used in `CaptureScreenV2.tsx` with 5-phase capture workflow
 
 ### Client-Side Encryption (HIPAA Compliance)
 
@@ -776,7 +784,7 @@ const [modalOpen, setModalOpen] = useState(false);
 | Auth | `src/contexts/AuthContext.tsx` |
 | GraphQL | `src/lib/apollo-client.tsx`, `src/lib/graphql-queries.ts` |
 | Encryption | `src/lib/encryption/keyframe-encryption.ts` |
-| MediaPipe | `src/lib/mediapipe/use-pose-detector.ts` |
+| MediaPipe | `src/lib/mediapipe/pose-landmarker.ts`, `src/lib/mediapipe/use-pose-landmarker.ts` |
 | ROM Config | `src/lib/rom/movement-config.ts` |
 | Modals | `src/components/*/` (organized by feature) |
 | Global CSS | `src/app/global.css` |

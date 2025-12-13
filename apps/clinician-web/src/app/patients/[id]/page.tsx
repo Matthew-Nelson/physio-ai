@@ -19,7 +19,6 @@ import {
   Stethoscope,
   Pill,
   ClipboardList,
-  FileText,
   Loader2,
   AlertCircle,
   Edit,
@@ -36,6 +35,7 @@ import { PatientFormModal } from '../../../components/patients/PatientFormModal'
 import { CreateExercisePrescriptionModal } from '../../../components/exercises/CreateExercisePrescriptionModal';
 import { CaseFormModal } from '../../../components/cases/CaseFormModal';
 import { MedicationList } from '../../../components/medications/MedicationList';
+import { ROMHistorySection } from '../../../components/rom';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -155,9 +155,6 @@ export default function PatientDetailPage() {
 
   const patient = data.patient;
   const appointments = data.appointments || [];
-  // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments
-  // const romSessions = data.romSessions || [];
-  const romSessions: any[] = []; // TEMP: Empty array until Week 11 ROM refactor
   const prescriptions = data.exercisePrescriptions || [];
 
   // Parse medical history JSON
@@ -261,7 +258,11 @@ export default function PatientDetailPage() {
 
           {/* Quick Actions */}
           <div className="grid gap-3 md:grid-cols-3">
-            <Button size="lg" className="w-full">
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => router.push(`/patients/${patientId}/rom-assessment`)}
+            >
               <Activity className="mr-2 h-5 w-5" />
               Start ROM Assessment
             </Button>
@@ -605,108 +606,7 @@ export default function PatientDetailPage() {
             </Card>
 
             {/* ROM Assessments (Specific Measurements) */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center">
-                    <Activity className="mr-2 h-5 w-5" />
-                    ROM Assessments
-                  </CardTitle>
-                  <Button size="sm" variant="ghost">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                <CardDescription>
-                  Range of motion measurements and evaluations
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {romSessions.length > 0 ? (
-                  <div className="space-y-3">
-                    {romSessions.slice(0, 5).map((session: any) => (
-                      <div key={session.id} className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-medium capitalize">{session.jointType} ROM</p>
-                              {session.hasKeyframes && (
-                                <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
-                                  🎥 AI Capture
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {formatDate(session.sessionDate)} • {session.clinician.firstName} {session.clinician.lastName}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Keyframe Metadata (if available) */}
-                        {/* TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11) */}
-                        {session.hasKeyframes && (
-                          <div className="mb-2 p-2 bg-purple-50 rounded border border-purple-100">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">
-                                  {session.keyframeCount || 0} frames available
-                                </span>
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-6 text-xs"
-                                disabled={true}
-                                title="ROM replay temporarily disabled during refactor (Week 11)"
-                              >
-                                View Replay (Coming Soon)
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="grid grid-cols-3 gap-2 text-xs">
-                          {session.flexionDegrees && (
-                            <div>
-                              <span className="text-muted-foreground">Flexion:</span>
-                              <span className="ml-1 font-medium">{session.flexionDegrees}°</span>
-                            </div>
-                          )}
-                          {session.extensionDegrees && (
-                            <div>
-                              <span className="text-muted-foreground">Extension:</span>
-                              <span className="ml-1 font-medium">{session.extensionDegrees}°</span>
-                            </div>
-                          )}
-                          {session.abductionDegrees && (
-                            <div>
-                              <span className="text-muted-foreground">Abduction:</span>
-                              <span className="ml-1 font-medium">{session.abductionDegrees}°</span>
-                            </div>
-                          )}
-                        </div>
-                        {session.assessment && (
-                          <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
-                            Assessment: {session.assessment}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded">
-                    <h3 className="font-semibold text-yellow-900">ROM Analysis Temporarily Unavailable</h3>
-                    <p className="text-sm text-yellow-700 mt-2">
-                      ROM capture and analysis are being upgraded to align with FHIR standards.
-                      This feature will be available again in Week 11 of the implementation plan.
-                    </p>
-                    <p className="text-xs text-yellow-600 mt-3">
-                      <strong>Technical Note:</strong> Migration 006 refactored ROM data structures
-                      from rom_sessions → observations (FHIR-aligned). Frontend integration coming soon.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <ROMHistorySection patientId={patientId} />
           </div>
 
           {/* Medications Section */}
@@ -786,62 +686,8 @@ export default function PatientDetailPage() {
             </CardContent>
           </Card>
 
-          {/* Clinical Notes Section */}
-          {romSessions.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <FileText className="mr-2 h-5 w-5" />
-                  Recent SOAP Notes
-                </CardTitle>
-                <CardDescription>
-                  From ROM assessment sessions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {romSessions.slice(0, 3).map((session: any) => (
-                    session.subjective || session.objective || session.assessment || session.plan ? (
-                      <div key={session.id} className="border rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <p className="text-sm font-medium">
-                            {formatDate(session.sessionDate)} - {session.jointType}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{session.clinician.firstName} {session.clinician.lastName}</p>
-                        </div>
-                        <div className="space-y-2 text-sm">
-                          {session.subjective && (
-                            <div>
-                              <span className="font-medium text-muted-foreground">S:</span>
-                              <span className="ml-2">{session.subjective}</span>
-                            </div>
-                          )}
-                          {session.objective && (
-                            <div>
-                              <span className="font-medium text-muted-foreground">O:</span>
-                              <span className="ml-2">{session.objective}</span>
-                            </div>
-                          )}
-                          {session.assessment && (
-                            <div>
-                              <span className="font-medium text-muted-foreground">A:</span>
-                              <span className="ml-2">{session.assessment}</span>
-                            </div>
-                          )}
-                          {session.plan && (
-                            <div>
-                              <span className="font-medium text-muted-foreground">P:</span>
-                              <span className="ml-2">{session.plan}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ) : null
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          {/* Clinical Notes Section - SOAP notes now stored in observations */}
+          {/* TODO: Add SOAP notes display from observations in future iteration */}
         </div>
       </MainLayout>
 

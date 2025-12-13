@@ -11,7 +11,7 @@
  * - Client-side only (key never leaves browser)
  */
 
-import { PoseFrame } from '../mediapipe/use-pose-detector';
+import { PoseFrame } from '../mediapipe/use-pose-landmarker';
 
 /**
  * Encrypted keyframe payload

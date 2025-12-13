@@ -46,6 +46,8 @@ export default {
     '^@/(.*)$': '<rootDir>/src/$1',
     // Map .js imports to .ts files for local imports in utils library
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    // Mock CSS imports
+    '\\.css$': '<rootDir>/src/__mocks__/styleMock.ts',
   },
   transformIgnorePatterns: [
     'node_modules/(?!(.*\\.mjs$|@testing-library|@physio-ai))',

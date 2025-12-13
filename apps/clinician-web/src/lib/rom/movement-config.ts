@@ -13,7 +13,7 @@
  * - Clinical reference ranges
  */
 
-import { Landmark } from '../mediapipe/use-pose-detector';
+import { Landmark } from '../mediapipe/use-pose-landmarker';
 
 /**
  * Movement types supported by the system
@@ -802,6 +802,53 @@ export const MOVEMENT_REGISTRY: Record<MovementType, MovementConfig> = {
 };
 
 /**
+ * MediaPipe landmark index mapping for left/right swapping
+ * Left landmarks are odd indices (11, 13, 15, 23, 25, 27)
+ * Right landmarks are even indices (12, 14, 16, 24, 26, 28)
+ */
+const LANDMARK_SWAP_MAP: Record<number, number> = {
+  // Upper body
+  11: 12, 12: 11,  // Shoulder
+  13: 14, 14: 13,  // Elbow
+  15: 16, 16: 15,  // Wrist
+  17: 18, 18: 17,  // Pinky
+  19: 20, 20: 19,  // Index
+  21: 22, 22: 21,  // Thumb
+  // Lower body
+  23: 24, 24: 23,  // Hip
+  25: 26, 26: 25,  // Knee
+  27: 28, 28: 27,  // Ankle
+  29: 30, 30: 29,  // Heel
+  31: 32, 32: 31,  // Foot index
+};
+
+/**
+ * Swap a landmark index from left to right or vice versa
+ */
+function swapLandmark(index: number): number {
+  return LANDMARK_SWAP_MAP[index] ?? index;
+}
+
+/**
+ * Swap side references in instruction text (LEFT <-> RIGHT)
+ */
+function swapSideInText(text: string, toSide: 'left' | 'right'): string {
+  if (toSide === 'right') {
+    // Swap LEFT to RIGHT
+    return text
+      .replace(/\bLEFT\b/g, 'RIGHT')
+      .replace(/\bleft\b/g, 'right')
+      .replace(/\bLeft\b/g, 'Right');
+  } else {
+    // Swap RIGHT to LEFT
+    return text
+      .replace(/\bRIGHT\b/g, 'LEFT')
+      .replace(/\bright\b/g, 'left')
+      .replace(/\bRight\b/g, 'Left');
+  }
+}
+
+/**
  * Get movement configuration by ID
  */
 export function getMovementConfig(movementType: MovementType): MovementConfig {
@@ -810,6 +857,69 @@ export function getMovementConfig(movementType: MovementType): MovementConfig {
     throw new Error(`Unknown movement type: ${movementType}`);
   }
   return config;
+}
+
+/**
+ * Get movement configuration with dynamically selected side
+ * This allows clinicians to choose left or right during assessment setup
+ */
+export function getMovementConfigForSide(
+  movementType: MovementType,
+  side: 'left' | 'right'
+): MovementConfig {
+  const baseConfig = getMovementConfig(movementType);
+
+  // If side matches config default, return as-is
+  if (baseConfig.side === side || baseConfig.side === 'bilateral') {
+    return baseConfig;
+  }
+
+  // Need to swap landmarks and instructions
+  const swappedConfig: MovementConfig = {
+    ...baseConfig,
+    side,
+    angleKey: baseConfig.angleKey.replace(
+      side === 'right' ? 'left' : 'right',
+      side
+    ).replace(
+      side === 'right' ? 'Left' : 'Right',
+      side === 'right' ? 'Right' : 'Left'
+    ),
+  };
+
+  // Swap vector landmarks if present
+  if (baseConfig.vectors) {
+    swappedConfig.vectors = {
+      referenceVector: {
+        from: swapLandmark(baseConfig.vectors.referenceVector.from),
+        to: swapLandmark(baseConfig.vectors.referenceVector.to),
+      },
+      movingVector: {
+        from: swapLandmark(baseConfig.vectors.movingVector.from),
+        to: swapLandmark(baseConfig.vectors.movingVector.to),
+      },
+    };
+  }
+
+  // Swap three-point landmarks if present
+  if (baseConfig.landmarks) {
+    swappedConfig.landmarks = {
+      point1: swapLandmark(baseConfig.landmarks.point1),
+      vertex: swapLandmark(baseConfig.landmarks.vertex),
+      point2: swapLandmark(baseConfig.landmarks.point2),
+    };
+  }
+
+  // Swap side references in instructions
+  swappedConfig.instructions = {
+    setup: baseConfig.instructions.setup.map(s => swapSideInText(s, side)),
+    startingPosition: swapSideInText(baseConfig.instructions.startingPosition, side),
+    movement: swapSideInText(baseConfig.instructions.movement, side),
+    cameraPlacement: swapSideInText(baseConfig.instructions.cameraPlacement, side),
+    commonMistakes: baseConfig.instructions.commonMistakes.map(s => swapSideInText(s, side)),
+  };
+
+  return swappedConfig;
 }
 
 /**

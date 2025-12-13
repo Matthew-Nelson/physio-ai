@@ -16,11 +16,8 @@ import {
 } from '../shared/organization-guard';
 import { AuditLogger, ResourceType, AuditAction } from '../shared/audit-logger';
 import { FieldResolvers } from '../shared/field-resolver-helpers';
-import {
-  NotFoundError,
-  CreateROMSessionSchema,
-  UpdateROMSessionSchema,
-} from '@physio-ai/utils';
+import { NotFoundError } from '@physio-ai/utils';
+// NOTE: ROM schemas removed (Migration 006) - ROM uses Observations now
 
 type ResolverParent = unknown;
 
@@ -101,8 +98,9 @@ export const romSessionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
-    // Validate input with Zod (runtime validation)
-    const validatedInput = CreateROMSessionSchema.parse(input) as CreateROMSessionInput;
+    // NOTE: Schema validation disabled (Migration 006) - ROM uses Observations now
+    // This resolver is deprecated and not registered
+    const validatedInput = input;
 
     const session = await romSessionRepository.create(validatedInput, orgId, userId);
 
@@ -135,8 +133,9 @@ export const romSessionMutations = {
     const orgId = getOrganizationId(context);
     const userId = getUserId(context);
 
-    // Validate input with Zod (runtime validation)
-    const validatedInput = UpdateROMSessionSchema.parse(input) as UpdateROMSessionInput;
+    // NOTE: Schema validation disabled (Migration 006) - ROM uses Observations now
+    // This resolver is deprecated and not registered
+    const validatedInput = input;
 
     const session = await romSessionRepository.update(id, validatedInput, orgId, userId);
 

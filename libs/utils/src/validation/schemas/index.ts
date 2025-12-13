@@ -41,19 +41,8 @@ export {
   type UpdatePrescribedExerciseInput,
 } from './exercise-prescription.schema.js';
 
-// ROM Keyframe schemas
-export {
-  CreateROMKeyframesSchema,
-  type CreateROMKeyframesInput,
-} from './rom-keyframe.schema.js';
-
-// ROM Session schemas
-export {
-  CreateROMSessionSchema,
-  UpdateROMSessionSchema,
-  type CreateROMSessionInput,
-  type UpdateROMSessionInput,
-} from './rom-session.schema.js';
+// NOTE: ROM schemas removed (Migration 006) - ROM data now uses Observations + MediaAttachments
+// New ROM-related schemas will be created as part of rom-assessment-v2 epic
 
 // Exercise schemas
 export {
