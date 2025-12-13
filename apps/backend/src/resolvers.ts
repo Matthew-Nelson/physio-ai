@@ -69,6 +69,9 @@ export const resolvers = {
   Encounter: {
     ...encounterFieldResolvers.Encounter,
   },
+  EncounterAmendment: {
+    ...encounterFieldResolvers.EncounterAmendment,
+  },
   Exercise: {
     ...exerciseResolvers.Exercise,
   },

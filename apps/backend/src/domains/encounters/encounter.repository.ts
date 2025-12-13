@@ -3,6 +3,11 @@
  *
  * Data access layer for clinical encounters (USCDI v3 Data Class #5).
  * Handles CRUD operations with multi-tenancy enforcement.
+ *
+ * Status Flow (enc2-001):
+ *   planned → arrived → in_progress → needs_documentation → completed
+ *                                   ↘ completed (if documented during visit)
+ *   Any non-completed → cancelled
  */
 
 import { query } from '../../database/db';
@@ -13,6 +18,10 @@ import {
   CreateEncounterInput,
   UpdateEncounterInput,
   EncounterFilters,
+  EncounterStatus,
+  DocumentationStatus,
+  CancellationReason,
+  EncounterAmendment,
 } from './encounter.types';
 import { NotFoundError } from '@physio-ai/utils';
 
@@ -47,7 +56,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       // Classification
       encounterClass: this.mapEncounterClassFromDb(row.encounter_class),
       encounterType: row.encounter_type || undefined,
-      status: row.status as 'planned' | 'arrived' | 'in-progress' | 'finished' | 'cancelled',
+      status: row.status as EncounterStatus,
 
       // Timing
       periodStart: row.period_start.toISOString(),
@@ -66,6 +75,20 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       objective: row.objective || undefined,
       assessment: row.assessment || undefined,
       plan: row.plan || undefined,
+
+      // Documentation tracking (enc2-001)
+      documentationStatus: (row.documentation_status || 'draft') as DocumentationStatus,
+      signedAt: row.signed_at?.toISOString(),
+      signedBy: row.signed_by || undefined,
+
+      // Cancellation tracking (enc2-001)
+      cancellationReason: row.cancellation_reason as CancellationReason | undefined,
+      cancellationNotes: row.cancellation_notes || undefined,
+      cancelledAt: row.cancelled_at?.toISOString(),
+      cancelledBy: row.cancelled_by || undefined,
+
+      // Amendments (enc2-001)
+      amendments: (row.amendments as EncounterAmendment[]) || [],
 
       // Linkages
       appointmentId: row.appointment_id || undefined,
@@ -96,6 +119,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
           discharge_disposition, discharge_disposition_code,
           subjective, objective, assessment, plan,
           appointment_id, case_id,
+          documentation_status,
           created_by
         ) VALUES (
           $1, $2,
@@ -105,7 +129,8 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
           $10, $11,
           $12, $13, $14, $15,
           $16, $17,
-          $18
+          $18,
+          $19
         )
         RETURNING *`,
         [
@@ -126,7 +151,8 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
           input.plan || null, // $15
           input.appointmentId || null, // $16
           input.caseId || null, // $17
-          userId, // $18
+          'draft', // $18 - documentation_status default
+          userId, // $19
         ]
       );
 
@@ -164,6 +190,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       objective: 'objective',
       assessment: 'assessment',
       plan: 'plan',
+      documentation_status: 'documentationStatus',
       appointment_id: 'appointmentId',
       case_id: 'caseId',
     };
@@ -216,6 +243,195 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     }
   }
 
+  // ============================================
+  // enc2-001: New Status Transition Methods
+  // ============================================
+
+  /**
+   * Transition encounter status with validation
+   * Used by lifecycle mutations (start, end, cancel, complete)
+   */
+  async transitionStatus(
+    id: string,
+    newStatus: EncounterStatus,
+    organizationId: string,
+    userId: string,
+    additionalUpdates?: Record<string, unknown>
+  ): Promise<Encounter> {
+    const updates: string[] = ['status = $1', 'updated_at = CURRENT_TIMESTAMP'];
+    const values: unknown[] = [newStatus];
+    let paramIndex = 2;
+
+    // Add any additional updates (e.g., period_end, cancellation fields)
+    if (additionalUpdates) {
+      for (const [field, value] of Object.entries(additionalUpdates)) {
+        if (field.includes('_at') || field === 'period_end') {
+          updates.push(`${field} = $${paramIndex++}::timestamptz`);
+        } else if (field === 'amendments') {
+          updates.push(`${field} = $${paramIndex++}::jsonb`);
+        } else {
+          updates.push(`${field} = $${paramIndex++}`);
+        }
+        values.push(value);
+      }
+    }
+
+    values.push(id, organizationId);
+
+    const result = await query(
+      `UPDATE ${this.tableName}
+       SET ${updates.join(', ')}
+       WHERE id = $${paramIndex++} AND organization_id = $${paramIndex++}
+       RETURNING *`,
+      values
+    );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Encounter', id);
+    }
+
+    return this.mapToEntity(result.rows[0]);
+  }
+
+  /**
+   * Sign encounter documentation
+   */
+  async signDocumentation(
+    id: string,
+    organizationId: string,
+    userId: string
+  ): Promise<Encounter> {
+    const result = await query(
+      `UPDATE ${this.tableName}
+       SET documentation_status = 'signed',
+           signed_at = CURRENT_TIMESTAMP,
+           signed_by = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND organization_id = $3
+       RETURNING *`,
+      [userId, id, organizationId]
+    );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Encounter', id);
+    }
+
+    return this.mapToEntity(result.rows[0]);
+  }
+
+  /**
+   * Add amendment to completed encounter
+   */
+  async addAmendment(
+    id: string,
+    amendment: EncounterAmendment,
+    organizationId: string
+  ): Promise<Encounter> {
+    const result = await query(
+      `UPDATE ${this.tableName}
+       SET amendments = amendments || $1::jsonb,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND organization_id = $3
+       RETURNING *`,
+      [JSON.stringify([amendment]), id, organizationId]
+    );
+
+    if (result.rows.length === 0) {
+      throw new NotFoundError('Encounter', id);
+    }
+
+    return this.mapToEntity(result.rows[0]);
+  }
+
+  // ============================================
+  // enc2-003: Multi-Encounter Query Methods
+  // ============================================
+
+  /**
+   * Find all open encounters for a clinician (in_progress or needs_documentation)
+   * For the encounter switcher UI
+   */
+  async findOpenByClinician(
+    clinicianId: string,
+    organizationId: string
+  ): Promise<Encounter[]> {
+    const result = await query(
+      `SELECT * FROM ${this.tableName}
+       WHERE organization_id = $1
+         AND created_by = $2
+         AND status IN ('in_progress', 'needs_documentation')
+       ORDER BY period_start DESC`,
+      [organizationId, clinicianId]
+    );
+
+    return result.rows.map((row) => this.mapToEntity(row));
+  }
+
+  /**
+   * Find encounters needing documentation
+   * For the documentation dashboard
+   */
+  async findNeedingDocumentation(
+    organizationId: string,
+    clinicianId?: string,
+    startDate?: string,
+    endDate?: string
+  ): Promise<Encounter[]> {
+    const whereClauses: string[] = [
+      'organization_id = $1',
+      "status = 'needs_documentation'",
+    ];
+    const params: unknown[] = [organizationId];
+    let paramIndex = 2;
+
+    if (clinicianId) {
+      whereClauses.push(`created_by = $${paramIndex++}`);
+      params.push(clinicianId);
+    }
+
+    if (startDate) {
+      whereClauses.push(`period_start >= $${paramIndex++}::timestamptz`);
+      params.push(startDate);
+    }
+
+    if (endDate) {
+      whereClauses.push(`period_start <= $${paramIndex++}::timestamptz`);
+      params.push(endDate);
+    }
+
+    const result = await query(
+      `SELECT * FROM ${this.tableName}
+       WHERE ${whereClauses.join(' AND ')}
+       ORDER BY period_start ASC`, // Oldest first (FIFO)
+      params
+    );
+
+    return result.rows.map((row) => this.mapToEntity(row));
+  }
+
+  /**
+   * Count incomplete encounters for a clinician
+   * For dashboard badge
+   */
+  async countIncompleteByClinician(
+    clinicianId: string,
+    organizationId: string
+  ): Promise<number> {
+    const result = await query(
+      `SELECT COUNT(*) as count FROM ${this.tableName}
+       WHERE organization_id = $1
+         AND created_by = $2
+         AND status IN ('in_progress', 'needs_documentation')`,
+      [organizationId, clinicianId]
+    );
+
+    return parseInt(result.rows[0].count, 10);
+  }
+
+  // ============================================
+  // Existing Query Methods (unchanged)
+  // ============================================
+
   /**
    * Find encounters by patient
    */
@@ -239,7 +455,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
 
     if (filters?.encounterClass) {
       whereClauses.push(`encounter_class = $${paramIndex++}`);
-      params.push(filters.encounterClass);
+      params.push(this.mapEncounterClassToDb(filters.encounterClass));
     }
 
     if (filters?.locationId) {
@@ -250,6 +466,16 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     if (filters?.caseId) {
       whereClauses.push(`case_id = $${paramIndex++}`);
       params.push(filters.caseId);
+    }
+
+    if (filters?.clinicianId) {
+      whereClauses.push(`created_by = $${paramIndex++}`);
+      params.push(filters.clinicianId);
+    }
+
+    if (filters?.documentationStatus) {
+      whereClauses.push(`documentation_status = $${paramIndex++}`);
+      params.push(filters.documentationStatus);
     }
 
     if (filters?.startDate) {
@@ -300,7 +526,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
 
     if (filters?.encounterClass) {
       whereClauses.push(`encounter_class = $${paramIndex++}`);
-      params.push(filters.encounterClass);
+      params.push(this.mapEncounterClassToDb(filters.encounterClass));
     }
 
     if (filters?.locationId) {
@@ -311,6 +537,16 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     if (filters?.caseId) {
       whereClauses.push(`case_id = $${paramIndex++}`);
       params.push(filters.caseId);
+    }
+
+    if (filters?.clinicianId) {
+      whereClauses.push(`created_by = $${paramIndex++}`);
+      params.push(filters.clinicianId);
+    }
+
+    if (filters?.documentationStatus) {
+      whereClauses.push(`documentation_status = $${paramIndex++}`);
+      params.push(filters.documentationStatus);
     }
 
     if (filters?.startDate) {
@@ -367,15 +603,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     organizationId: string,
     limit: number = 100
   ): Promise<Encounter[]> {
-    const result = await query(
-      `SELECT * FROM ${this.tableName}
-       WHERE organization_id = $1 AND created_by = $2
-       ORDER BY period_start DESC
-       LIMIT ${limit}`,
-      [organizationId, clinicianId]
-    );
-
-    return result.rows.map((row) => this.mapToEntity(row));
+    return this.findByOrganization(organizationId, { clinicianId, limit });
   }
 
   /**
@@ -399,7 +627,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
 
     if (filters?.encounterClass) {
       whereClauses.push(`encounter_class = $${paramIndex++}`);
-      params.push(filters.encounterClass);
+      params.push(this.mapEncounterClassToDb(filters.encounterClass));
     }
 
     if (filters?.locationId) {
@@ -410,6 +638,16 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     if (filters?.caseId) {
       whereClauses.push(`case_id = $${paramIndex++}`);
       params.push(filters.caseId);
+    }
+
+    if (filters?.clinicianId) {
+      whereClauses.push(`created_by = $${paramIndex++}`);
+      params.push(filters.clinicianId);
+    }
+
+    if (filters?.documentationStatus) {
+      whereClauses.push(`documentation_status = $${paramIndex++}`);
+      params.push(filters.documentationStatus);
     }
 
     if (filters?.startDate) {

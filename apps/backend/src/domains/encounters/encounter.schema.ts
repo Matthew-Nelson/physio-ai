@@ -3,6 +3,11 @@
  *
  * USCDI v3 Data Class #5 (Encounter Information)
  * Defines types, queries, and mutations for clinical encounters.
+ *
+ * Status Flow (enc2-001):
+ *   planned → arrived → in_progress → needs_documentation → completed
+ *                                   ↘ completed (if documented during visit)
+ *   Any non-completed → cancelled
  */
 
 export const encounterSchema = `#graphql
@@ -38,16 +43,41 @@ export const encounterSchema = `#graphql
     assessment: String
     plan: String
 
+    # Documentation Tracking (enc2-001)
+    documentationStatus: DocumentationStatus!
+    signedAt: String
+    signedBy: ID
+
+    # Cancellation Tracking (enc2-001)
+    cancellationReason: CancellationReason
+    cancellationNotes: String
+    cancelledAt: String
+    cancelledBy: ID
+
+    # Amendments (enc2-001) - HIPAA: additive only
+    amendments: [EncounterAmendment!]!
+
     # Linkages (nested resolvers)
     patient: Patient!
     location: Location
     appointment: Appointment
     case: Case
+    signer: User
 
     # Metadata
     createdBy: ID!
     createdAt: String!
     updatedAt: String!
+  }
+
+  # Amendment record for post-signature corrections
+  type EncounterAmendment {
+    id: ID!
+    timestamp: String!
+    authorId: ID!
+    author: User
+    reason: String!
+    content: String!
   }
 
   enum EncounterClass {
@@ -56,12 +86,30 @@ export const encounterSchema = `#graphql
     homeHealth
   }
 
+  # Status values updated in enc2-001
   enum EncounterStatus {
     planned
     arrived
     in_progress
-    finished
+    needs_documentation
+    completed
     cancelled
+  }
+
+  # Documentation status for SOAP notes
+  enum DocumentationStatus {
+    draft
+    complete
+    signed
+  }
+
+  # Cancellation reason codes
+  enum CancellationReason {
+    no_show
+    patient_cancelled
+    clinic_cancelled
+    patient_left
+    other
   }
 
   # ============================================
@@ -101,6 +149,7 @@ export const encounterSchema = `#graphql
     objective: String
     assessment: String
     plan: String
+    documentationStatus: DocumentationStatus
     appointmentId: ID
     caseId: ID
   }
@@ -111,9 +160,21 @@ export const encounterSchema = `#graphql
     encounterClass: EncounterClass
     locationId: ID
     caseId: ID
+    clinicianId: ID
+    documentationStatus: DocumentationStatus
     startDate: String  # ISO 8601 date
     endDate: String    # ISO 8601 date
     limit: Int
+  }
+
+  input CancelEncounterInput {
+    reason: CancellationReason!
+    notes: String
+  }
+
+  input AddAmendmentInput {
+    reason: String!
+    content: String!
   }
 
   # ============================================
@@ -158,6 +219,26 @@ export const encounterSchema = `#graphql
     myEncounters(limit: Int): [Encounter!]!
 
     """
+    Get all open encounters for current clinician (in_progress or needs_documentation)
+    For the encounter switcher UI
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    myOpenEncounters: [Encounter!]!
+
+    """
+    Get encounters needing documentation, optionally filtered by clinician
+    For the documentation dashboard
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    encountersNeedingDocumentation(clinicianId: ID, startDate: String, endDate: String): [Encounter!]!
+
+    """
+    Count of incomplete encounters for current user (for dashboard badge)
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    incompleteEncountersCount: Int!
+
+    """
     Count encounters with optional filters
     Requires: CLINICIAN or CLINIC_ADMIN
     """
@@ -186,5 +267,52 @@ export const encounterSchema = `#graphql
     Requires: CLINIC_ADMIN only
     """
     deleteEncounter(id: ID!): Boolean!
+
+    # ============================================
+    # Encounter Lifecycle Mutations (enc2-001)
+    # ============================================
+
+    """
+    Start a new encounter for a patient (or transition planned/arrived to in_progress)
+    Sets periodStart to NOW(), status to in_progress
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    startEncounter(input: CreateEncounterInput!): Encounter!
+
+    """
+    End the encounter session (patient leaving, documentation not complete)
+    Transitions from in_progress to needs_documentation
+    Sets periodEnd to NOW()
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    endEncounterSession(id: ID!): Encounter!
+
+    """
+    Sign the encounter documentation
+    Sets documentation_status to 'signed', records signer and timestamp
+    Requires: CLINICIAN (must be the clinician who created the encounter)
+    """
+    signEncounterDocumentation(id: ID!): Encounter!
+
+    """
+    Complete the encounter (after signing)
+    Validates documentation is signed, transitions to completed
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    completeEncounter(id: ID!): Encounter!
+
+    """
+    Cancel an encounter
+    Records reason, notes, timestamp, and who cancelled
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    cancelEncounter(id: ID!, input: CancelEncounterInput!): Encounter!
+
+    """
+    Add an amendment to a completed encounter
+    HIPAA requirement: Amendments are additive only, original content is preserved
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    addAmendment(id: ID!, input: AddAmendmentInput!): Encounter!
   }
 `;

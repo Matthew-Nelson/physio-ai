@@ -241,6 +241,8 @@ describe('Schema Alignment - Database vs GraphQL', () => {
           'appointment',    // Resolved from appointmentId
           'createdBy',      // User resolver (not the DB column)
           'recordedByUser', // User resolver (not the DB column)
+          'signer',         // Resolved from signedBy (enc2-001)
+          'amendments',     // JSONB field (enc2-001)
         ],
         // DB fields not exposed in GraphQL
         allowedMissingGraphQLFields: ['appointmentId', 'caseId'],
