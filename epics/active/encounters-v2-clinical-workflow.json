@@ -381,6 +381,26 @@
         ]
       },
       {
+        "name": "Pull Forward Previous Encounter Data",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page"],
+        "description": "Implement 'pull forward' pattern from previous encounter (like WebPT). When starting a new encounter for a patient, auto-populate relevant data from their most recent encounter. What to pull forward: (1) Medications - 'Current medications reviewed, no changes' with list from last encounter, (2) Allergies - Same allergies with 'Reviewed' checkbox, (3) Subjective baseline - Previous chief complaint as reference (editable), (4) Active conditions/diagnoses - Pre-populated from problem list, (5) Last Objective findings - Previous ROM values shown as comparison baseline. UI: On encounter start, show 'Previous Visit' reference panel. Clinician can 'Copy to Current' or dismiss. For returning patients, Objective section shows 'Previous: Shoulder Flexion 142°' next to current input. Implementation: Query lastEncounterByPatient(patientId) on encounter start. Store previousEncounterId on new encounter for reference. Display side-by-side comparison in documentation. Benefits: Reduces redundant data entry, ensures continuity of care, matches WebPT/industry standard workflow.",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 19,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-019-pull-forward",
+        "importedAt": "2025-12-24T12:00:00.000Z",
+        "lastModified": "2025-12-24T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-24. Based on WebPT research - their 'pull forward' feature auto-populates from previous note. Key insight: clinicians review and confirm rather than re-enter. Medications/allergies just need 'reviewed, no changes' checkbox. ROM values shown as comparison baseline."
+        ]
+      },
+      {
         "name": "Documentation and Clinician Guide",
         "assignedAgent": "product-strategy-architect",
         "blockers": ["enc2-018-testing"],
@@ -388,10 +408,10 @@
         "effort": "M",
         "epic": "Encounters V2 - Real-World Clinical Workflow",
         "epicUrl": null,
-        "priorityOrder": 19,
+        "priorityOrder": 20,
         "status": "To Do",
         "vertical": "Documentation",
-        "id": "enc2-019-documentation",
+        "id": "enc2-020-documentation",
         "importedAt": "2025-12-12T12:00:00.000Z",
         "lastModified": "2025-12-12T12:00:00.000Z",
         "syncStatus": "local",
