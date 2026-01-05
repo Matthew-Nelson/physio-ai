@@ -4,7 +4,7 @@
     "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 15.4,
+    "progress": 23.1,
     "status": "In Progress",
     "targetRelease": "2025-Q1",
     "dependsOn": [],
@@ -134,14 +134,20 @@
         "name": "Build SOAP Note Editor Page",
         "assignedAgent": "frontend-architect",
         "blockers": ["enc3-005-start-visit-note-flow"],
-        "description": "Create the main documentation page at /encounters/[id]. Layout: (1) Header: Patient name, note type badge, visit date, duration, status. (2) Quick Notes section (collapsible): Text area for shorthand notes + 'Generate SOAP Note' button. Shows auto-included context (ROM data, diagnosis, goals). (3) SOAP Sections: Four editable text areas (Subjective, Objective, Assessment, Plan). Objective auto-populated with ROM measurements if available. Each section editable regardless of how it was populated. (4) Footer: Save Draft, Sign Note buttons. Features: Auto-save on blur (debounced). Visual indicator for unsaved changes. Loading state during AI generation. Dual-path UX: Use AI OR write directly - both work.",
+        "description": "Create the main documentation page at /notes/[id] (using note-centric route). Layout: (1) Header: Patient name, note type badge, visit date, duration, status. (2) Quick Notes section (collapsible): Text area for shorthand notes + 'Generate SOAP Note' button. Shows auto-included context (ROM data, diagnosis, goals). (3) SOAP Sections: Four editable text areas (Subjective, Objective, Assessment, Plan). Objective auto-populated with ROM measurements if available. Each section editable regardless of how it was populated. (4) Footer: Save Draft, Sign Note buttons. Features: Auto-save on blur (debounced). Visual indicator for unsaved changes. Loading state during AI generation. Dual-path UX: Use AI OR write directly - both work.",
         "effort": "L",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 6,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "enc3-006-soap-note-editor",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-04T22:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-006. Created SOAP Note Editor at /notes/[id] (note-centric route per user request). Features: (1) Real GraphQL data via GET_ENCOUNTER, (2) Auto-save with 2s debounce via UPDATE_ENCOUNTER_MUTATION, (3) SOAPTabGroup with completion indicators, (4) Note type badges, (5) Sign note functionality, (6) End session functionality, (7) Read-only mode after signing, (8) Patient context sidebar with visit details. Build passing. Route now /notes/[id] instead of /encounters/[id]."
+          }
+        ]
       },
       {
         "name": "Integrate AI Generate Functionality",

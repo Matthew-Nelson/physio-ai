@@ -76,8 +76,8 @@ export function StartEncounterModal({
         setEncounterClass('outpatient');
         setNoteType('daily_note');
         setSelectedCaseId('');
-        // Navigate to the encounter page
-        router.push(`/encounters/${data.startEncounter.id}`);
+        // Navigate to the note editor page
+        router.push(`/notes/${data.startEncounter.id}`);
       }
     },
     onError: (error) => {
@@ -141,7 +141,7 @@ export function StartEncounterModal({
   const handleContinueExisting = () => {
     if (existingEncounter) {
       onOpenChange(false);
-      router.push(`/encounters/${existingEncounter.id}`);
+      router.push(`/notes/${existingEncounter.id}`);
     }
   };
 
