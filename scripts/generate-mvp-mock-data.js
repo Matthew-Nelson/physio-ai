@@ -637,8 +637,109 @@ async function generateMockData() {
     console.log('      - Maria: 4 sessions (good compliance, strong performance)');
     console.log('');
 
-    // 9. Create Appointments
-    console.log('9/9 Creating appointments (linked to cases)...');
+    // 9. Create Encounters (Visit Notes)
+    console.log('9/10 Creating encounters (visit notes)...');
+
+    // Get location for encounters
+    const locationResult = await client.query(`
+      INSERT INTO locations (organization_id, name, location_type, created_by)
+      VALUES ($1, 'Main Clinic', 'outpatient-clinic', $2)
+      RETURNING id
+    `, [orgId, clinician.id]);
+    const locationId = locationResult.rows[0].id;
+
+    // Create encounters with various note types and statuses
+    await client.query(`
+      INSERT INTO encounters (
+        organization_id, patient_id, case_id, location_id,
+        encounter_class, encounter_type, note_type, status,
+        period_start, period_end,
+        subjective, objective, assessment, plan,
+        documentation_status, created_by
+      ) VALUES
+        -- Jane's initial evaluation (completed, signed)
+        ($1, $2, $3, $10, 'outpatient', 'evaluation', 'initial_evaluation', 'completed',
+         NOW() - INTERVAL '8 weeks', NOW() - INTERVAL '8 weeks' + INTERVAL '60 minutes',
+         'Patient presents 2 weeks post-op ACL reconstruction (right knee). Reports pain level 6/10 at rest, 8/10 with movement. Unable to bear full weight. Goals: return to soccer, full knee ROM, no pain with daily activities.',
+         'ROM: Flexion 85°, Extension -10°. Swelling: moderate. Gait: antalgic with crutches. Quad atrophy noted. Strength: unable to test secondary to pain. Incision healing well.',
+         'Patient is 2 weeks status post ACL reconstruction. Currently in acute/subacute phase of recovery. Limited ROM and strength as expected at this stage. Good healing, appropriate pain levels.',
+         'Begin phase 1 PT protocol: PROM, quad sets, ankle pumps, ice 20min after sessions. Continue crutch ambulation with weight bearing as tolerated. Follow-up 2x/week. Progress to phase 2 when ROM >90° flexion.',
+         'signed', $11),
+
+        -- Jane's most recent daily note (needs documentation)
+        ($1, $2, $3, $10, 'outpatient', 'follow-up', 'daily_note', 'needs_documentation',
+         NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day' + INTERVAL '45 minutes',
+         'Patient reports pain improved to 2/10. Able to walk without limp. Stairs getting easier.',
+         'ROM: Flexion 125°, Extension -3°. Quad strength 4+/5. Gait normalized. No swelling.',
+         NULL, NULL,
+         'draft', $11),
+
+        -- Robert's initial eval (completed)
+        ($1, $4, $5, $10, 'outpatient', 'evaluation', 'initial_evaluation', 'completed',
+         NOW() - INTERVAL '10 weeks', NOW() - INTERVAL '10 weeks' + INTERVAL '60 minutes',
+         'Patient presents with 6-month history of progressive left shoulder stiffness and pain. Difficulty with overhead activities, putting on jacket, reaching behind back. Pain level 7/10 with movement. Works as office manager - significant impact on work tasks.',
+         'ROM: Flexion 120°, Abduction 80°, External rotation 15°, Internal rotation to sacrum. Capsular pattern present. Pain at end ranges. No neurological deficits. Cervical spine screen negative.',
+         'Adhesive capsulitis (frozen shoulder) left shoulder, freezing stage. Classic capsular pattern restriction. Recommend aggressive conservative management before considering manipulation under anesthesia.',
+         'Physical therapy 2-3x/week for 16 weeks. Grade III-IV joint mobilizations. PROM stretching. Heat before, ice after. Home exercise program: pendulum exercises, wall slides. Consider referral for corticosteroid injection if no progress in 4 weeks.',
+         'signed', $11),
+
+        -- Robert's progress note (completed)
+        ($1, $4, $5, $10, 'outpatient', 're-evaluation', 'progress_note', 'completed',
+         NOW() - INTERVAL '5 weeks', NOW() - INTERVAL '5 weeks' + INTERVAL '45 minutes',
+         'Midpoint progress evaluation. Patient reports significant improvement in shoulder mobility. Pain now 4/10 with activity, 1/10 at rest. Able to put on jacket, reach overhead for light objects. Compliant with HEP.',
+         'ROM: Flexion 145° (improved from 120°), Abduction 110° (from 80°), External rotation 30° (from 15°). Capsular end-feel less restrictive. Strength: 4/5 all planes.',
+         'Adhesive capsulitis progressing from freezing to thawing stage. Good response to conservative management. Functional improvements noted. Continue current plan.',
+         'Continue PT 2x/week for remaining 8 weeks. Progress mobilization intensity. Add strengthening: resistance bands, light weights. Update HEP with active ROM exercises. Discharge anticipated in 8 weeks if progress continues.',
+         'signed', $11),
+
+        -- Maria's daily note (in progress - clinician currently documenting)
+        ($1, $6, $7, $10, 'outpatient', 'follow-up', 'daily_note', 'in_progress',
+         NOW() - INTERVAL '2 hours', NULL,
+         'Week 12 post-THR follow-up. Patient reports feeling very strong. No pain at rest. Mild soreness after long walks (3/10). Walking 2 miles daily. Doing home exercises 6x/week.',
+         'ROM: Flexion 110°, Extension 10°, Abduction 40°. Gait: normalized, no Trendelenburg. Stairs: independent both up and down. Balance: single leg stance 30+ seconds.',
+         NULL, NULL,
+         'draft', $11),
+
+        -- Maria's re-evaluation (completed)
+        ($1, $6, $7, $10, 'outpatient', 're-evaluation', 're_evaluation', 'completed',
+         NOW() - INTERVAL '2 weeks', NOW() - INTERVAL '2 weeks' + INTERVAL '45 minutes',
+         'Week 10 formal re-evaluation. Patient progressing well. Ambulating independently without assistive device. Pain minimal (2/10 only after prolonged activity). Ready for advanced strengthening phase.',
+         'ROM: Flexion 105°, Extension 8°, Abduction 35°. Strength: Hip flexors 4/5, abductors 4/5, extensors 4/5. Balance: good static and dynamic. Gait: symmetric, normalized stride length.',
+         'Status post right THR meeting all 10-week milestones. Ready to progress to phase 3 (advanced strengthening and return to activity preparation). Excellent rehabilitation potential.',
+         'Progress to advanced strengthening: hip bridges, clamshells with resistance, step-ups, lateral band walks. Begin return-to-activity protocol. PT 2x/week for 4 more weeks. Discuss discharge planning at next visit.',
+         'signed', $11),
+
+        -- Jane's telehealth follow-up (completed)
+        ($1, $2, $3, NULL, 'telehealth', 'follow-up', 'daily_note', 'completed',
+         NOW() - INTERVAL '2 weeks', NOW() - INTERVAL '2 weeks' + INTERVAL '30 minutes',
+         'Telehealth check-in. Patient at home, able to demonstrate exercises on camera. Reports pain 3/10 during exercises. No new concerns.',
+         'Via telehealth video: Patient demonstrated air squats with good form. Knee tracking over toes. No valgus collapse. Able to show ROM - appears >120° flexion. Movement quality improved.',
+         'Progressing well. Telehealth effective for monitoring progress and modifying home program. Ready for in-person assessment next session to test strength.',
+         'Continue current HEP. Add single-leg balance exercises. Return to clinic in 3 days for strength assessment and potential progression to resistance exercises.',
+         'signed', $11)
+    `, [
+      orgId,                     // $1
+      patientIds[0],             // $2 - Jane
+      caseIds[0],                // $3 - Jane's ACL case
+      patientIds[1],             // $4 - Robert
+      caseIds[1],                // $5 - Robert's frozen shoulder case
+      patientIds[2],             // $6 - Maria
+      caseIds[2],                // $7 - Maria's hip replacement case
+      null,                      // $8 - unused
+      null,                      // $9 - unused
+      locationId,                // $10
+      clinician.id               // $11
+    ]);
+
+    console.log('   ✅ Created 7 encounters (visit notes):');
+    console.log('      - Jane: 1 initial eval (signed), 1 daily note (needs docs), 1 telehealth (signed)');
+    console.log('      - Robert: 1 initial eval (signed), 1 progress note (signed)');
+    console.log('      - Maria: 1 daily note (in progress), 1 re-eval (signed)');
+    console.log('      - Note types used: initial_evaluation, daily_note, progress_note, re_evaluation');
+    console.log('');
+
+    // 10. Create Appointments
+    console.log('10/10 Creating appointments (linked to cases)...');
     await client.query(`
       INSERT INTO appointments (
         patient_id, clinician_id, organization_id, case_id,
@@ -671,8 +772,8 @@ async function generateMockData() {
     console.log('      - Mix of follow-ups and treatments');
     console.log('');
 
-    // 10. Create Audit Logs
-    console.log('10/10 Creating audit logs...');
+    // 11. Create Audit Logs
+    console.log('11/11 Creating audit logs...');
     const auditHash = crypto.createHash('sha256')
       .update(JSON.stringify({ action: 'mock_data_generated', timestamp: new Date(), orgId }))
       .digest('hex');
@@ -717,6 +818,7 @@ async function generateMockData() {
     console.log('   - 3 users (1 admin, 1 clinician, 1 patient portal user)');
     console.log('   - 3 patients (Jane, Robert, Maria)');
     console.log('   - 3 cases (ACL repair, frozen shoulder, hip replacement)');
+    console.log('   - 7 encounters (initial evals, daily notes, progress notes, re-evals)');
     console.log('   - 4 ROM sessions (all linked to cases with SOAP notes)');
     console.log('   - 4 exercises (2 shared + 2 org-specific)');
     console.log('   - 3 exercise prescriptions (multi-exercise programs)');
