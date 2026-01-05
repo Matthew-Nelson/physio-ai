@@ -1,0 +1,273 @@
+{
+  "epic": {
+    "name": "Encounters V3 - Note-Centric Clinical Documentation",
+    "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P0",
+    "progress": 0.0,
+    "status": "Planning",
+    "targetRelease": "2025-Q1",
+    "dependsOn": [],
+    "replacesEpic": "encounters-v2-clinical-workflow (superseded by v3 simplification)",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-12-27T12:00:00.000Z",
+    "documents": [],
+    "designDecisions": [
+      {
+        "decision": "Note-centric UI terminology",
+        "rationale": "WebPT research showed clinicians think in 'notes' not 'encounters'. Use Note/Visit Note in UI, keep Encounter in backend for FHIR compliance.",
+        "date": "2025-12-27"
+      },
+      {
+        "decision": "No global EncounterContext",
+        "rationale": "Overengineered. Each page/component can query encounters directly. Removed EncounterContext.tsx and OpenEncountersSwitcher.tsx.",
+        "date": "2025-12-27"
+      },
+      {
+        "decision": "AI-assisted documentation is optional",
+        "rationale": "Some clinicians prefer writing manually. AI is an accelerator, not a requirement. Dual-path UX: quick notes → AI generate, OR write directly in SOAP sections.",
+        "date": "2025-12-27"
+      },
+      {
+        "decision": "Note types for documentation classification",
+        "rationale": "PT documentation has distinct types (Initial Eval, Daily Note, Progress Note, Re-Eval, Discharge) with different purposes and billing implications. Simple dropdown, no automatic Medicare tracking for MVP.",
+        "date": "2025-12-27"
+      },
+      {
+        "decision": "Quick notes input for AI",
+        "rationale": "Clinicians jot shorthand notes during/after visits. AI expands these into professional SOAP documentation. System auto-includes ROM data, diagnosis, goals. Clinician provides what happened.",
+        "date": "2025-12-27"
+      }
+    ],
+    "existingBackendWork": {
+      "description": "V2 backend work is complete and will be retained. Includes migration 002, state machine, repository methods, resolvers, and 841 lines of tests.",
+      "commits": [
+        "2d209a9 - feat(encounters): Add encounter workflow enhancements (enc2-001)",
+        "3e3a252 - test(encounters): Add comprehensive state machine tests (enc2-002, enc2-003)"
+      ],
+      "includes": [
+        "Migration 002: documentation_status, signed_at, signed_by, cancellation fields, amendments JSONB",
+        "Repository: transitionStatus, signDocumentation, addAmendment, findOpenByClinician, findNeedingDocumentation",
+        "Resolvers: startEncounter, endEncounterSession, signEncounterDocumentation, completeEncounter, cancelEncounter",
+        "Tests: 841 lines of comprehensive state machine and repository tests"
+      ]
+    },
+    "stories": [
+      {
+        "name": "Add Note Type to Encounter Schema",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "Add note_type field to encounters table to classify documentation type. Migration 003: ALTER TABLE encounters ADD COLUMN note_type VARCHAR(50) DEFAULT 'daily_note' CHECK (note_type IN ('initial_evaluation', 'daily_note', 'progress_note', 're_evaluation', 'discharge_summary')). Update GraphQL schema: add NoteType enum, add noteType field to Encounter type, add noteType to StartEncounterInput. Update encounter.types.ts with NoteType type. Keep it simple - no automatic Medicare tracking or note type suggestions for MVP.",
+        "effort": "S",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 1,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc3-001-note-type-schema",
+        "aiNotes": []
+      },
+      {
+        "name": "Create AI Service Abstraction Layer",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "Create abstracted AI service for SOAP note generation that can swap providers (dev vs HIPAA-compliant prod). Location: apps/backend/src/services/ai/. Files: (1) ai-provider.interface.ts - interface AIProvider { generateText(prompt, context): Promise<string> }, (2) openai-provider.ts - development provider using OpenAI API, (3) ai-service.ts - main service that selects provider based on environment. Config: OPENAI_API_KEY env var for dev. Later: Azure OpenAI or AWS Bedrock for HIPAA-compliant prod. Include rate limiting, error handling, and response logging (without PHI in logs).",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 2,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc3-002-ai-service-layer",
+        "aiNotes": []
+      },
+      {
+        "name": "Create SOAP Context Gathering Service",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc3-002-ai-service-layer"],
+        "description": "Create service that gathers all context needed for AI SOAP generation. Location: apps/backend/src/services/ai/soap-context.service.ts. Gathers: (1) Patient: demographics, diagnosis (from case), chief complaint, goals, (2) Current encounter: note type, visit number, duration, encounter class, (3) Observations: ROM measurements from this encounter with comparison to previous, (4) Previous notes: summary of last 1-2 encounters for continuity, (5) Treatments: (placeholder for future - exercises performed, modalities). Returns structured SoapContext object. Used by AI service to build prompts.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 3,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc3-003-soap-context-service",
+        "aiNotes": []
+      },
+      {
+        "name": "Create Generate SOAP Mutation",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc3-002-ai-service-layer", "enc3-003-soap-context-service"],
+        "description": "Create GraphQL mutation for AI SOAP generation. Mutation: generateSoapNote(encounterId: ID!, quickNotes: String!): GeneratedSoapNote!. GeneratedSoapNote type: { subjective: String!, objective: String!, assessment: String!, plan: String! }. Flow: (1) Validate encounter exists and belongs to user's org, (2) Gather context via SoapContextService, (3) Build prompt with quick notes + context, (4) Call AI provider, (5) Parse response into SOAP sections, (6) Return generated sections (NOT saved - clinician reviews first). Include audit logging for AI usage. Handle AI errors gracefully with user-friendly messages.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc3-004-generate-soap-mutation",
+        "aiNotes": []
+      },
+      {
+        "name": "Simplify Start Visit Note Flow",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-001-note-type-schema"],
+        "description": "Update StartEncounterModal to simplified 'Start Visit Note' flow. Changes: (1) Title: 'Start Visit Note' (not 'Start Encounter'), (2) Add Note Type dropdown: Initial Evaluation, Daily Note (default), Progress Note, Re-Evaluation, Discharge Summary, (3) Keep existing: Visit Type (In-Person, Telehealth, Home Health), Case selection logic, (4) Remove: Any EncounterContext usage (already done), (5) On success: Navigate to /encounters/[id] for documentation. The modal should be fast - minimal fields, smart defaults. Already partially complete from v2 simplification work.",
+        "effort": "S",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 5,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-005-start-visit-note-flow",
+        "aiNotes": []
+      },
+      {
+        "name": "Build SOAP Note Editor Page",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-005-start-visit-note-flow"],
+        "description": "Create the main documentation page at /encounters/[id]. Layout: (1) Header: Patient name, note type badge, visit date, duration, status. (2) Quick Notes section (collapsible): Text area for shorthand notes + 'Generate SOAP Note' button. Shows auto-included context (ROM data, diagnosis, goals). (3) SOAP Sections: Four editable text areas (Subjective, Objective, Assessment, Plan). Objective auto-populated with ROM measurements if available. Each section editable regardless of how it was populated. (4) Footer: Save Draft, Sign Note buttons. Features: Auto-save on blur (debounced). Visual indicator for unsaved changes. Loading state during AI generation. Dual-path UX: Use AI OR write directly - both work.",
+        "effort": "L",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-006-soap-note-editor",
+        "aiNotes": []
+      },
+      {
+        "name": "Integrate AI Generate Functionality",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-004-generate-soap-mutation", "enc3-006-soap-note-editor"],
+        "description": "Wire up AI generation in SOAP Note Editor. Flow: (1) Clinician types in Quick Notes area, (2) Clicks 'Generate SOAP Note', (3) Show loading state with message ('Generating note...'), (4) Call generateSoapNote mutation, (5) Populate all four SOAP sections with response, (6) Sections become editable for review/tweaking. Error handling: Show toast on failure, allow retry. UX details: Generate button disabled if quick notes empty. After generation, scroll to Subjective section. 'Regenerate' button appears after first generation. Clear indication that output is editable ('Review and edit as needed').",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 7,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-007-ai-generate-integration",
+        "aiNotes": []
+      },
+      {
+        "name": "Auto-Populate Objective from ROM Data",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-006-soap-note-editor"],
+        "description": "When opening SOAP editor, auto-populate Objective section with ROM measurements from this encounter. Query observations linked to this encounter. Format as: 'ROM (R Shoulder): Flexion 145° (previous: 135° on 12/20), Abduction 120° (previous: 115° on 12/20)'. Include comparison to most recent previous measurement. This populates whether using AI or manual path. Clinician can edit/add to this content. If no ROM data, Objective section is blank. Future: Add other observation types (strength, functional tests) as they're captured.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 8,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-008-auto-populate-objective",
+        "aiNotes": []
+      },
+      {
+        "name": "Implement Sign and Complete Flow",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-006-soap-note-editor"],
+        "description": "Implement the sign and complete workflow. 'Sign Note' button: (1) Validate all SOAP sections have content (warn if empty, allow override), (2) Call signEncounterDocumentation mutation, (3) Call completeEncounter mutation, (4) Show success toast, (5) Navigate to patient page or documentation dashboard. After signed: Note becomes read-only with signed timestamp and clinician name displayed. 'Add Amendment' option available for corrections (uses existing amendment flow from v2 backend). UI shows clear signed state with checkmark and 'Signed by Dr. Smith on Dec 27, 2024 at 3:45 PM'.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 9,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-009-sign-complete-flow",
+        "aiNotes": []
+      },
+      {
+        "name": "Build Notes Needing Attention Dashboard",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-006-soap-note-editor"],
+        "description": "Create dashboard showing notes that need documentation or signature. Location: /documentation or tab in main dashboard. Query: encountersNeedingDocumentation (from v2 backend). Display: List of notes with patient name, date, time since visit ended, note type, status (needs_documentation vs draft). Sort by oldest first (catch up on backlog). Click to open SOAP editor. Stats at top: 'X notes need attention', 'Oldest: 3 hours ago'. Empty state: 'All caught up!' Badge in sidebar nav showing count. Polling: Refresh every 60 seconds.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-010-documentation-dashboard",
+        "aiNotes": []
+      },
+      {
+        "name": "Update Patient Page Encounters Section",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc3-006-soap-note-editor"],
+        "description": "Update the Encounters section on patient detail page. Already partially done from v2 work. Changes: (1) Rename to 'Visit Notes' in UI, (2) Show note type badge on each note, (3) Click navigates to SOAP editor for that note, (4) 'Start Visit Note' button opens StartEncounterModal, (5) Show draft/signed status clearly, (6) If open note exists (in_progress/needs_documentation), highlight it and show 'Continue' button. Query encounters for this patient, display recent 5-10, link to full list.",
+        "effort": "S",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc3-011-patient-page-notes",
+        "aiNotes": []
+      },
+      {
+        "name": "Create AI Prompt Templates",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc3-003-soap-context-service"],
+        "description": "Create well-engineered prompt templates for SOAP generation. Location: apps/backend/src/services/ai/prompts/. Different templates per note type: (1) initial-evaluation.prompt.ts - comprehensive, includes history, baseline, goals, (2) daily-note.prompt.ts - focused on this session, progress-oriented, (3) progress-note.prompt.ts - evaluative, goal progress percentages, justifies continued care, (4) discharge-summary.prompt.ts - outcomes, goals met/not met, recommendations. Each prompt includes: role definition (PT documentation assistant), context injection points, output format instructions, clinical terminology guidance, instructions to not fabricate information. Test with sample inputs to validate quality.",
+        "effort": "M",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc3-012-ai-prompt-templates",
+        "aiNotes": []
+      },
+      {
+        "name": "Comprehensive Testing",
+        "assignedAgent": "qa-engineer",
+        "blockers": ["enc3-009-sign-complete-flow", "enc3-010-documentation-dashboard"],
+        "description": "Comprehensive testing of the documentation workflow. Backend tests: AI service mocking, SOAP context gathering, generate mutation, error handling. Frontend tests: SOAP editor rendering, AI generation flow, manual editing, sign flow, auto-save. E2E tests: Full workflow from start note to signed, both AI and manual paths. Edge cases: Empty quick notes, AI failure, concurrent edits, very long notes, special characters. Performance: AI generation response time, auto-save debouncing. Accessibility: Keyboard navigation in SOAP editor, screen reader support.",
+        "effort": "L",
+        "epic": "Encounters V3 - Note-Centric Clinical Documentation",
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "QA",
+        "id": "enc3-013-testing",
+        "aiNotes": []
+      }
+    ],
+    "futureConsiderations": [
+      {
+        "item": "HIPAA-compliant AI provider",
+        "description": "Swap OpenAI dev provider for Azure OpenAI or AWS Bedrock with BAA for production",
+        "priority": "Required before production"
+      },
+      {
+        "item": "Voice dictation input",
+        "description": "Allow clinicians to speak quick notes instead of typing, transcribed to text, then AI generates SOAP",
+        "priority": "High value, phase 2"
+      },
+      {
+        "item": "Treatment logging",
+        "description": "Structured capture of treatments performed (exercises, modalities, manual therapy) to feed into Objective section",
+        "priority": "Medium"
+      },
+      {
+        "item": "Medicare progress note reminders",
+        "description": "Prompt for Progress Note at visit 10, 20, etc. Track recertification dates.",
+        "priority": "Medium - after therapist feedback"
+      },
+      {
+        "item": "Note templates",
+        "description": "Saved templates for common scenarios that pre-fill portions of SOAP",
+        "priority": "Low - see if AI reduces need"
+      },
+      {
+        "item": "Copy Forward / Pull Forward",
+        "description": "Explicitly pull content from previous note as starting point. May be less needed with AI summarizing history.",
+        "priority": "Low"
+      }
+    ],
+    "outOfScope": [
+      "Automatic Medicare compliance tracking (keep simple for MVP)",
+      "Different SOAP templates per note type (AI handles variation)",
+      "Multi-clinician collaboration on same note",
+      "Integration with external EHR systems",
+      "Patient-facing documentation portal"
+    ],
+    "successMetrics": [
+      "Time to complete documentation reduced by 50%+ with AI assist",
+      "Clinicians can document a daily note in under 3 minutes",
+      "AI-generated notes require minimal editing (< 20% of text changed)",
+      "100% of notes properly linked to encounters for billing",
+      "Zero PHI sent to non-HIPAA-compliant services in production"
+    ]
+  }
+}

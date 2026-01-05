@@ -1,0 +1,632 @@
+{
+  "epic": {
+    "name": "Encounters V2 - Real-World Clinical Workflow",
+    "description": "UPDATED VERSION: Replaces encounters-clinical-documentation-system-v1 (archived). This epic implements a realistic Encounter workflow based on how PT clinics actually operate: clinicians treat multiple patients simultaneously, documentation often happens after the patient leaves, and SOAP notes are completed at end-of-day. Key differences from V1: (1) Multi-patient support - clinicians can have multiple open encounters, (2) Flexible documentation timing - 'needs_documentation' status for catch-up, (3) Explicit encounter start - clinician action, not auto-created, (4) Simpler SOAP - fields on Encounter, not separate table, (5) Encounter selector UI - choose which encounter when capturing ROM. An Encounter represents a single patient visit/session and serves as the container for all activities (ROM assessments, treatments, exercises) and documentation (SOAP notes). Used for: billing/insurance claims, legal record, clinical continuity, regulatory compliance (HIPAA, Cures Act, TEFCA).",
+    "owner": "Matthew (AI-assisted)",
+    "priority": "P0",
+    "progress": 0.33,
+    "status": "In Progress",
+    "targetRelease": "2025-Q1",
+    "dependsOn": [],
+    "optionalDependsOn": ["appointments-scheduling"],
+    "replacesEpic": "encounters-clinical-documentation-system-v1 (archived 2025-12-12)",
+    "notionUrl": null,
+    "lastSyncedAt": "2025-12-12T18:00:00.000Z",
+    "documents": [
+      {
+        "title": "V1 Epic (Archived)",
+        "path": "../archive/encounters-clinical-documentation-system-v1.json",
+        "description": "Original encounters epic, archived due to outdated workflow assumptions",
+        "addedAt": "2025-12-12T12:00:00.000Z",
+        "addedBy": "claude-code"
+      }
+    ],
+    "planningNotes": [
+      {
+        "timestamp": "2025-12-12T18:00:00.000Z",
+        "author": "claude-code",
+        "note": "Epic review completed. Key changes: (1) Added dependency on Appointments epic - enc2-007 'Check In from appointment' requires appointments UI to exist, (2) Fixed status enum - database uses 'in-progress' and 'finished', need migration to 'in_progress' and 'completed', removed 'amended' as status (amendments are tracked in JSONB array on completed encounters), (3) Reordered stories - enc2-015 (Context Provider) moved before enc2-006 (Switcher) since switcher depends on context, (4) Added enc2-003b for appointment check-in backend support, (5) Clarified enc2-005 backward compatibility - encounterId required for NEW observations only, (6) Added enc2-020 for stale encounter detection. See story aiNotes for details."
+      },
+      {
+        "timestamp": "2025-12-12T19:30:00.000Z",
+        "author": "claude-code",
+        "note": "DEPENDENCY CLARIFICATION: Encounters do NOT strictly depend on Appointments. Encounters can be started via multiple entry points: (1) Walk-in/Ad-hoc: 'Start Encounter' button on Patient Page - NO appointment required, (2) Scheduled: 'Check In' from Appointment - requires Appointments epic. This means we CAN start the Encounters epic immediately. The 'Check In from Appointment' flow (part of enc2-007) will be deferred until Appointments frontend is ready, but the core encounter workflow works without it. Changed dependsOn to empty array, added optionalDependsOn for appointments-scheduling."
+      },
+      {
+        "timestamp": "2025-12-27T12:00:00.000Z",
+        "author": "claude-code",
+        "note": "MAJOR SIMPLIFICATION based on WebPT competitive analysis. Key insights from researching market leader WebPT: (1) They use 'Note' terminology, not 'Encounter' in UI - clinicians think in notes, (2) No visible encounter state machine - just 'draft' vs 'signed', (3) No multi-patient switcher UI - just open patient's note, (4) Point-of-service documentation recommended but not enforced - 85% of providers take notes home. CHANGES: (1) REMOVED enc2-015 EncounterContext - overengineered, each component can query what it needs, (2) REMOVED enc2-006 OpenEncountersSwitcher - not needed, clinicians navigate to patient page, (3) SIMPLIFIED enc2-007 StartEncounterModal - uses direct mutation, no context dependency, uses 'Visit Note' terminology, (4) Keep encounters in backend for billing/FHIR compliance, but simplify frontend terminology to 'Notes'. This reduces complexity significantly while maintaining compliance requirements."
+      }
+    ],
+    "stories": [
+      {
+        "name": "Update Encounter Schema for Real-World Workflow",
+        "assignedAgent": "backend-architect",
+        "blockers": ["None"],
+        "description": "Update the existing encounters table and GraphQL schema to support realistic clinical workflow. SCHEMA CHANGES: (1) Add 'needs_documentation' to EncounterStatus enum. Final enum values: planned, arrived, in_progress, needs_documentation, completed, cancelled. NOTE: 'amended' is NOT a status - amendments are tracked via JSONB array on completed encounters. (2) MIGRATION REQUIRED: Rename existing status values 'in-progress' → 'in_progress' and 'finished' → 'completed' for consistency. (3) Add documentation tracking fields: documentation_status ('draft'|'complete'|'signed'), signed_at TIMESTAMPTZ, signed_by UUID. (4) Add cancellation tracking: cancellation_reason VARCHAR ('no_show'|'patient_cancelled'|'clinic_cancelled'|'patient_left'|'other'), cancellation_notes TEXT, cancelled_at TIMESTAMPTZ, cancelled_by UUID. (5) Ensure SOAP fields remain on Encounter (subjective, objective, assessment, plan) - do NOT create separate soap_notes table. (6) Add amendment support: amendments JSONB array for post-signature corrections. Each amendment: {timestamp, authorId, reason, content}. Update GraphQL schema in encounter.schema.ts. Create migration 002_encounter_workflow_enhancements.sql. Backward compatible - existing encounters default to appropriate statuses.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 1,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "enc2-001-schema-update",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-13T05:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "description",
+            "oldValue": "Original description",
+            "newValue": "Updated with status enum clarification",
+            "notes": "Clarified: (1) 'amended' is NOT a status, (2) Need migration for in-progress→in_progress and finished→completed, (3) Added specific cancellation fields"
+          },
+          {
+            "timestamp": "2025-12-13T05:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "Implementation complete. Commit: 2d209a9"
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. Key insight: SOAP stays on Encounter (simpler than V1's separate table). The 'needs_documentation' status is critical - represents patient left but notes not done. Amendment array allows corrections without complex versioning.",
+          "2025-12-12T18:00:00.000Z - Updated to clarify status enum. Database currently has 'in-progress' and 'finished', need migration to rename to 'in_progress' and 'completed' for GraphQL enum compatibility. Removed 'amended' as a status - amendments are JSONB array on completed encounters, not a separate state.",
+          "2025-12-13T05:00:00.000Z - ✅ COMPLETED. Implemented: (1) Migration 002 with new fields, (2) Updated encounter.types.ts with DocumentationStatus, CancellationReason, EncounterAmendment, (3) Added GraphQL schema for new enums, queries, mutations, (4) Added repository methods: transitionStatus, signDocumentation, addAmendment, findOpenByClinician, findNeedingDocumentation, countIncompleteByClinician, (5) Added resolver mutations: startEncounter, endEncounterSession, signEncounterDocumentation, completeEncounter, cancelEncounter, addAmendment. All 996 tests passing. Commit: 2d209a9"
+        ]
+      },
+      {
+        "name": "Implement Encounter Lifecycle State Machine",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc2-001-schema-update"],
+        "description": "Implement encounter state transitions with validation rules. State machine: (1) planned → arrived (patient checks in via appointment), (2) planned → in_progress (direct start without check-in), (3) arrived → in_progress (clinician starts encounter), (4) in_progress → needs_documentation (patient leaves, notes pending), (5) in_progress → completed (notes signed during visit - less common), (6) needs_documentation → completed (notes signed later - most common path), (7) any non-completed state → cancelled (with reason). Validation rules: Cannot transition to completed without documentation_status = 'signed'. Cannot transition to completed without all SOAP sections having content. Can only add amendments to completed encounters. Implement in encounter.repository.ts: transitionStatus(encounterId, newStatus, metadata). Throw descriptive errors for invalid transitions. Add audit logging for all transitions (HIPAA requirement). Write comprehensive tests: valid transitions, invalid transitions, edge cases (double transition, concurrent modification).",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 2,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "enc2-002-state-machine",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-13T05:30:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "State machine implemented in enc2-001, comprehensive tests added. Commit: 3e3a252"
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. State machine prevents invalid transitions (e.g., can't go from planned directly to completed). The needs_documentation state is the key innovation - allows patient to leave while keeping encounter 'open' for documentation.",
+          "2025-12-12T18:00:00.000Z - Added planned → in_progress direct path for ad-hoc encounters (no appointment). Clarified that completed requires signed documentation.",
+          "2025-12-13T05:30:00.000Z - ✅ COMPLETED. Core state machine implemented in enc2-001 (transitionStatus method). Added 24 comprehensive tests covering: valid transitions (planned→arrived, planned→in_progress, arrived→in_progress, in_progress→needs_documentation, in_progress→completed, needs_documentation→completed, any→cancelled), metadata updates (periodEnd on end session), multi-tenancy enforcement. All tests passing. Commit: 3e3a252"
+        ]
+      },
+      {
+        "name": "Add Multi-Encounter Query Support",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc2-001-schema-update"],
+        "description": "Add GraphQL queries to support clinicians with multiple open encounters. New queries: (1) myOpenEncounters: Returns all encounters for current clinician where status IN (in_progress, needs_documentation), ordered by periodStart DESC. Include patient name (via DataLoader), status, duration (calculated), and linked observation count. (2) encountersNeedingDocumentation(clinicianId?, dateRange?): Returns encounters in needs_documentation status, optionally filtered by clinician or date range. For 'end of day catch-up' dashboard. (3) Update existing encountersByPatient to accept status filter parameter. (4) incompleteEncountersCount: Returns count for dashboard badge/indicator. Optimize with appropriate indexes (already have idx_encounters_status, idx_encounters_created_by). Ensure multi-tenancy (organization_id filtering in all queries). Add to encounter.resolvers.ts with requireStaff auth guard.",
+        "effort": "S",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 3,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "enc2-003-multi-encounter-queries",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-13T05:30:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "Queries implemented in enc2-001, tests added. Commit: 3e3a252"
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. These queries power the multi-patient UI. myOpenEncounters is called frequently (encounter switcher). encountersNeedingDocumentation powers the end-of-day dashboard.",
+          "2025-12-13T05:30:00.000Z - ✅ COMPLETED. All queries implemented in enc2-001: (1) myOpenEncounters - finds in_progress and needs_documentation encounters, ordered by periodStart DESC, (2) encountersNeedingDocumentation - filters by clinician and date range, (3) incompleteEncountersCount - dashboard badge count. Repository methods: findOpenByClinician, findNeedingDocumentation, countIncompleteByClinician. Tests added for all query methods including multi-tenancy enforcement. All tests passing. Commit: 3e3a252"
+        ]
+      },
+      {
+        "name": "Add Appointment Check-In Backend Support",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc2-001-schema-update"],
+        "description": "Update Appointments domain to support check-in flow that creates encounters. REQUIRES: Appointments & Scheduling epic must be complete first (frontend dependency). Backend changes: (1) Add 'checked_in' to AppointmentStatus enum (current: scheduled, confirmed, arrived, completed, cancelled, no_show → add checked_in between confirmed and arrived). (2) Add checked_in_at TIMESTAMPTZ field to appointments table. (3) Add checked_in_by UUID field (staff who checked in the patient). (4) Create checkInAppointment(appointmentId) mutation: Validates appointment exists and is in scheduled/confirmed status, Creates new encounter linked to appointment (sets encounter.appointment_id), Sets appointment status to 'checked_in' and timestamps, Returns both appointment and created encounter. (5) Update appointment.resolvers.ts with new mutation. (6) Add encounter field resolver to Appointment type. Migration: 002b_appointment_checkin.sql or include in 002. Tests: Check-in flow, invalid status transitions, encounter linkage.",
+        "effort": "S",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 4,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc2-003b-appointment-checkin",
+        "importedAt": "2025-12-12T18:00:00.000Z",
+        "lastModified": "2025-12-12T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story added 2025-12-12T18:00:00.000Z. This story bridges Appointments and Encounters. The checkInAppointment mutation is the primary way encounters are created in a clinic with scheduled appointments. BLOCKED BY: Appointments & Scheduling epic must provide the frontend check-in UI that calls this mutation."
+        ]
+      },
+      {
+        "name": "Create Start/End Encounter Mutations",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc2-002-state-machine"],
+        "description": "Create mutations for explicit encounter lifecycle management. Mutations: (1) startEncounter(input: StartEncounterInput): Creates new encounter OR transitions existing planned/arrived encounter to in_progress. Input: patientId (required), appointmentId (optional - links to appointment), caseId (optional), locationId (optional), encounterClass (required: outpatient|telehealth|homeHealth). Sets periodStart to NOW(), status to in_progress, createdBy to current user. If appointmentId provided, validate appointment belongs to same patient. (2) endEncounterSession(id): Transitions from in_progress to needs_documentation. Sets periodEnd to NOW(). Used when patient physically leaves but documentation not complete. (3) completeEncounter(id): Validates documentation_status = 'signed' and SOAP sections filled, transitions to completed. Fails with descriptive error if validation fails. (4) signEncounterDocumentation(id): Sets documentation_status to 'signed', signed_at to NOW(), signed_by to current user. Prerequisite for completeEncounter. (5) cancelEncounter(id, reason, notes?): Transitions to cancelled, records reason and notes. (6) amendEncounter(id, input: AmendmentInput): Validates encounter is completed, appends amendment to JSONB array. All mutations: requireStaff auth, audit logging, organization guard, return updated encounter.",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 5,
+        "status": "Done",
+        "vertical": "Backend",
+        "id": "enc2-004-encounter-mutations",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-13T05:30:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-13T05:30:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "All mutations implemented in enc2-001. Commit: 2d209a9"
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. Key mutation is endEncounterSession - this is what happens when patient leaves. Separates 'patient gone' from 'documentation complete'. signEncounterDocumentation is separate from complete - allows signing before officially completing.",
+          "2025-12-12T18:00:00.000Z - Clarified startEncounter can work with or without appointmentId. If appointmentId provided, validates patient match. Added encounterClass as required input.",
+          "2025-12-13T05:30:00.000Z - ✅ COMPLETED. All 6 mutations implemented in enc2-001: (1) startEncounter - creates encounter with in_progress status, (2) endEncounterSession - transitions to needs_documentation with periodEnd, (3) completeEncounter - validates signed docs before completing, (4) signEncounterDocumentation - records signature timestamp and signer, (5) cancelEncounter - records reason, notes, timestamp, who cancelled, (6) addAmendment - appends HIPAA-compliant amendment to JSONB array. All include requireStaff auth, audit logging, organization guard. Commit: 2d209a9"
+        ]
+      },
+      {
+        "name": "Update ROM Assessment to Link to Encounters",
+        "assignedAgent": "backend-architect",
+        "blockers": ["enc2-004-encounter-mutations"],
+        "description": "Update ROM observation creation to properly link to encounters. CHANGES: (1) Update createROMObservation and createROMAssessment mutations to require encounterId for NEW observations. Return error with message 'Please start an encounter before capturing ROM assessment' if encounterId not provided. (2) Validate encounter belongs to same patient as observation. (3) Validate encounter is in valid state for adding observations: in_progress or needs_documentation. Reject if planned, arrived, completed, or cancelled. (4) Add encounter field resolver to Observation type to fetch parent encounter via DataLoader. (5) Update findByEncounter repository method to efficiently fetch all observations for an encounter. BACKWARD COMPATIBILITY: Existing observations without encounterId remain valid and queryable. The encounterId requirement only applies to NEW observations created after this change. Add database comment documenting this: 'encounter_id required for observations created after 2025-XX-XX'. FRONTEND UPDATE REQUIRED: rom-assessment-service.ts must pass encounterId from EncounterContext.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 6,
+        "status": "To Do",
+        "vertical": "Backend",
+        "id": "enc2-005-rom-encounter-link",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T18:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "description",
+            "oldValue": "Original description",
+            "newValue": "Clarified backward compatibility",
+            "notes": "Made explicit: encounterId required for NEW observations only. Existing legacy data without encounterId remains valid."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. This closes the gap identified in our discussion - ROM observations currently have optional encounterId and SOAP notes are lost. Making encounterId required ensures all ROM data is properly linked to a visit.",
+          "2025-12-12T18:00:00.000Z - Clarified backward compatibility: requirement is for NEW observations only. Legacy observations without encounterId continue to work. Added valid encounter state validation (can't add to completed encounters)."
+        ]
+      },
+      {
+        "name": "Add Encounter Context Provider",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["None"],
+        "description": "REMOVED - Determined to be overengineered after WebPT competitive analysis. Each component can query its own encounter data directly. Original description: Create React context for managing active encounter state across the app.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 7,
+        "status": "Removed",
+        "vertical": "Frontend",
+        "id": "enc2-015-encounter-context",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-27T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "priorityOrder",
+            "oldValue": "15",
+            "newValue": "7",
+            "notes": "Moved up in priority - this is foundational for other frontend stories. Switcher component (enc2-006) depends on this context."
+          },
+          {
+            "timestamp": "2025-12-16T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "EncounterContext implemented with all features: openEncounters state, selectedEncounter, localStorage persistence, 30s polling, startEncounter/endEncounterSession actions."
+          },
+          {
+            "timestamp": "2025-12-27T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "Done",
+            "newValue": "Removed",
+            "notes": "REMOVED after WebPT competitive analysis. Global encounter context is overengineered - each page/component can query encounters directly. Deleted EncounterContext.tsx."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. This context is the backbone of multi-encounter support. All components can access selected encounter via useEncounter(). Persisting to localStorage prevents losing context on refresh.",
+          "2025-12-12T18:00:00.000Z - REORDERED: Moved from priority 15 to priority 7. This is foundational - the Encounter Switcher (enc2-006) and other frontend stories depend on this context existing. Should be built first among frontend stories.",
+          "2025-12-16T12:00:00.000Z - ✅ COMPLETED. Implemented EncounterContext.tsx with: (1) openEncounters from myOpenEncounters query with 30s polling, (2) selectedEncounterId with localStorage persistence, (3) Actions: selectEncounter, clearSelection, refreshOpenEncounters, startEncounter, endEncounterSession, (4) Helpers: hasOpenEncounterForPatient, getEncounterDuration. Wrapped in layout.tsx inside AuthProvider. Build passing.",
+          "2025-12-27T12:00:00.000Z - ❌ REMOVED. After competitive analysis of WebPT (market leader), determined this is overengineering. WebPT has no global encounter context - clinicians just open patient's note. Simplification: (1) Deleted EncounterContext.tsx, (2) Patient page derives open encounter from its own query, (3) StartEncounterModal uses useMutation directly. Each component is self-contained."
+        ]
+      },
+      {
+        "name": "Build Open Encounters Sidebar/Switcher Component",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-003-multi-encounter-queries", "enc2-015-encounter-context"],
+        "description": "REMOVED - Determined to be overengineered after WebPT competitive analysis. WebPT has no switcher - clinicians just navigate to patient pages. Original description: Create UI component for managing multiple open encounters.",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 8,
+        "status": "Removed",
+        "vertical": "Frontend",
+        "id": "enc2-006-encounter-switcher",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-27T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "blockers",
+            "oldValue": "[\"enc2-003-multi-encounter-queries\"]",
+            "newValue": "[\"enc2-003-multi-encounter-queries\", \"enc2-015-encounter-context\"]",
+            "notes": "Added dependency on Encounter Context Provider"
+          },
+          {
+            "timestamp": "2025-12-16T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "To Do",
+            "newValue": "Done",
+            "notes": "OpenEncountersSwitcher component implemented with collapsible panel, encounter cards, status badges, duration display, End Session action."
+          },
+          {
+            "timestamp": "2025-12-27T12:00:00.000Z",
+            "agent": "claude-code",
+            "field": "status",
+            "oldValue": "Done",
+            "newValue": "Removed",
+            "notes": "REMOVED after WebPT competitive analysis. Global switcher is overengineered - clinicians navigate to patient pages directly. Deleted OpenEncountersSwitcher.tsx."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. This is the key UI for multi-patient support. Always visible, allows quick switching. The selectedEncounterId in context is used by ROM capture and other activities to know which encounter to link to.",
+          "2025-12-12T18:00:00.000Z - Added blocker on enc2-015 (Encounter Context). This component reads from and writes to the context, so context must exist first.",
+          "2025-12-16T12:00:00.000Z - ✅ COMPLETED. Implemented OpenEncountersSwitcher.tsx: (1) Fixed right-side panel with collapsible state, (2) Encounter cards with patient name/initials, status badge (in_progress=green, needs_documentation=amber), duration timer, (3) Select/deselect on click with visual highlight, (4) View and End Session buttons per card, (5) Start New Encounter button linking to patients page, (6) Collapse to icon with badge when minimized. Added to MainLayout.tsx. Build passing.",
+          "2025-12-27T12:00:00.000Z - ❌ REMOVED. After competitive analysis of WebPT (market leader), determined this is overengineering. WebPT has no global encounter switcher - clinicians simply navigate to patient pages. Simpler approach: (1) Patient page shows any open visit/note for that patient, (2) Encounters list can be a simple page/tab, not a persistent sidebar. Deleted OpenEncountersSwitcher.tsx and removed from MainLayout.tsx."
+        ]
+      },
+      {
+        "name": "Create Start Encounter Flow",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-004-encounter-mutations", "enc2-006-encounter-switcher"],
+        "description": "Implement the flow for starting a new encounter. MULTIPLE ENTRY POINTS: (1) FROM PATIENT PAGE (MVP - no appointments needed): 'Start Encounter' button in patient header. Opens StartEncounterModal with encounter class selector (outpatient/telehealth/homeHealth), optional case selector. Calls startEncounter mutation. On success: adds to EncounterContext, auto-selects as active, shows toast, optionally navigates to encounter detail. This supports WALK-IN patients and ad-hoc visits. (2) FROM APPOINTMENTS SCHEDULE (DEFERRED - requires Appointments epic): 'Check In' button on scheduled appointment row. Calls checkInAppointment mutation. This will be implemented when Appointments frontend is ready. EDGE CASES: If patient already has in_progress encounter, show confirmation: 'Patient already has an active encounter started at [time]. Continue with existing encounter or start a new one?' VALIDATION: Patient must exist, encounter class required. Show inline errors. MVP SCOPE: Implement entry point #1 only. Entry point #2 is deferred until Appointments epic is complete.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 9,
+        "status": "Done",
+        "vertical": "Frontend",
+        "id": "enc2-007-start-encounter-flow",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-16T12:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "blockers",
+            "oldValue": "[\"enc2-004-encounter-mutations\", \"enc2-006-encounter-switcher\"]",
+            "newValue": "[\"enc2-004-encounter-mutations\", \"enc2-006-encounter-switcher\", \"appointments-scheduling-epic\"]",
+            "notes": "Added explicit dependency on Appointments & Scheduling epic for the 'Check In from appointment' flow"
+          },
+          {
+            "timestamp": "2025-12-12T19:30:00.000Z",
+            "agent": "claude-code",
+            "field": "blockers",
+            "oldValue": "[\"enc2-004-encounter-mutations\", \"enc2-006-encounter-switcher\", \"appointments-scheduling-epic\"]",
+            "newValue": "[\"enc2-004-encounter-mutations\", \"enc2-006-encounter-switcher\"]",
+            "notes": "Removed appointments-scheduling-epic blocker. The 'Start from Patient Page' flow works without appointments. 'Check In from Appointment' flow is deferred to when Appointments epic is complete."
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. Explicit start is key to new model. Clinician consciously begins the encounter. Two paths: ad-hoc from patient page, or from scheduled appointment. Both result in open encounter ready for activities.",
+          "2025-12-12T18:00:00.000Z - CRITICAL DEPENDENCY: The 'Check In from appointment' flow requires the Appointments & Scheduling epic to be complete. That epic provides the schedule view where the Check In button lives. Added appointments-scheduling-epic to blockers.",
+          "2025-12-12T19:30:00.000Z - DEPENDENCY REMOVED: Encounters can start without appointments. The 'Start Encounter from Patient Page' flow is the MVP entry point and works for walk-ins/ad-hoc visits. The 'Check In from Appointment' flow is deferred until Appointments epic provides the frontend. This unblocks Encounters epic from waiting on Appointments.",
+          "2025-12-16T12:00:00.000Z - ✅ COMPLETED. Implemented MVP entry point #1 (Start from Patient Page): (1) StartEncounterModal with visit type selector (outpatient/telehealth/homeHealth) and optional case selection, (2) 'Start Encounter' button in patient detail header, (3) If patient has active encounter, shows 'Continue Encounter' button with duration instead, (4) Handles existing encounter edge case with alert and 'Continue Existing' option, (5) On success: auto-selects encounter in context, shows toast. Entry point #2 (Check In from Appointment) deferred. Build passing."
+        ]
+      },
+      {
+        "name": "Create Encounter Detail/Documentation Page",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-004-encounter-mutations"],
+        "description": "Create the main encounter view and documentation page at /encounters/[id]. SECTIONS: (1) HEADER: Patient name (linked to patient page), encounter date/time, status badge with color, duration timer (if in_progress), encounter class badge. Quick actions dropdown: End Session, Sign & Complete, Cancel, (2) ACTIVITIES TIMELINE: Chronological list of all activities during encounter - ROM observations, procedures (future), exercises (future). Each item shows: timestamp, type icon, summary (e.g., 'Shoulder Flexion: 142° Functional'), expandable for details. 'View Details' link for ROM opens replay modal. (3) SOAP DOCUMENTATION: Four-section editor (tabs or accordion) for Subjective, Objective, Assessment, Plan. Each section: Rich text area (or plain textarea for MVP), character count, validation indicator (empty/has content). Objective section has 'Auto-fill from activities' button. (4) SIGNATURE SECTION: When ready, prominent 'Sign Documentation' button. After signed: Shows 'Signed by [Name] on [Date/Time]', SOAP sections become read-only. (5) AMENDMENT SECTION (only if completed): Read-only SOAP with 'Add Amendment' button. Amendment form: reason (required), content (required). List of existing amendments with timestamps. FEATURES: Real-time validation highlighting empty required sections before sign. Draft indicator badge. Keyboard shortcuts: Cmd+1/2/3/4 for SOAP sections, Cmd+S to save. URL: /encounters/[id].",
+        "effort": "XL",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 10,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-008-encounter-detail-page",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. This is the main documentation interface. Key feature: auto-populated Objective from activities (ROM measurements automatically appear). Clinician can edit/enhance but doesn't start from blank."
+        ]
+      },
+      {
+        "name": "Build Documentation Needed Dashboard",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-003-multi-encounter-queries", "enc2-008-encounter-detail-page"],
+        "description": "Create dashboard for completing documentation after patients leave. LOCATION: New tab in main dashboard or dedicated /documentation page. Link in sidebar with badge count. FEATURES: (1) List of encounters in needs_documentation status for current clinician, (2) Each row shows: patient name, date, time since patient left (e.g., '2 hours ago'), activities performed summary (e.g., '3 ROM, 1 exercise'), chief complaint preview, (3) Sort by oldest first by default (FIFO - catch up on backlog), option to sort by most recent, (4) Click row to open encounter detail page for documentation, (5) Stats header: 'X encounters need documentation', 'Oldest: Y hours ago', (6) Filter by date range (today, yesterday, this week, custom). EMPTY STATE: 'All caught up!' with checkmark graphic. POLLING: Refresh every 60 seconds via encountersNeedingDocumentation query. BADGE: Show count in sidebar navigation item ('Documentation (3)' or red dot indicator).",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 11,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-009-documentation-dashboard",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. This is the 'end of day catch-up' interface. Clinicians often document after all patients are gone. Shows what needs to be done, prioritized by age. Critical for real-world workflow."
+        ]
+      },
+      {
+        "name": "Update ROM Capture to Require Active Encounter",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-005-rom-encounter-link", "enc2-015-encounter-context"],
+        "description": "Update ROM capture workflow to require and link to an active encounter. CHANGES: (1) Before navigating to ROM capture (/patients/[id]/rom-assessment), check EncounterContext for selectedEncounter. (2) If no selectedEncounter OR selectedEncounter.patientId !== current patient: Show blocking modal 'Start an encounter to capture ROM assessment' with two options: 'Start Encounter' (opens StartEncounterModal) or 'Select Existing' (if patient has open encounter from another clinician - edge case). Do NOT allow proceeding to capture without encounter. (3) If valid encounter selected: Proceed to capture. Store encounterId in assessment state. (4) Update rom-assessment-service.ts: Add encounterId to CreateROMAssessmentInput, pass from state. (5) On ROM Review screen: REMOVE full SOAP editor section. Replace with optional 'Measurement Notes' field (brief notes specific to this ROM measurement, stored on observation.notes). Full SOAP documentation is done once per encounter on the Encounter Detail page. (6) After save: Show success toast with 'View in Encounter' link that navigates to encounter detail page. FILES TO UPDATE: capture/page.tsx, review/page.tsx, rom-assessment-service.ts, CaptureScreenV2.tsx, ReviewScreen.tsx.",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 12,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-010-rom-encounter-required",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T18:00:00.000Z",
+        "syncStatus": "modified",
+        "localChanges": [
+          {
+            "timestamp": "2025-12-12T18:00:00.000Z",
+            "agent": "claude-code",
+            "field": "blockers",
+            "oldValue": "[\"enc2-005-rom-encounter-link\", \"enc2-006-encounter-switcher\"]",
+            "newValue": "[\"enc2-005-rom-encounter-link\", \"enc2-015-encounter-context\"]",
+            "notes": "Changed dependency from switcher to context - we need context to check selectedEncounter, not necessarily the switcher UI"
+          }
+        ],
+        "aiNotes": [
+          "Story created 2025-12-12. This closes the original gap - SOAP notes were being collected on ROM review but mostly lost. Now: ROM just captures measurements with optional notes, SOAP is done once per encounter on the Encounter page. Simpler, cleaner, matches clinical workflow.",
+          "2025-12-12T18:00:00.000Z - Clarified that 'Measurement Notes' are stored on observation.notes field, separate from encounter SOAP. This allows multiple ROM captures with their own notes, while SOAP is consolidated on encounter."
+        ]
+      },
+      {
+        "name": "Integrate Encounters into Patient Detail Page",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page"],
+        "description": "Update patient detail page to show encounter-centric view. CHANGES: (1) Add 'Encounters' tab/section showing all encounters for patient, grouped by date. Table columns: Date, Type (initial/follow-up), Clinician, Status badge, Duration, Activities count. Click row to open encounter detail page. (2) Update existing 'ROM History' section: Group ROM observations by encounter. Each encounter is collapsible header showing all ROM observations within it. Legacy ROM (no encounter_id - data from before this feature) shown in separate 'Unlinked Assessments' section with explanation text. (3) Add 'Start Encounter' button to patient header. Show only if no in_progress encounter exists for this patient. If in_progress encounter exists for this patient: Show banner 'Active Encounter - Started [duration] ago' with 'Continue' link to encounter detail. (4) Update patient GraphQL query to include encounters with nested observations count. BACKWARD COMPATIBILITY: Handle patients with no encounters gracefully. Handle ROM observations without encounter_id (legacy data).",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 13,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-011-patient-page-integration",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Patient page becomes encounter-aware. Historical view shows all visits. Active encounter banner provides quick access. Legacy data (pre-encounter ROM) still displays but is visually differentiated."
+        ]
+      },
+      {
+        "name": "Implement End Session and Complete Encounter Flows",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page"],
+        "description": "Implement the two ways to end an encounter. (1) END SESSION (patient leaving, notes not done): Button locations: encounter detail header, encounter switcher card menu. Confirmation dialog: 'Patient is leaving. You can complete documentation later. End session?' On confirm: Calls endEncounterSession mutation. Moves encounter from in_progress to needs_documentation. Updates EncounterContext (removes from 'active', adds to documentation queue). Shows toast 'Session ended. Complete documentation when ready.' Clears as selected encounter if it was selected. (2) COMPLETE ENCOUNTER (documentation done, ready to sign): Button in encounter detail page, prominent placement. Pre-validation: Check all SOAP sections have content. If any empty, highlight empty sections with red border, show error 'Complete all SOAP sections before signing'. If all filled and documentation_status !== 'signed': First sign (signEncounterDocumentation), then complete (completeEncounter). After sign: Show signature confirmation, SOAP becomes read-only. Shows success: 'Encounter completed and signed.' Remove from open encounters. EDGE CASES: Unsaved changes warning before end/complete. Network error handling with retry option. Prevent double-click submission.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 14,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-012-end-complete-flows",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Two distinct actions: End Session (patient leaves) vs Complete (documentation signed). Most encounters will go End Session → needs_documentation → Complete later. Some may complete immediately if clinician documents in real-time."
+        ]
+      },
+      {
+        "name": "Implement Cancel Encounter Flow",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-004-encounter-mutations"],
+        "description": "Implement encounter cancellation with reason tracking. UI: Cancel button in encounter detail header (dropdown menu) and encounter switcher card menu. Only available for non-completed encounters (planned, arrived, in_progress, needs_documentation). FLOW: (1) Click Cancel → Opens CancelEncounterModal, (2) Reason selection (required): Radio buttons for 'Patient no-show', 'Patient cancelled', 'Clinic cancelled', 'Patient left without being seen', 'Other'. (3) If 'Other' selected: Show text field for custom reason (required). (4) Optional notes field for additional context. (5) Confirm button calls cancelEncounter(id, reason, notes) mutation. (6) On success: Encounter moves to cancelled status, removed from open encounters, show toast 'Encounter cancelled'. DISPLAY: Cancelled encounters appear in patient history with 'Cancelled' badge and reason tooltip. On encounter detail page (if navigated to): Show cancelled banner with reason and timestamp. FOR APPOINTMENTS: If encounter was linked to appointment, consider updating appointment status (e.g., to no_show if reason was no-show). Analytics hook: Future feature to track cancellation rates by reason.",
+        "effort": "S",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 15,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-013-cancel-encounter",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Cancellation reasons are important for analytics (no-show tracking) and potentially billing (some clinics charge no-show fees). Reason codes allow future reporting."
+        ]
+      },
+      {
+        "name": "Implement Amendment Flow for Completed Encounters",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page"],
+        "description": "Allow amendments to completed encounters (legally required pattern for medical records). UI: On completed encounter detail page, show 'Add Amendment' button below read-only SOAP section. FLOW: (1) Click 'Add Amendment' → Opens AddAmendmentModal, (2) Reason field (required): Text input explaining why amendment is needed (e.g., 'Correction to assessment', 'Additional information received', 'Clarification requested by patient'). (3) Content field (required): Text area for the amendment content - what is being added or corrected. (4) Submit calls amendEncounter(id, { reason, content }) mutation. (5) On success: Amendment added to encounter, modal closes, page refreshes to show amendment. DISPLAY: Completed encounter shows: Original SOAP sections (read-only, clearly labeled 'Original Documentation'), 'Amendments' section below showing all amendments chronologically. Each amendment displays: Date/time, Author name, Reason, Content. Amendments cannot be edited or deleted (legal requirement - full audit trail). LEGAL COMPLIANCE: Original content is NEVER modified. Amendments are purely additive. Each amendment has full audit trail (timestamp, author). This pattern is standard in healthcare for HIPAA compliance.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 16,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-014-amendments",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Amendments are legally required - once signed, you can't change the original, only add corrections. This is simpler than V1's separate versioned soap_notes table. Just a JSONB array on the encounter."
+        ]
+      },
+      {
+        "name": "Add Auto-Save for SOAP Documentation",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page"],
+        "description": "Implement auto-save for SOAP notes to prevent data loss. FEATURES: (1) Debounced auto-save: Save 3 seconds after typing stops (not 30 - faster for better UX) OR immediately on blur/focus change. (2) Save indicator states: 'Saving...' (spinner), 'Saved' (checkmark, fades after 2s), 'Error saving' (red, with retry). Position: Small indicator near SOAP section header, subtle but visible. (3) Optimistic updates: Show typed content immediately, sync in background. Don't block typing. (4) Conflict handling: If server version is newer (detected via updatedAt timestamp), show warning modal: 'This encounter was updated elsewhere. Keep your changes or load latest?' with merge preview if possible. (5) Offline handling: Detect offline state, queue saves in localStorage, show offline indicator, sync when back online. (6) Recovery: If save fails, show retry button. Store unsaved content in localStorage keyed by encounterId for crash recovery. On page load, check for recovered content and offer to restore. IMPLEMENTATION: Create useDebouncedAutoSave(encounterId, fieldName, value, delay) hook. Mutation: updateEncounterDocumentation(id, { subjective?, objective?, assessment?, plan? }) - partial update, only sends changed fields.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 17,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-016-auto-save",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Auto-save is critical for documentation. Clinicians get interrupted constantly. Losing a typed note is unacceptable. 30-second debounce balances responsiveness with server load."
+        ]
+      },
+      {
+        "name": "Auto-Populate Objective from Encounter Activities",
+        "assignedAgent": "frontend-architect",
+        "blockers": ["enc2-008-encounter-detail-page", "enc2-005-rom-encounter-link"],
+        "description": "Automatically populate the Objective section with data from encounter activities. IMPLEMENTATION: (1) When encounter detail page loads, fetch all observations linked to this encounter. (2) Generate formatted objective text from ROM observations. FORMAT: 'ROM Assessment ([date]):\\n- Shoulder Flexion (R): 142° (Functional)\\n- Shoulder Abduction (R): 128° (Limited)\\n- Knee Flexion (L): 95° (Severe)'. Include: Movement name, laterality if applicable, measured angle, clinical interpretation. (3) For future observation types (vitals, functional assessments): Similar structured format. UI: (1) If Objective field is empty and activities exist: Auto-populate with generated text. (2) If Objective has content: Don't auto-overwrite. Show 'Update from activities' button that appends new activity data. (3) Editable: Clinician can freely edit auto-generated text, add qualitative observations, context. (4) Track if manually edited (store flag in state). If manually edited, don't auto-update on refresh. (5) 'Regenerate from activities' button: Replaces Objective with fresh auto-generated content (with confirmation if manually edited). INDICATOR: Show small text below Objective: 'Includes data from 3 ROM measurements' or 'Manually edited'.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 18,
+        "status": "To Do",
+        "vertical": "Frontend",
+        "id": "enc2-017-auto-populate-objective",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Major time-saver for clinicians. ROM values automatically appear in Objective - no re-typing. Clinician can add qualitative observations. Similar to how our current ReviewScreen auto-populates objectiveText."
+        ]
+      },
+      {
+        "name": "Comprehensive Testing - Encounter Workflow",
+        "assignedAgent": "code-reviewer",
+        "blockers": ["enc2-012-end-complete-flows", "enc2-010-rom-encounter-required"],
+        "description": "End-to-end testing of the complete encounter workflow. TEST SCENARIOS: (1) Happy path: Schedule appointment → Check in → Start encounter → Capture ROM → End session → Complete documentation later → Sign. (2) Multi-patient: Start 3 encounters for different patients → Switch between them using switcher → Capture ROM for each (verify correct encounter linked) → End all sessions → Complete docs in batch. (3) Real-time documentation: Start encounter → Capture ROM → Document SOAP immediately → Complete and sign in one session. (4) Cancellation flows: Start encounter → Cancel with each reason type → Verify history shows reason. (5) Amendment flow: Complete encounter → Add amendment → Verify original preserved and amendment shows. (6) Context persistence: Start encounter → Refresh page → Verify selected encounter restored. (7) Network failures: Start typing SOAP → Disconnect network → Verify content preserved → Reconnect → Verify sync. (8) Concurrent editing: Open encounter in two tabs → Edit in both → Verify conflict handling. BACKEND TESTS: State machine valid/invalid transitions, SOAP validation rules, Multi-tenancy isolation (can't access other org's encounters), Audit logging for all encounter actions. FRONTEND TESTS: Component rendering, EncounterContext state management, Form validation, Auto-save debouncing. COVERAGE TARGET: >70% for encounter-related code in both frontend and backend.",
+        "effort": "L",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 19,
+        "status": "To Do",
+        "vertical": "Testing",
+        "id": "enc2-018-testing",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Comprehensive testing ensures the workflow works in real scenarios. Multi-patient test is critical - simulates actual clinic environment. Edge cases around persistence and network issues are important for reliability."
+        ]
+      },
+      {
+        "name": "Documentation and Clinician Guide",
+        "assignedAgent": "product-strategy-architect",
+        "blockers": ["enc2-018-testing"],
+        "description": "Create documentation for the new encounter workflow. DELIVERABLES: (1) Clinician User Guide (Markdown): How to start an encounter (from patient page and from appointments), Managing multiple patients with encounter switcher, Documenting SOAP notes with auto-save, Completing encounters (end session vs complete), End-of-day documentation catch-up workflow, Adding amendments to completed encounters, Keyboard shortcuts reference. (2) Technical Documentation: Update CLAUDE.md with encounter domain details and state machine, GraphQL schema documentation for new queries/mutations, State machine diagram (Mermaid or similar), Data model documentation (encounter fields, amendments structure). (3) In-App Help: Tooltips on new UI elements (first-time hints), Empty state guidance ('No open encounters. Start one from a patient page or check in an appointment.'), Onboarding modal for first encounter (optional, can defer). (4) Migration Guide: What changed from old workflow (if applicable), How legacy data is handled (ROM without encounters). FORMAT: Markdown files in documentation/features/encounters/. FUTURE CONSIDERATION: Video walkthrough for training (not in scope for this story).",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 20,
+        "status": "To Do",
+        "vertical": "Documentation",
+        "id": "enc2-019-documentation",
+        "importedAt": "2025-12-12T12:00:00.000Z",
+        "lastModified": "2025-12-12T12:00:00.000Z",
+        "syncStatus": "local",
+        "localChanges": [],
+        "aiNotes": [
+          "Story created 2025-12-12. Documentation helps clinicians adopt the new workflow. In-app hints reduce training burden. Technical docs ensure future developers understand the system."
+        ]
+      },
+      {
+        "name": "Add Stale Encounter Detection and Reminders",
+        "assignedAgent": "fullstack",
+        "blockers": ["enc2-009-documentation-dashboard"],
+        "description": "Detect and surface stale encounters that may have been forgotten. PROBLEM: Encounters could be started and never completed or cancelled, accumulating indefinitely. BACKEND: (1) Add query staleEncounters(thresholdHours: Int): Returns encounters where status = in_progress AND periodStart < (now - thresholdHours). Default threshold: 8 hours. (2) Add query overdueDocumentation(thresholdHours: Int): Returns encounters where status = needs_documentation AND periodEnd < (now - thresholdHours). Default threshold: 48 hours. FRONTEND: (1) On Documentation Dashboard, highlight overdue items (> 24 hours) with warning indicator. (2) On main dashboard/home, show alert if clinician has stale encounters: 'You have 2 encounters open for more than 8 hours. Review them?' with link to list. (3) In Encounter Switcher, show warning icon on stale encounters. OPTIONAL FUTURE: Admin report of stale encounters across organization. Email/notification reminders (out of scope for MVP). Auto-transition policy (e.g., auto-cancel after X days - needs discussion). RATIONALE: Helps clinicians stay on top of their work and maintains data hygiene.",
+        "effort": "M",
+        "epic": "Encounters V2 - Real-World Clinical Workflow",
+        "epicUrl": null,
+        "priorityOrder": 21,
+        "status": "To Do",
+        "vertical": "Fullstack",
+        "id": "enc2-020-stale-detection",
+        "importedAt": "2025-12-12T18:00:00.000Z",
+        "lastModified": "2025-12-12T18:00:00.000Z",
+        "syncStatus": "new",
+        "localChanges": [],
+        "aiNotes": [
+          "Story added 2025-12-12T18:00:00.000Z. Addresses the 'abandoned encounter' problem - encounters that are started but never resolved. Important for data hygiene and helping clinicians not lose track of their work. Lower priority than core workflow but important for real-world usage."
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "version": "2.1.0",
+    "createdAt": "2025-12-12T12:00:00.000Z",
+    "lastImportedAt": "2025-12-12T12:00:00.000Z",
+    "lastExportedAt": null,
+    "lastReviewedAt": "2025-12-12T18:00:00.000Z",
+    "previousVersion": {
+      "epicName": "encounters-clinical-documentation-system",
+      "archivedAt": "2025-12-12T12:00:00.000Z",
+      "archivePath": "epics/archive/encounters-clinical-documentation-system-v1.json",
+      "reason": "Outdated workflow assumptions - single patient focus, no retroactive documentation, overly complex SOAP architecture"
+    },
+    "dependencies": {
+      "appointments-scheduling": {
+        "reason": "OPTIONAL DEPENDENCY: The 'Check In from Appointment' flow in enc2-007 requires appointments UI. However, the 'Start Encounter from Patient Page' flow works without appointments, enabling walk-in and ad-hoc visits. This epic can proceed independently.",
+        "requiredBefore": [],
+        "optionalFor": ["enc2-007-start-encounter-flow (Check In entry point only)"],
+        "status": "Epic not yet created - but Encounters epic is NOT blocked"
+      }
+    }
+  }
+}
