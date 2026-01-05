@@ -48,6 +48,21 @@ export type CancellationReason =
   | 'other';
 
 /**
+ * Note type for documentation classification (enc3-001)
+ * - initial_evaluation: First visit, comprehensive baseline
+ * - daily_note: Standard treatment session (default)
+ * - progress_note: Periodic re-evaluation (Medicare: every 10 visits)
+ * - re_evaluation: Formal re-assessment
+ * - discharge_summary: Final note when closing a case
+ */
+export type NoteType =
+  | 'initial_evaluation'
+  | 'daily_note'
+  | 'progress_note'
+  | 're_evaluation'
+  | 'discharge_summary';
+
+/**
  * Amendment record for post-signature corrections
  * HIPAA requirement: Amendments are additive only, never modify original
  */
@@ -70,6 +85,7 @@ export interface Encounter {
   // Encounter classification
   encounterClass: 'outpatient' | 'telehealth' | 'homeHealth';
   encounterType?: string; // 'initial-evaluation', 'follow-up', 'discharge', 'missed-appointment'
+  noteType: NoteType; // Documentation type (enc3-001)
   status: EncounterStatus;
 
   // Timing
@@ -125,6 +141,7 @@ export interface DbEncounter {
   // Encounter classification
   encounter_class: string;
   encounter_type: string | null;
+  note_type: string; // Documentation type (enc3-001)
   status: string;
 
   // Timing
@@ -176,6 +193,7 @@ export interface CreateEncounterInput {
   patientId: string;
   encounterClass: 'outpatient' | 'telehealth' | 'homeHealth';
   encounterType?: string;
+  noteType?: NoteType; // Defaults to 'daily_note' (enc3-001)
   status?: EncounterStatus;
   periodStart: string; // ISO 8601 timestamp
   periodEnd?: string;
@@ -197,6 +215,7 @@ export interface CreateEncounterInput {
 export interface UpdateEncounterInput {
   encounterClass?: 'outpatient' | 'telehealth' | 'homeHealth';
   encounterType?: string;
+  noteType?: NoteType; // (enc3-001)
   status?: EncounterStatus;
   periodStart?: string;
   periodEnd?: string;
@@ -236,6 +255,7 @@ export interface EncounterFilters {
   patientId?: string;
   status?: EncounterStatus;
   encounterClass?: 'outpatient' | 'telehealth' | 'homeHealth';
+  noteType?: NoteType; // (enc3-001)
   locationId?: string;
   caseId?: string;
   clinicianId?: string;

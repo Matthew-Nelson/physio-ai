@@ -22,6 +22,7 @@ import {
   DocumentationStatus,
   CancellationReason,
   EncounterAmendment,
+  NoteType,
 } from './encounter.types';
 import { NotFoundError } from '@physio-ai/utils';
 
@@ -56,6 +57,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       // Classification
       encounterClass: this.mapEncounterClassFromDb(row.encounter_class),
       encounterType: row.encounter_type || undefined,
+      noteType: (row.note_type || 'daily_note') as NoteType,
       status: row.status as EncounterStatus,
 
       // Timing
@@ -113,7 +115,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       const result = await query(
         `INSERT INTO ${this.tableName} (
           organization_id, patient_id,
-          encounter_class, encounter_type, status,
+          encounter_class, encounter_type, note_type, status,
           period_start, period_end,
           location_id, service_type,
           discharge_disposition, discharge_disposition_code,
@@ -123,14 +125,14 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
           created_by
         ) VALUES (
           $1, $2,
-          $3, $4, $5,
-          $6::timestamptz, $7::timestamptz,
-          $8, $9,
-          $10, $11,
-          $12, $13, $14, $15,
-          $16, $17,
-          $18,
-          $19
+          $3, $4, $5, $6,
+          $7::timestamptz, $8::timestamptz,
+          $9, $10,
+          $11, $12,
+          $13, $14, $15, $16,
+          $17, $18,
+          $19,
+          $20
         )
         RETURNING *`,
         [
@@ -138,21 +140,22 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
           input.patientId, // $2
           this.mapEncounterClassToDb(input.encounterClass), // $3 (map to DB format)
           input.encounterType || null, // $4
-          input.status || 'planned', // $5
-          input.periodStart, // $6
-          input.periodEnd || null, // $7
-          input.locationId || null, // $8
-          input.serviceType || null, // $9
-          input.dischargeDisposition || null, // $10
-          input.dischargeDispositionCode || null, // $11
-          input.subjective || null, // $12
-          input.objective || null, // $13
-          input.assessment || null, // $14
-          input.plan || null, // $15
-          input.appointmentId || null, // $16
-          input.caseId || null, // $17
-          'draft', // $18 - documentation_status default
-          userId, // $19
+          input.noteType || 'daily_note', // $5 - note_type (enc3-001)
+          input.status || 'planned', // $6
+          input.periodStart, // $7
+          input.periodEnd || null, // $8
+          input.locationId || null, // $9
+          input.serviceType || null, // $10
+          input.dischargeDisposition || null, // $11
+          input.dischargeDispositionCode || null, // $12
+          input.subjective || null, // $13
+          input.objective || null, // $14
+          input.assessment || null, // $15
+          input.plan || null, // $16
+          input.appointmentId || null, // $17
+          input.caseId || null, // $18
+          'draft', // $19 - documentation_status default
+          userId, // $20
         ]
       );
 
@@ -179,6 +182,7 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     const fieldMap: Record<string, keyof UpdateEncounterInput> = {
       encounter_class: 'encounterClass',
       encounter_type: 'encounterType',
+      note_type: 'noteType',
       status: 'status',
       period_start: 'periodStart',
       period_end: 'periodEnd',
@@ -458,6 +462,11 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
       params.push(this.mapEncounterClassToDb(filters.encounterClass));
     }
 
+    if (filters?.noteType) {
+      whereClauses.push(`note_type = $${paramIndex++}`);
+      params.push(filters.noteType);
+    }
+
     if (filters?.locationId) {
       whereClauses.push(`location_id = $${paramIndex++}`);
       params.push(filters.locationId);
@@ -527,6 +536,11 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     if (filters?.encounterClass) {
       whereClauses.push(`encounter_class = $${paramIndex++}`);
       params.push(this.mapEncounterClassToDb(filters.encounterClass));
+    }
+
+    if (filters?.noteType) {
+      whereClauses.push(`note_type = $${paramIndex++}`);
+      params.push(filters.noteType);
     }
 
     if (filters?.locationId) {
@@ -628,6 +642,11 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     if (filters?.encounterClass) {
       whereClauses.push(`encounter_class = $${paramIndex++}`);
       params.push(this.mapEncounterClassToDb(filters.encounterClass));
+    }
+
+    if (filters?.noteType) {
+      whereClauses.push(`note_type = $${paramIndex++}`);
+      params.push(filters.noteType);
     }
 
     if (filters?.locationId) {

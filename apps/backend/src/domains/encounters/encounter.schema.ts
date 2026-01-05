@@ -23,6 +23,7 @@ export const encounterSchema = `#graphql
     # Classification
     encounterClass: EncounterClass!
     encounterType: String
+    noteType: NoteType!
     status: EncounterStatus!
 
     # Timing (ISO 8601)
@@ -112,6 +113,15 @@ export const encounterSchema = `#graphql
     other
   }
 
+  # Note type for documentation classification (enc3-001)
+  enum NoteType {
+    initial_evaluation
+    daily_note
+    progress_note
+    re_evaluation
+    discharge_summary
+  }
+
   # ============================================
   # Input Types
   # ============================================
@@ -120,6 +130,7 @@ export const encounterSchema = `#graphql
     patientId: ID!
     encounterClass: EncounterClass!
     encounterType: String
+    noteType: NoteType          # Defaults to daily_note
     status: EncounterStatus
     periodStart: String!  # ISO 8601 timestamp
     periodEnd: String     # ISO 8601 timestamp
@@ -138,6 +149,7 @@ export const encounterSchema = `#graphql
   input UpdateEncounterInput {
     encounterClass: EncounterClass
     encounterType: String
+    noteType: NoteType
     status: EncounterStatus
     periodStart: String
     periodEnd: String
@@ -158,6 +170,7 @@ export const encounterSchema = `#graphql
     patientId: ID
     status: EncounterStatus
     encounterClass: EncounterClass
+    noteType: NoteType
     locationId: ID
     caseId: ID
     clinicianId: ID
