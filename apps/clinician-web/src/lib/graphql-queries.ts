@@ -1484,3 +1484,177 @@ export const GET_AUDIT_LOGS = gql`
   }
 `;
 
+// ============================================
+// ENCOUNTER QUERIES & MUTATIONS
+// ============================================
+
+export const GET_ENCOUNTERS_BY_PATIENT = gql`
+  query GetEncountersByPatient($patientId: ID!) {
+    encountersByPatient(patientId: $patientId) {
+      id
+      patientId
+      encounterClass
+      encounterType
+      noteType
+      status
+      periodStart
+      periodEnd
+      documentationStatus
+      subjective
+      objective
+      assessment
+      plan
+      signedAt
+      signedBy {
+        id
+        firstName
+        lastName
+      }
+      case {
+        id
+        caseName
+        diagnosis
+      }
+      location {
+        id
+        name
+      }
+      createdBy {
+        id
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const GET_ENCOUNTER = gql`
+  query GetEncounter($id: ID!) {
+    encounter(id: $id) {
+      id
+      organizationId
+      patientId
+      patient {
+        id
+        firstName
+        lastName
+        dateOfBirth
+      }
+      encounterClass
+      encounterType
+      noteType
+      status
+      periodStart
+      periodEnd
+      locationId
+      location {
+        id
+        name
+      }
+      serviceType
+      dischargeDisposition
+      dischargeDispositionCode
+      subjective
+      objective
+      assessment
+      plan
+      documentationStatus
+      signedAt
+      signedBy {
+        id
+        firstName
+        lastName
+      }
+      cancellationReason
+      cancellationNotes
+      cancelledAt
+      cancelledBy {
+        id
+        firstName
+        lastName
+      }
+      amendments
+      appointmentId
+      caseId
+      case {
+        id
+        caseName
+        diagnosis
+      }
+      createdBy {
+        id
+        firstName
+        lastName
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const START_ENCOUNTER_MUTATION = gql`
+  mutation StartEncounter($input: CreateEncounterInput!) {
+    startEncounter(input: $input) {
+      id
+      patientId
+      encounterClass
+      encounterType
+      noteType
+      status
+      periodStart
+      documentationStatus
+      caseId
+      createdAt
+    }
+  }
+`;
+
+export const UPDATE_ENCOUNTER_MUTATION = gql`
+  mutation UpdateEncounter($id: ID!, $input: UpdateEncounterInput!) {
+    updateEncounter(id: $id, input: $input) {
+      id
+      encounterClass
+      encounterType
+      noteType
+      status
+      periodStart
+      periodEnd
+      subjective
+      objective
+      assessment
+      plan
+      documentationStatus
+      updatedAt
+    }
+  }
+`;
+
+export const SIGN_ENCOUNTER_MUTATION = gql`
+  mutation SignEncounterDocumentation($id: ID!) {
+    signEncounterDocumentation(id: $id) {
+      id
+      status
+      documentationStatus
+      signedAt
+      signedBy {
+        id
+        firstName
+        lastName
+      }
+    }
+  }
+`;
+
+export const END_ENCOUNTER_SESSION_MUTATION = gql`
+  mutation EndEncounterSession($id: ID!) {
+    endEncounterSession(id: $id) {
+      id
+      status
+      periodEnd
+      documentationStatus
+    }
+  }
+`;
+

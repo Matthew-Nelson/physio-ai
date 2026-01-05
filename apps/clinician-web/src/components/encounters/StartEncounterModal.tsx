@@ -26,6 +26,7 @@ import { START_ENCOUNTER_MUTATION, GET_ENCOUNTERS_BY_PATIENT } from '../../lib/g
 import { FolderPlus, FileText } from 'lucide-react';
 
 type EncounterClass = 'outpatient' | 'telehealth' | 'homeHealth';
+type NoteType = 'initial_evaluation' | 'daily_note' | 'progress_note' | 're_evaluation' | 'discharge_summary';
 
 interface Encounter {
   id: string;
@@ -62,6 +63,7 @@ export function StartEncounterModal({
 }: StartEncounterModalProps) {
   const router = useRouter();
   const [encounterClass, setEncounterClass] = useState<EncounterClass>('outpatient');
+  const [noteType, setNoteType] = useState<NoteType>('daily_note');
   const [selectedCaseId, setSelectedCaseId] = useState<string>('');
 
   const [startEncounter, { loading: isLoading }] = useMutation(START_ENCOUNTER_MUTATION, {
@@ -72,6 +74,7 @@ export function StartEncounterModal({
         onOpenChange(false);
         // Reset form
         setEncounterClass('outpatient');
+        setNoteType('daily_note');
         setSelectedCaseId('');
         // Navigate to the encounter page
         router.push(`/encounters/${data.startEncounter.id}`);
@@ -127,6 +130,7 @@ export function StartEncounterModal({
         input: {
           patientId,
           encounterClass,
+          noteType,
           periodStart: new Date().toISOString(),
           caseId,
         },
@@ -271,22 +275,50 @@ export function StartEncounterModal({
 
           {/* Visit Type - always shown unless no cases and not "evaluation" mode */}
           {(!hasNoCases || selectedCaseId === 'evaluation') && (
-            <div className="grid gap-2">
-              <Label htmlFor="encounterClass">Visit Type</Label>
-              <Select
-                value={encounterClass}
-                onValueChange={(value) => setEncounterClass(value as EncounterClass)}
-              >
-                <SelectTrigger id="encounterClass">
-                  <SelectValue placeholder="Select visit type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="outpatient">In-Person Visit</SelectItem>
-                  <SelectItem value="telehealth">Telehealth</SelectItem>
-                  <SelectItem value="homeHealth">Home Health</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="noteType">Note Type</Label>
+                <Select
+                  value={noteType}
+                  onValueChange={(value) => setNoteType(value as NoteType)}
+                >
+                  <SelectTrigger id="noteType">
+                    <SelectValue placeholder="Select note type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="initial_evaluation">Initial Evaluation</SelectItem>
+                    <SelectItem value="daily_note">Daily Note</SelectItem>
+                    <SelectItem value="progress_note">Progress Note</SelectItem>
+                    <SelectItem value="re_evaluation">Re-Evaluation</SelectItem>
+                    <SelectItem value="discharge_summary">Discharge Summary</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {noteType === 'initial_evaluation' && 'Comprehensive first-visit evaluation'}
+                  {noteType === 'daily_note' && 'Standard treatment session documentation'}
+                  {noteType === 'progress_note' && 'Periodic re-evaluation (e.g., every 10 visits)'}
+                  {noteType === 're_evaluation' && 'Formal functional re-assessment'}
+                  {noteType === 'discharge_summary' && 'Final note when closing a case'}
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="encounterClass">Visit Type</Label>
+                <Select
+                  value={encounterClass}
+                  onValueChange={(value) => setEncounterClass(value as EncounterClass)}
+                >
+                  <SelectTrigger id="encounterClass">
+                    <SelectValue placeholder="Select visit type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="outpatient">In-Person Visit</SelectItem>
+                    <SelectItem value="telehealth">Telehealth</SelectItem>
+                    <SelectItem value="homeHealth">Home Health</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
           )}
         </div>
 
