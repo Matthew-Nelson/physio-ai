@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from '@apollo/client';
 import { Button } from '@physio-ai/ui';
 import { Badge } from '@physio-ai/ui';
 import {
@@ -14,9 +15,11 @@ import {
   HelpCircle,
   Palette,
   Dumbbell,
-  ClipboardList
+  ClipboardList,
+  PenLine
 } from 'lucide-react';
 import { cn } from '@physio-ai/ui';
+import { GET_INCOMPLETE_ENCOUNTERS_COUNT } from '@/lib/graphql-queries';
 
 interface SidebarProps {
   currentPath?: string;
@@ -30,63 +33,56 @@ const navigationItems = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     path: '/dashboard',
-    badge: null,
+    hasDynamicBadge: false,
   },
   {
     id: 'patients',
     label: 'Patients',
     icon: Users,
     path: '/patients',
-    badge: null,
+    hasDynamicBadge: false,
   },
   {
-    id: 'sessions',
-    label: 'Sessions',
-    icon: Activity,
-    path: '/sessions',
-    badge: null, // Will be dynamic when sessions feature is implemented
+    id: 'documentation',
+    label: 'Documentation',
+    icon: PenLine,
+    path: '/documentation',
+    hasDynamicBadge: true, // Shows incomplete encounters count
   },
   {
     id: 'exercises',
     label: 'Exercise Library',
     icon: Dumbbell,
     path: '/exercises',
-    badge: null,
+    hasDynamicBadge: false,
   },
   {
     id: 'prescriptions',
     label: 'Prescriptions',
     icon: ClipboardList,
     path: '/prescriptions',
-    badge: null,
+    hasDynamicBadge: false,
   },
   {
     id: 'rom-analysis',
     label: 'ROM Analysis',
     icon: Camera,
     path: '/rom-analysis',
-    badge: null,
+    hasDynamicBadge: false,
   },
   {
     id: 'reports',
     label: 'Reports',
     icon: BarChart3,
     path: '/reports',
-    badge: null,
-  },
-  {
-    id: 'soap-notes',
-    label: 'SOAP Notes',
-    icon: FileText,
-    path: '/soap-notes',
-    badge: null, // Will be dynamic when SOAP notes feature is implemented
+    hasDynamicBadge: false,
   },
   {
     id: 'calendar',
     label: 'Calendar',
     icon: Calendar,
     path: '/calendar',
-    badge: null,
+    hasDynamicBadge: false,
   },
 ];
 
@@ -112,6 +108,14 @@ const bottomItems = [
 ];
 
 export function Sidebar({ currentPath, onNavigate, className }: SidebarProps) {
+  // Fetch incomplete encounters count for Documentation badge
+  const { data: countData } = useQuery(GET_INCOMPLETE_ENCOUNTERS_COUNT, {
+    pollInterval: 60000, // Refresh every 60 seconds
+    fetchPolicy: 'cache-and-network',
+  });
+
+  const incompleteCount = countData?.incompleteEncountersCount || 0;
+
   return (
     <aside className={cn(
       "hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 md:pt-16 md:z-40",
@@ -124,6 +128,7 @@ export function Sidebar({ currentPath, onNavigate, className }: SidebarProps) {
           {navigationItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentPath === item.path;
+            const badgeCount = item.hasDynamicBadge ? incompleteCount : 0;
 
             return (
               <Button
@@ -137,9 +142,9 @@ export function Sidebar({ currentPath, onNavigate, className }: SidebarProps) {
               >
                 <Icon className="mr-3 h-4 w-4" />
                 <span className="flex-1 text-left">{item.label}</span>
-                {item.badge && (
-                  <Badge variant="secondary" className="ml-auto">
-                    {item.badge}
+                {badgeCount > 0 && (
+                  <Badge variant="destructive" className="ml-auto text-xs px-1.5 py-0.5 min-w-[1.25rem] h-5">
+                    {badgeCount}
                   </Badge>
                 )}
               </Button>

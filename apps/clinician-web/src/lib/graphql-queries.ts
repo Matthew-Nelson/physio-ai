@@ -1618,3 +1618,73 @@ export const END_ENCOUNTER_SESSION_MUTATION = gql`
   }
 `;
 
+// ============================================
+// DOCUMENTATION DASHBOARD QUERIES
+// ============================================
+
+export const GET_ENCOUNTERS_NEEDING_DOCUMENTATION = gql`
+  query GetEncountersNeedingDocumentation($clinicianId: ID, $startDate: String, $endDate: String) {
+    encountersNeedingDocumentation(clinicianId: $clinicianId, startDate: $startDate, endDate: $endDate) {
+      id
+      patientId
+      patient {
+        id
+        firstName
+        lastName
+      }
+      encounterClass
+      noteType
+      status
+      periodStart
+      periodEnd
+      documentationStatus
+      subjective
+      objective
+      assessment
+      plan
+      case {
+        id
+        diagnosis
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const GET_MY_OPEN_ENCOUNTERS = gql`
+  query GetMyOpenEncounters {
+    myOpenEncounters {
+      id
+      patientId
+      patient {
+        id
+        firstName
+        lastName
+      }
+      encounterClass
+      noteType
+      status
+      periodStart
+      periodEnd
+      documentationStatus
+      subjective
+      objective
+      assessment
+      plan
+      case {
+        id
+        diagnosis
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const GET_INCOMPLETE_ENCOUNTERS_COUNT = gql`
+  query GetIncompleteEncountersCount {
+    incompleteEncountersCount
+  }
+`;
+

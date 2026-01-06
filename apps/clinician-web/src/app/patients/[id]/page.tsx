@@ -26,10 +26,13 @@ import {
   Briefcase,
   TrendingUp,
   Target,
-  FileText
+  FileText,
+  CheckCircle2,
+  Clock,
+  PenLine
 } from 'lucide-react';
 // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
-import { GET_PATIENT_DETAIL /* , GET_ROM_KEYFRAMES */ } from '../../../lib/graphql-queries';
+import { GET_PATIENT_DETAIL, GET_ENCOUNTERS_BY_PATIENT /* , GET_ROM_KEYFRAMES */ } from '../../../lib/graphql-queries';
 import { PatientFormModal } from '../../../components/patients/PatientFormModal';
 // import { ROMCaptureModal } from '../../../components/rom/ROMCaptureModal';
 // import { ROMReplayModal } from '../../../components/rom/ROMReplayModal';
@@ -57,6 +60,32 @@ export default function PatientDetailPage() {
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
     variables: { id: patientId },
   });
+
+  // Fetch encounters/visit notes for this patient
+  const { data: encountersData } = useQuery(GET_ENCOUNTERS_BY_PATIENT, {
+    variables: { patientId },
+    skip: !patientId,
+  });
+
+  // Note type labels for display
+  const NOTE_TYPE_LABELS: Record<string, string> = {
+    initial_evaluation: 'Initial Eval',
+    daily_note: 'Daily Note',
+    progress_note: 'Progress Note',
+    re_evaluation: 'Re-Eval',
+    discharge_summary: 'Discharge',
+  };
+
+  // Get encounters sorted by date (most recent first)
+  const encounters = encountersData?.encountersByPatient || [];
+  const sortedEncounters = [...encounters].sort(
+    (a: any, b: any) => new Date(b.periodStart).getTime() - new Date(a.periodStart).getTime()
+  );
+
+  // Find any open encounters (in_progress or needs_documentation)
+  const openEncounter = sortedEncounters.find(
+    (enc: any) => enc.status === 'in_progress' || enc.status === 'needs_documentation'
+  );
 
   // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
   // Lazy query to fetch keyframe data when replay button is clicked
@@ -543,6 +572,142 @@ export default function PatientDetailPage() {
                   </div>
                 )}
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Visit Notes Section */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <FileText className="mr-2 h-5 w-5" />
+                  Visit Notes
+                </CardTitle>
+                <Button size="sm" onClick={() => setStartEncounterModalOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Start Visit Note
+                </Button>
+              </div>
+              <CardDescription>
+                Clinical documentation for patient visits
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* Open Note Alert */}
+              {openEncounter && (
+                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-950 dark:border-amber-800">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <PenLine className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                        Open note from {formatDate(openEncounter.periodStart)}
+                      </span>
+                      <Badge variant="outline" className="text-xs">
+                        {NOTE_TYPE_LABELS[openEncounter.noteType] || openEncounter.noteType}
+                      </Badge>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => router.push(`/notes/${openEncounter.id}`)}
+                    >
+                      Continue
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {sortedEncounters.length > 0 ? (
+                <div className="space-y-2">
+                  {sortedEncounters.slice(0, 10).map((encounter: any) => {
+                    const isOpen = encounter.status === 'in_progress' || encounter.status === 'needs_documentation';
+                    const isSigned = encounter.documentationStatus === 'signed';
+
+                    return (
+                      <div
+                        key={encounter.id}
+                        className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${
+                          isOpen ? 'border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/30' : ''
+                        }`}
+                        onClick={() => router.push(`/notes/${encounter.id}`)}
+                      >
+                        <div className="flex items-center gap-3">
+                          {/* Status Icon */}
+                          {isSigned ? (
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          ) : isOpen ? (
+                            <PenLine className="h-4 w-4 text-amber-600" />
+                          ) : (
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                          )}
+
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium">
+                                {formatDate(encounter.periodStart)}
+                              </span>
+                              <Badge variant="secondary" className="text-xs">
+                                {NOTE_TYPE_LABELS[encounter.noteType] || encounter.noteType}
+                              </Badge>
+                              {encounter.case?.diagnosis && (
+                                <span className="text-xs text-muted-foreground">
+                                  • {encounter.case.diagnosis}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              {isSigned && encounter.signer && (
+                                <span className="text-xs text-muted-foreground">
+                                  Signed by {encounter.signer.firstName} {encounter.signer.lastName}
+                                </span>
+                              )}
+                              {isOpen && (
+                                <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                                  {encounter.status === 'in_progress' ? 'In Progress' : 'Needs Documentation'}
+                                </span>
+                              )}
+                              {!isSigned && !isOpen && (
+                                <span className="text-xs text-muted-foreground">Draft</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Quick preview of SOAP completeness */}
+                        <div className="flex items-center gap-1">
+                          {['subjective', 'objective', 'assessment', 'plan'].map((field) => (
+                            <div
+                              key={field}
+                              className={`w-1.5 h-4 rounded-sm ${
+                                encounter[field] ? 'bg-green-500' : 'bg-gray-200 dark:bg-gray-700'
+                              }`}
+                              title={`${field.charAt(0).toUpperCase() + field.slice(1)}: ${encounter[field] ? 'Complete' : 'Empty'}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {sortedEncounters.length > 10 && (
+                    <Button variant="ghost" className="w-full text-sm" size="sm">
+                      View all {sortedEncounters.length} notes
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <FileText className="mx-auto h-12 w-12 opacity-20 mb-3" />
+                  <p className="text-sm">No visit notes yet</p>
+                  <Button
+                    className="mt-4"
+                    size="sm"
+                    onClick={() => setStartEncounterModalOpen(true)}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Start First Visit Note
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
