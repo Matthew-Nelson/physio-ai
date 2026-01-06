@@ -542,7 +542,7 @@ export const encounterResolvers = {
       }
 
       // Sign the documentation
-      const encounter = await encounterRepository.signDocumentation(id, userId, orgId);
+      const encounter = await encounterRepository.signDocumentation(id, orgId, userId);
 
       // Log signature (HIGH risk - legal action)
       await AuditLogger.log({

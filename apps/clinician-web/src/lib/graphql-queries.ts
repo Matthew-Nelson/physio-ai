@@ -1505,7 +1505,7 @@ export const GET_ENCOUNTERS_BY_PATIENT = gql`
       assessment
       plan
       signedAt
-      signedBy {
+      signer {
         id
         firstName
         lastName
@@ -1518,11 +1518,6 @@ export const GET_ENCOUNTERS_BY_PATIENT = gql`
       location {
         id
         name
-      }
-      createdBy {
-        id
-        firstName
-        lastName
       }
       createdAt
       updatedAt
@@ -1543,47 +1538,17 @@ export const GET_ENCOUNTER = gql`
         dateOfBirth
       }
       encounterClass
-      encounterType
       noteType
       status
       periodStart
       periodEnd
-      locationId
-      location {
-        id
-        name
-      }
-      serviceType
-      dischargeDisposition
-      dischargeDispositionCode
       subjective
       objective
       assessment
       plan
       documentationStatus
       signedAt
-      signedBy {
-        id
-        firstName
-        lastName
-      }
-      cancellationReason
-      cancellationNotes
-      cancelledAt
-      cancelledBy {
-        id
-        firstName
-        lastName
-      }
-      amendments
-      appointmentId
-      caseId
-      case {
-        id
-        caseName
-        diagnosis
-      }
-      createdBy {
+      signer {
         id
         firstName
         lastName
@@ -1599,14 +1564,9 @@ export const START_ENCOUNTER_MUTATION = gql`
     startEncounter(input: $input) {
       id
       patientId
-      encounterClass
-      encounterType
       noteType
       status
       periodStart
-      documentationStatus
-      caseId
-      createdAt
     }
   }
 `;
@@ -1638,7 +1598,7 @@ export const SIGN_ENCOUNTER_MUTATION = gql`
       status
       documentationStatus
       signedAt
-      signedBy {
+      signer {
         id
         firstName
         lastName

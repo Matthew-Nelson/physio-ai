@@ -19,9 +19,19 @@ export const EncounterClassEnum = z.enum(['outpatient', 'telehealth', 'homeHealt
 export const EncounterStatusEnum = z.enum([
   'planned',
   'arrived',
-  'in-progress',
-  'finished',
+  'in_progress',
+  'needs_documentation',
+  'completed',
   'cancelled',
+]);
+
+/**
+ * Enum for documentation status
+ */
+export const DocumentationStatusEnum = z.enum([
+  'draft',
+  'complete',
+  'signed',
 ]);
 
 /**
@@ -60,6 +70,9 @@ export const CreateEncounterSchema = z.object({
   // Linkages
   appointmentId: uuid.optional(),
   caseId: uuid.optional(),
+
+  // Documentation workflow
+  documentationStatus: DocumentationStatusEnum.optional(),
 })
   .refine(
     (data) => {
