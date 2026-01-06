@@ -25,7 +25,8 @@ import {
   Plus,
   Briefcase,
   TrendingUp,
-  Target
+  Target,
+  FileText
 } from 'lucide-react';
 // TEMP DISABLED (Migration 006): ROM refactored to observations + media_attachments (Week 11)
 import { GET_PATIENT_DETAIL /* , GET_ROM_KEYFRAMES */ } from '../../../lib/graphql-queries';
@@ -36,6 +37,7 @@ import { CreateExercisePrescriptionModal } from '../../../components/exercises/C
 import { CaseFormModal } from '../../../components/cases/CaseFormModal';
 import { MedicationList } from '../../../components/medications/MedicationList';
 import { ROMHistorySection } from '../../../components/rom';
+import { StartEncounterModal } from '../../../components/encounters/StartEncounterModal';
 
 export default function PatientDetailPage() {
   const params = useParams();
@@ -49,6 +51,7 @@ export default function PatientDetailPage() {
   const [prescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [createCaseModalOpen, setCreateCaseModalOpen] = useState(false);
   const [editCaseModalOpen, setEditCaseModalOpen] = useState(false);
+  const [startEncounterModalOpen, setStartEncounterModalOpen] = useState(false);
   const [selectedCase, setSelectedCase] = useState<{ id: string; diagnosis?: string; chiefComplaint?: string; caseName?: string; startDate?: string; status?: 'ACTIVE' | 'COMPLETED' | 'ON_HOLD' | 'CANCELLED'; endDate?: string; treatmentGoals?: string; primaryCoverageId?: string; authorizationNumber?: string; authorizationExpiryDate?: string; authorizedVisits?: number; visitsUsed?: number; } | null>(null);
 
   const { data, loading, error } = useQuery(GET_PATIENT_DETAIL, {
@@ -257,16 +260,25 @@ export default function PatientDetailPage() {
           )} */}
 
           {/* Quick Actions */}
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-4">
             <Button
               size="lg"
+              className="w-full"
+              onClick={() => setStartEncounterModalOpen(true)}
+            >
+              <FileText className="mr-2 h-5 w-5" />
+              Start Visit Note
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
               className="w-full"
               onClick={() => router.push(`/patients/${patientId}/rom-assessment`)}
             >
               <Activity className="mr-2 h-5 w-5" />
-              Start ROM Assessment
+              ROM Assessment
             </Button>
-            <Button size="lg" variant="outline" className="w-full">
+            <Button size="lg" variant="outline" className="w-full" onClick={() => setPrescriptionModalOpen(true)}>
               <Pill className="mr-2 h-5 w-5" />
               Prescribe Exercise
             </Button>
@@ -741,6 +753,14 @@ export default function PatientDetailPage() {
               patientId={patientId}
             />
           )}
+          <StartEncounterModal
+            open={startEncounterModalOpen}
+            onOpenChange={setStartEncounterModalOpen}
+            patientId={patientId}
+            patientName={data?.patient ? `${data.patient.firstName} ${data.patient.lastName}` : 'Patient'}
+            cases={data?.patient?.activeCases || []}
+            onCreateCase={() => setCreateCaseModalOpen(true)}
+          />
         </>
       )}
     </ProtectedRoute>
