@@ -4,13 +4,13 @@
     "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 23.1,
+    "progress": 38.5,
     "status": "In Progress",
     "targetRelease": "2025-Q1",
     "dependsOn": [],
     "replacesEpic": "encounters-v2-clinical-workflow (superseded by v3 simplification)",
     "notionUrl": null,
-    "lastSyncedAt": "2025-12-27T12:00:00.000Z",
+    "lastSyncedAt": "2026-01-06T16:00:00.000Z",
     "documents": [],
     "designDecisions": [
       {
@@ -196,10 +196,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 10,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "enc3-010-documentation-dashboard",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-06T16:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-010. Created Documentation Dashboard at /documentation with: (1) Stats cards showing notes needing attention, oldest note, in-progress count, (2) Documentation queue sorted oldest first, (3) SOAP completeness indicators, (4) 60-second polling, (5) 'All caught up!' empty state. Added Documentation link to sidebar with dynamic badge showing incomplete count. Added GraphQL queries. Commit: 6fc9619"
+          }
+        ]
       },
       {
         "name": "Update Patient Page Encounters Section",
@@ -209,10 +215,16 @@
         "effort": "S",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 11,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "enc3-011-patient-page-notes",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-06T16:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-011. Added Visit Notes section to patient detail page with: (1) 'Visit Notes' title with FileText icon, (2) Note type badges on each note, (3) Click navigates to /notes/[id], (4) Start Visit Note button opens modal, (5) Draft/signed status with icons, (6) Open note alert with Continue button, (7) SOAP completeness indicator bars. Commit: 6fc9619"
+          }
+        ]
       },
       {
         "name": "Create AI Prompt Templates",
