@@ -24,6 +24,7 @@ import {
   AddAmendmentInput,
 } from './encounter.types';
 import { CreateEncounterSchema, UpdateEncounterSchema } from '@physio-ai/utils';
+import { getAIService, AIServiceError, getSoapContextService } from '../../services/ai';
 
 /**
  * GraphQL resolver parent (unused in these resolvers)
@@ -717,5 +718,171 @@ export const encounterResolvers = {
 
       return encounter;
     },
+
+    /**
+     * Generate SOAP note content using AI (enc3-004)
+     * Returns generated sections for review - NOT automatically saved
+     */
+    generateSoapNote: async (
+      _parent: ResolverParent,
+      { encounterId, quickNotes }: { encounterId: string; quickNotes: string },
+      context: GuardContext
+    ) => {
+      const user = requireStaff(context);
+      const orgId = getOrganizationId(context);
+      const startTime = Date.now();
+
+      // Validate quickNotes is not empty
+      if (!quickNotes || quickNotes.trim().length === 0) {
+        throw new Error('Quick notes are required for AI generation');
+      }
+
+      // Verify encounter exists and belongs to user's org
+      const encounter = await encounterRepository.findById(encounterId, orgId);
+      if (!encounter) {
+        throw new Error('Encounter not found');
+      }
+
+      // Check if AI service is available
+      const aiService = getAIService();
+      if (!aiService.isAvailable()) {
+        throw new Error('AI documentation service is not available. Please try again later or document manually.');
+      }
+
+      try {
+        // Gather context for AI generation
+        const soapContextService = getSoapContextService();
+        const soapContext = await soapContextService.gatherContext(encounterId, orgId);
+
+        // Generate SOAP note using AI
+        const result = await aiService.generateSOAPNote(quickNotes, {
+          noteType: encounter.noteType as 'initial_evaluation' | 'daily_note' | 'progress_note' | 're_evaluation' | 'discharge_summary',
+          clinicalContext: {
+            chiefComplaint: soapContext.case.chiefComplaint,
+            diagnosis: soapContext.case.diagnosis,
+            goals: soapContext.case.goals.map((g) => g.description),
+            visitNumber: soapContext.encounter.visitNumber,
+            measurements: soapContext.measurements.map((m) => ({
+              type: m.type,
+              value: m.value,
+              unit: m.unit,
+              previousValue: m.previousValue,
+              changePercent: m.changePercent,
+            })),
+          },
+          metadata: {
+            encounterId,
+            organizationId: orgId,
+            clinicianId: user.id,
+            timestamp: new Date().toISOString(),
+          },
+        });
+
+        // Parse the generated content into SOAP sections
+        const sections = parseSOAPSections(result.content);
+
+        const generationTimeMs = Date.now() - startTime;
+
+        // Log AI usage (no PHI in logs)
+        await AuditLogger.log({
+          user,
+          action: AuditAction.CREATE,
+          resourceType: ResourceType.ENCOUNTER,
+          resourceId: encounterId,
+          containsPHI: false, // AI metadata only, no PHI
+          riskLevel: 'MEDIUM',
+          details: {
+            action: 'AI_SOAP_GENERATION',
+            model: result.model,
+            tokensUsed: result.usage?.totalTokens,
+            generationTimeMs,
+            requestId: result.requestId,
+          },
+        });
+
+        return {
+          subjective: sections.subjective,
+          objective: sections.objective,
+          assessment: sections.assessment,
+          plan: sections.plan,
+          metadata: {
+            model: result.model,
+            tokensUsed: result.usage?.totalTokens,
+            generationTimeMs,
+            requestId: result.requestId,
+          },
+        };
+      } catch (error) {
+        // Handle AI service errors gracefully
+        if (error instanceof AIServiceError) {
+          // Log the error (no PHI)
+          console.error('[AI SOAP Generation Error]', {
+            encounterId,
+            code: error.code,
+            message: error.message,
+            retryable: error.retryable,
+          });
+
+          // Return user-friendly error message
+          if (error.code === 'NOT_CONFIGURED') {
+            throw new Error('AI service is not configured. Please contact support.');
+          }
+          if (error.code === 'HIPAA_VIOLATION') {
+            throw new Error('AI service configuration error. Please contact support.');
+          }
+          if (error.retryable) {
+            throw new Error('AI service is temporarily unavailable. Please try again in a moment.');
+          }
+          throw new Error('Unable to generate SOAP note. Please try again or document manually.');
+        }
+
+        // Re-throw other errors
+        throw error;
+      }
+    },
   },
 };
+
+/**
+ * Parse AI-generated content into SOAP sections
+ * Handles various formats the AI might return
+ */
+function parseSOAPSections(content: string): {
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+} {
+  // Default empty sections
+  const sections = {
+    subjective: '',
+    objective: '',
+    assessment: '',
+    plan: '',
+  };
+
+  // Try to parse sections using common headers
+  const sectionPatterns = [
+    { name: 'subjective', patterns: [/SUBJECTIVE[:\s]*\n?([\s\S]*?)(?=OBJECTIVE|$)/i, /S[:\s]*\n?([\s\S]*?)(?=O[:\s]|$)/i] },
+    { name: 'objective', patterns: [/OBJECTIVE[:\s]*\n?([\s\S]*?)(?=ASSESSMENT|$)/i, /O[:\s]*\n?([\s\S]*?)(?=A[:\s]|$)/i] },
+    { name: 'assessment', patterns: [/ASSESSMENT[:\s]*\n?([\s\S]*?)(?=PLAN|$)/i, /A[:\s]*\n?([\s\S]*?)(?=P[:\s]|$)/i] },
+    { name: 'plan', patterns: [/PLAN[:\s]*\n?([\s\S]*?)$/i, /P[:\s]*\n?([\s\S]*?)$/i] },
+  ];
+
+  for (const section of sectionPatterns) {
+    for (const pattern of section.patterns) {
+      const match = content.match(pattern);
+      if (match && match[1]) {
+        sections[section.name as keyof typeof sections] = match[1].trim();
+        break;
+      }
+    }
+  }
+
+  // If parsing failed, put entire content in subjective as fallback
+  if (!sections.subjective && !sections.objective && !sections.assessment && !sections.plan) {
+    sections.subjective = content.trim();
+  }
+
+  return sections;
+}

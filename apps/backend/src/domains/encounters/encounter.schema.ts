@@ -327,5 +327,50 @@ export const encounterSchema = `#graphql
     Requires: CLINICIAN or CLINIC_ADMIN
     """
     addAmendment(id: ID!, input: AddAmendmentInput!): Encounter!
+
+    # ============================================
+    # AI-Assisted Documentation Mutations (enc3-004)
+    # ============================================
+
+    """
+    Generate SOAP note content using AI from clinician's quick notes
+    Returns generated sections for review - NOT automatically saved
+    Clinician reviews, edits, then uses updateEncounter to save
+    Requires: CLINICIAN or CLINIC_ADMIN
+    """
+    generateSoapNote(encounterId: ID!, quickNotes: String!): GeneratedSoapNote!
+  }
+
+  # ============================================
+  # AI-Generated SOAP Note Response (enc3-004)
+  # ============================================
+
+  """
+  Generated SOAP note content from AI
+  NOT saved to encounter - clinician reviews and edits first
+  """
+  type GeneratedSoapNote {
+    """Generated subjective section (patient's reported symptoms/concerns)"""
+    subjective: String!
+    """Generated objective section (measurable findings, ROM, strength)"""
+    objective: String!
+    """Generated assessment section (clinical interpretation, progress)"""
+    assessment: String!
+    """Generated plan section (treatment plan, HEP, next steps)"""
+    plan: String!
+    """Metadata about the generation"""
+    metadata: GenerationMetadata!
+  }
+
+  """Metadata about the AI generation"""
+  type GenerationMetadata {
+    """AI model used for generation"""
+    model: String
+    """Token usage for billing tracking"""
+    tokensUsed: Int
+    """Time to generate in milliseconds"""
+    generationTimeMs: Int
+    """Request ID for debugging/support"""
+    requestId: String
   }
 `;
