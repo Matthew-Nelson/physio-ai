@@ -35,3 +35,12 @@ export { OpenAIProvider, createOpenAIProviderFromEnv } from './openai-provider';
 
 // Main service
 export { AIService, AIServiceError, getAIService, resetAIService } from './ai-service';
+
+// SOAP Context Service
+export type {
+  SoapMeasurement,
+  SoapGoal,
+  PreviousEncounterSummary,
+  SoapContext,
+} from './soap-context.service';
+export { SoapContextService, getSoapContextService } from './soap-context.service';
