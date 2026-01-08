@@ -4,13 +4,13 @@
     "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 38.5,
+    "progress": 61.5,
     "status": "In Progress",
     "targetRelease": "2025-Q1",
     "dependsOn": [],
     "replacesEpic": "encounters-v2-clinical-workflow (superseded by v3 simplification)",
     "notionUrl": null,
-    "lastSyncedAt": "2026-01-06T16:00:00.000Z",
+    "lastSyncedAt": "2026-01-06T19:00:00.000Z",
     "documents": [],
     "designDecisions": [
       {
@@ -80,10 +80,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 2,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Backend",
         "id": "enc3-002-ai-service-layer",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-06T18:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-002. Created AI Service Abstraction Layer at apps/backend/src/services/ai/. Files: (1) ai-provider.interface.ts - AIProvider interface with generateText, healthCheck, context types; (2) openai-provider.ts - OpenAI provider with rate limiting (60 req/min), error handling, response logging without PHI; (3) ai-service.ts - Main service with provider selection, HIPAA compliance enforcement, generateSOAPNote convenience method; (4) index.ts - Module exports. Environment variables: OPENAI_API_KEY, AI_FEATURES_ENABLED, ENFORCE_HIPAA_AI. All 1020 tests pass. Commit: fc7d4e2"
+          }
+        ]
       },
       {
         "name": "Create SOAP Context Gathering Service",
@@ -93,10 +99,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 3,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Backend",
         "id": "enc3-003-soap-context-service",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-06T18:30:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-003. Created SOAP Context Gathering Service at apps/backend/src/services/ai/soap-context.service.ts. Gathers: (1) Patient info - first name, age, gender; (2) Case info - diagnosis, chief complaint, treatment goals; (3) Encounter info - note type, visit number, duration, class; (4) Measurements - placeholder for ROM/observations; (5) Previous encounters - summaries of last 2 for continuity; (6) Treatments - placeholder for exercises/modalities. Multi-tenancy enforced on all queries. Build passes. Commit: 28258b3"
+          }
+        ]
       },
       {
         "name": "Create Generate SOAP Mutation",
@@ -106,10 +118,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 4,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Backend",
         "id": "enc3-004-generate-soap-mutation",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-06T19:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-004. Added generateSoapNote mutation with AI integration. Schema: GeneratedSoapNote type with subjective/objective/assessment/plan sections plus GenerationMetadata (model, tokensUsed, generationTimeMs, requestId). Resolver: validates encounter, gathers context via SoapContextService, calls AI service, parses response into SOAP sections, audit logs AI usage without PHI, handles errors gracefully. All 1020 tests pass. Commit: cd30b37"
+          }
+        ]
       },
       {
         "name": "Simplify Start Visit Note Flow",
