@@ -98,7 +98,7 @@ export class OpenAIProvider implements AIProvider {
     this.config = {
       apiKey: config.apiKey,
       baseUrl: config.baseUrl || 'https://api.openai.com/v1',
-      model: config.model || 'gpt-4-turbo-preview',
+      model: config.model || 'gpt-4o',
       maxTokens: config.maxTokens || 2000,
       temperature: config.temperature ?? 0.7,
       timeoutMs: config.timeoutMs || 30000,
