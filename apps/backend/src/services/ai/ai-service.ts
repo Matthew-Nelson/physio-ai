@@ -18,7 +18,9 @@ import {
   AIGenerationResult,
   ProviderHealthCheck,
 } from './ai-provider.interface';
-import { createOpenAIProviderFromEnv } from './openai-provider';
+import { createAnthropicProviderFromEnv } from './anthropic-provider';
+import { createGeminiProviderFromEnv } from './gemini-provider';
+import { createMockProvider } from './mock-provider';
 
 /**
  * Environment types for provider selection
@@ -72,7 +74,11 @@ export class AIService {
   }
 
   /**
-   * Initialize the appropriate provider based on environment
+   * Initialize AI provider
+   * Priority: AI_PROVIDER env var > First available API key > Mock (default)
+   *
+   * Set AI_PROVIDER to: mock, gemini, anthropic
+   * Or just set the API key: GEMINI_API_KEY, ANTHROPIC_API_KEY
    */
   private initializeProvider(): void {
     if (!this.config.enabled) {
@@ -80,37 +86,36 @@ export class AIService {
       return;
     }
 
-    // In development, use OpenAI directly
-    if (this.config.environment === 'development') {
-      this.provider = createOpenAIProviderFromEnv();
+    const providerChoice = process.env.AI_PROVIDER?.toLowerCase();
 
+    // Explicit mock provider
+    if (providerChoice === 'mock') {
+      this.provider = createMockProvider();
+      console.log('[AI Service] Initialized with Mock provider (AI_PROVIDER=mock)');
+      return;
+    }
+
+    // Explicit Gemini provider
+    if (providerChoice === 'gemini' || process.env.GEMINI_API_KEY) {
+      this.provider = createGeminiProviderFromEnv();
       if (this.provider) {
-        console.log('[AI Service] Initialized with OpenAI provider (development mode)');
+        console.log('[AI Service] Initialized with Google Gemini provider');
+        return;
       }
-      return;
     }
 
-    // In production/staging, we need HIPAA-compliant providers
-    if (this.config.enforceHipaaCompliance) {
-      // TODO: Initialize Azure OpenAI or AWS Bedrock provider
-      // For now, log warning and leave disabled
-      console.warn(
-        '[AI Service] HIPAA compliance enforced but no compliant provider configured. ' +
-          'AI features will be disabled until Azure OpenAI or AWS Bedrock is configured.'
-      );
-      this.provider = null;
-      return;
+    // Explicit Anthropic provider
+    if (providerChoice === 'anthropic' || process.env.ANTHROPIC_API_KEY) {
+      this.provider = createAnthropicProviderFromEnv();
+      if (this.provider) {
+        console.log('[AI Service] Initialized with Anthropic/Claude provider');
+        return;
+      }
     }
 
-    // Non-enforced production (testing/preview) - allow OpenAI with warning
-    this.provider = createOpenAIProviderFromEnv();
-
-    if (this.provider) {
-      console.warn(
-        '[AI Service] WARNING: Using non-HIPAA-compliant OpenAI provider in production. ' +
-          'Set ENFORCE_HIPAA_AI=true for production use.'
-      );
-    }
+    // Default to mock provider for development/POC
+    this.provider = createMockProvider();
+    console.log('[AI Service] Initialized with Mock provider (no API key configured - using mock for POC)');
   }
 
   /**

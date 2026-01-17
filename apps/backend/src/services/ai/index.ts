@@ -32,6 +32,9 @@ export type {
 
 // Providers
 export { OpenAIProvider, createOpenAIProviderFromEnv } from './openai-provider';
+export { AnthropicProvider, createAnthropicProviderFromEnv } from './anthropic-provider';
+export { GeminiProvider, createGeminiProviderFromEnv } from './gemini-provider';
+export { MockProvider, createMockProvider } from './mock-provider';
 
 // Main service
 export { AIService, AIServiceError, getAIService, resetAIService } from './ai-service';
