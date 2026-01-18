@@ -42,6 +42,7 @@ export interface AIGenerationContext {
       date: string;
       noteType: string;
       subjective?: string;
+      objective?: string;
       assessment?: string;
       plan?: string;
     }>;

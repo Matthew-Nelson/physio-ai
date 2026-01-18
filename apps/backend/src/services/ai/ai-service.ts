@@ -258,6 +258,9 @@ export class AIService {
             if (enc.subjective) {
               lines.push(`Subjective: ${enc.subjective}`);
             }
+            if (enc.objective) {
+              lines.push(`Objective: ${enc.objective}`);
+            }
             if (enc.assessment) {
               lines.push(`Assessment: ${enc.assessment}`);
             }

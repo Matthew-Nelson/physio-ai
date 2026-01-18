@@ -60,6 +60,8 @@ export interface PreviousEncounterSummary {
   noteType: string;
   /** Full subjective content */
   subjective?: string;
+  /** Full objective content (ROM, strength, palpation findings) */
+  objective?: string;
   /** Full assessment content */
   assessment?: string;
   /** Full plan content (helps with treatment continuity) */
@@ -375,7 +377,7 @@ export class SoapContextService {
   ): Promise<PreviousEncounterSummary[]> {
     // Get last 5 completed encounters (expanded from 2 for better context)
     const result = await query(
-      `SELECT id, note_type, period_start, subjective, assessment, plan
+      `SELECT id, note_type, period_start, subjective, objective, assessment, plan
        FROM encounters
        WHERE patient_id = $1
          AND organization_id = $2
@@ -391,6 +393,7 @@ export class SoapContextService {
       date: row.period_start.toISOString().split('T')[0],
       noteType: row.note_type,
       subjective: row.subjective || undefined,
+      objective: row.objective || undefined,
       assessment: row.assessment || undefined,
       plan: row.plan || undefined,
     }));

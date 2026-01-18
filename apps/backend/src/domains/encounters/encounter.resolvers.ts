@@ -773,6 +773,7 @@ export const encounterResolvers = {
               date: e.date,
               noteType: e.noteType,
               subjective: e.subjective,
+              objective: e.objective,
               assessment: e.assessment,
               plan: e.plan,
             })),
