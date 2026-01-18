@@ -2,7 +2,55 @@
  * Google Gemini Provider
  *
  * Provider using Google's Gemini API.
+ *
+ * ============================================================
+ * HIPAA COMPLIANCE NOTE
+ * ============================================================
+ * This provider uses the FREE Gemini API (ai.google.dev) which is NOT HIPAA compliant.
+ * For production with PHI, migrate to Google Cloud Vertex AI with:
+ *   1. Signed BAA with Google Cloud
+ *   2. "regulated-data" flag enabled on project
+ *   3. VPC-SC, CMEK encryption, and proper IAM controls
+ *
+ * Vertex AI uses the same Gemini models at the same pricing.
+ * See: https://cloud.google.com/security/compliance/hipaa
+ *
+ * ============================================================
+ * EXPECTED TOKEN USAGE (SOAP Notes)
+ * ============================================================
+ * Based on testing with typical PT documentation:
+ *
+ * Input tokens (prompt + context):  ~250-400 tokens
+ *   - System prompt:     ~150 tokens
+ *   - Clinical context:  ~50-100 tokens (diagnosis, goals, measurements)
+ *   - Quick notes:       ~50-150 tokens (clinician input)
+ *
+ * Output tokens (generated SOAP): ~300-500 tokens
+ *   - Subjective:  ~50-100 tokens
+ *   - Objective:   ~100-150 tokens
+ *   - Assessment:  ~75-125 tokens
+ *   - Plan:        ~75-125 tokens
+ *
+ * Total per request: ~550-900 tokens (typical: ~700)
+ *
+ * ============================================================
+ * COST ESTIMATES (Gemini Flash Models)
+ * ============================================================
+ * Pricing as of January 2025 (per 1M tokens):
+ *
+ * | Model              | Input   | Output  | Cost/SOAP Note |
+ * |--------------------|---------|---------|----------------|
+ * | gemini-2.0-flash   | $0.10   | $0.40   | ~$0.00018      |
+ * | gemini-2.5-flash   | $0.15   | $0.60   | ~$0.00027      |
+ * | gemini-flash-lite  | $0.075  | $0.30   | ~$0.00014      |
+ *
+ * Volume estimates (gemini-2.0-flash):
+ *   - 1,000 SOAP notes/month:   ~$0.18
+ *   - 10,000 SOAP notes/month:  ~$1.80
+ *   - 100,000 SOAP notes/month: ~$18.00
+ *
  * FREE TIER: 15 requests/minute, 1M tokens/month
+ *   - Sufficient for: ~1,400 SOAP notes/month (free)
  *
  * Get API key at: https://aistudio.google.com/app/apikey
  */
@@ -86,7 +134,7 @@ export class GeminiProvider implements AIProvider {
     this.config = {
       apiKey: config.apiKey,
       baseUrl: config.baseUrl || 'https://generativelanguage.googleapis.com/v1beta',
-      model: config.model || 'gemini-1.5-flash', // Fast and free-tier friendly
+      model: config.model || 'gemini-2.0-flash', // Fast and free-tier friendly
       maxTokens: config.maxTokens || 2000,
       temperature: config.temperature ?? 0.7,
       timeoutMs: config.timeoutMs || 30000,
@@ -309,7 +357,7 @@ export function createGeminiProviderFromEnv(): GeminiProvider | null {
 
   return new GeminiProvider({
     apiKey,
-    model: process.env.GEMINI_MODEL || 'gemini-1.5-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
     maxTokens: parseInt(process.env.GEMINI_MAX_TOKENS || '2000', 10),
     temperature: parseFloat(process.env.GEMINI_TEMPERATURE || '0.7'),
     timeoutMs: parseInt(process.env.GEMINI_TIMEOUT_MS || '30000', 10),

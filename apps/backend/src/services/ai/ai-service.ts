@@ -7,6 +7,26 @@
  * - Provides centralized error handling
  * - Logs usage for analytics/billing
  *
+ * ============================================================
+ * PROVIDER STRATEGY
+ * ============================================================
+ * We use Google Gemini as our LLM provider:
+ *
+ * Development/POC:
+ *   - Free Gemini API (ai.google.dev) - NOT HIPAA compliant
+ *   - Set GEMINI_API_KEY in .env
+ *   - Use with synthetic/test data only
+ *
+ * Production (with PHI):
+ *   - Google Cloud Vertex AI - HIPAA compliant with BAA
+ *   - Same models, same pricing
+ *   - Requires: BAA, regulated-data flag, VPC-SC, CMEK
+ *
+ * Mock Provider:
+ *   - For testing without API calls
+ *   - Set AI_PROVIDER=mock in .env
+ *   - Returns realistic SOAP note templates
+ *
  * Usage:
  *   const aiService = getAIService();
  *   const result = await aiService.generateSOAPNote(prompt, context);
@@ -18,7 +38,6 @@ import {
   AIGenerationResult,
   ProviderHealthCheck,
 } from './ai-provider.interface';
-import { createAnthropicProviderFromEnv } from './anthropic-provider';
 import { createGeminiProviderFromEnv } from './gemini-provider';
 import { createMockProvider } from './mock-provider';
 
@@ -75,10 +94,10 @@ export class AIService {
 
   /**
    * Initialize AI provider
-   * Priority: AI_PROVIDER env var > First available API key > Mock (default)
+   * Priority: AI_PROVIDER env var > GEMINI_API_KEY > Mock (default)
    *
-   * Set AI_PROVIDER to: mock, gemini, anthropic
-   * Or just set the API key: GEMINI_API_KEY, ANTHROPIC_API_KEY
+   * Set AI_PROVIDER to: mock, gemini
+   * Or just set the API key: GEMINI_API_KEY
    */
   private initializeProvider(): void {
     if (!this.config.enabled) {
@@ -95,7 +114,7 @@ export class AIService {
       return;
     }
 
-    // Explicit Gemini provider
+    // Gemini provider (primary LLM)
     if (providerChoice === 'gemini' || process.env.GEMINI_API_KEY) {
       this.provider = createGeminiProviderFromEnv();
       if (this.provider) {
@@ -104,18 +123,9 @@ export class AIService {
       }
     }
 
-    // Explicit Anthropic provider
-    if (providerChoice === 'anthropic' || process.env.ANTHROPIC_API_KEY) {
-      this.provider = createAnthropicProviderFromEnv();
-      if (this.provider) {
-        console.log('[AI Service] Initialized with Anthropic/Claude provider');
-        return;
-      }
-    }
-
     // Default to mock provider for development/POC
     this.provider = createMockProvider();
-    console.log('[AI Service] Initialized with Mock provider (no API key configured - using mock for POC)');
+    console.log('[AI Service] Initialized with Mock provider (no GEMINI_API_KEY configured)');
   }
 
   /**

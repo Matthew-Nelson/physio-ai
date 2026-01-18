@@ -12,13 +12,19 @@
  *   }
  *
  * Environment Variables:
- *   OPENAI_API_KEY - Required for development (OpenAI provider)
- *   OPENAI_MODEL - Model to use (default: gpt-4-turbo-preview)
- *   OPENAI_MAX_TOKENS - Max tokens to generate (default: 2000)
- *   OPENAI_TEMPERATURE - Temperature 0-2 (default: 0.7)
- *   OPENAI_TIMEOUT_MS - Request timeout (default: 30000)
+ *   GEMINI_API_KEY - API key for Google Gemini (required for AI features)
+ *   GEMINI_MODEL - Model to use (default: gemini-2.0-flash)
+ *   GEMINI_MAX_TOKENS - Max tokens to generate (default: 2000)
+ *   GEMINI_TEMPERATURE - Temperature 0-2 (default: 0.7)
+ *   GEMINI_TIMEOUT_MS - Request timeout (default: 30000)
+ *   AI_PROVIDER - Set to 'mock' for testing without API calls
  *   AI_FEATURES_ENABLED - Set to 'false' to disable AI features
  *   ENFORCE_HIPAA_AI - Set to 'true' to require HIPAA-compliant provider
+ *
+ * HIPAA Note:
+ *   The free Gemini API (ai.google.dev) is NOT HIPAA compliant.
+ *   For production with PHI, use Google Cloud Vertex AI with a signed BAA.
+ *   See gemini-provider.ts for detailed compliance information.
  */
 
 // Types
@@ -31,8 +37,6 @@ export type {
 } from './ai-provider.interface';
 
 // Providers
-export { OpenAIProvider, createOpenAIProviderFromEnv } from './openai-provider';
-export { AnthropicProvider, createAnthropicProviderFromEnv } from './anthropic-provider';
 export { GeminiProvider, createGeminiProviderFromEnv } from './gemini-provider';
 export { MockProvider, createMockProvider } from './mock-provider';
 
