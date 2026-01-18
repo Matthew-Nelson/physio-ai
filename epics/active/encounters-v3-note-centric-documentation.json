@@ -4,7 +4,7 @@
     "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 61.5,
+    "progress": 69.2,
     "status": "In Progress",
     "targetRelease": "2025-Q1",
     "dependsOn": [],
@@ -175,10 +175,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 7,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "enc3-007-ai-generate-integration",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-18T12:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-007. Added AI Documentation Assistant to SOAP Note Editor: (1) Collapsible Quick Notes section with Sparkles icon, (2) Generate SOAP Note button with loading/regenerate states, (3) Auto-populates all 4 SOAP sections with AI response, (4) Shows generation metadata (model, tokens, time), (5) Auto-collapses after generation, (6) Disabled when quick notes empty, (7) Error handling with toast messages. Commit: 5193d9b"
+          }
+        ]
       },
       {
         "name": "Auto-Populate Objective from ROM Data",
