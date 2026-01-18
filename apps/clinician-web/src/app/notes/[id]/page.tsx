@@ -20,6 +20,7 @@ import {
   GET_ENCOUNTER,
   UPDATE_ENCOUNTER_MUTATION,
   SIGN_ENCOUNTER_MUTATION,
+  GENERATE_SOAP_NOTE_MUTATION,
 } from '@/lib/graphql-queries';
 import {
   ArrowLeft,
@@ -30,6 +31,10 @@ import {
   User,
   Calendar,
   Loader2,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
 } from 'lucide-react';
 
 type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
@@ -57,6 +62,16 @@ export default function NoteEditorPage() {
     plan: '',
   });
   const [billingNotes, setBillingNotes] = useState('');
+
+  // AI Generation state
+  const [quickNotes, setQuickNotes] = useState('');
+  const [quickNotesExpanded, setQuickNotesExpanded] = useState(true);
+  const [hasGenerated, setHasGenerated] = useState(false);
+  const [generationMetadata, setGenerationMetadata] = useState<{
+    model?: string;
+    tokensUsed?: number;
+    generationTimeMs?: number;
+  } | null>(null);
 
   const dataLoaded = useRef(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -88,6 +103,40 @@ export default function NoteEditorPage() {
     },
     onError: (err) => {
       toast.error(`Failed to sign: ${err.message}`);
+    },
+  });
+
+  // AI SOAP generation mutation
+  const [generateSoapNote, { loading: generating }] = useMutation(GENERATE_SOAP_NOTE_MUTATION, {
+    onCompleted: (data) => {
+      const result = data.generateSoapNote;
+
+      // Populate SOAP sections with AI-generated content
+      setSoapData({
+        subjective: result.subjective || '',
+        objective: result.objective || '',
+        assessment: result.assessment || '',
+        plan: result.plan || '',
+      });
+
+      // Store metadata for display
+      setGenerationMetadata(result.metadata);
+      setHasGenerated(true);
+
+      // Mark as unsaved (so user can review and save)
+      setSaveStatus('unsaved');
+
+      // Collapse quick notes section
+      setQuickNotesExpanded(false);
+
+      // Show success message
+      const timeStr = result.metadata?.generationTimeMs
+        ? `in ${(result.metadata.generationTimeMs / 1000).toFixed(1)}s`
+        : '';
+      toast.success(`SOAP note generated ${timeStr}. Review and edit as needed.`);
+    },
+    onError: (err) => {
+      toast.error(`AI generation failed: ${err.message}`);
     },
   });
 
@@ -153,6 +202,21 @@ export default function NoteEditorPage() {
       clearTimeout(saveTimeoutRef.current);
     }
     await saveNote(soapData);
+  };
+
+  // Handle AI generation
+  const handleGenerateSoapNote = async () => {
+    if (!quickNotes.trim()) {
+      toast.error('Please enter quick notes before generating');
+      return;
+    }
+
+    await generateSoapNote({
+      variables: {
+        encounterId,
+        quickNotes: quickNotes.trim(),
+      },
+    });
   };
 
   // Handle sign note - saves with 'complete' status, then signs
@@ -342,6 +406,91 @@ export default function NoteEditorPage() {
                   {new Date(encounter.signedAt).toLocaleTimeString()}
                 </span>
               </div>
+            </Card>
+          )}
+
+          {/* AI Quick Notes Section (enc3-007) */}
+          {!isSigned && (
+            <Card className="border-primary/20">
+              <button
+                type="button"
+                className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors"
+                onClick={() => setQuickNotesExpanded(!quickNotesExpanded)}
+              >
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  <span className="font-semibold">AI Documentation Assistant</span>
+                  {hasGenerated && (
+                    <Badge variant="secondary" className="text-xs">
+                      Generated
+                    </Badge>
+                  )}
+                </div>
+                {quickNotesExpanded ? (
+                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                )}
+              </button>
+
+              {quickNotesExpanded && (
+                <div className="px-4 pb-4 space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Enter your quick notes below and let AI generate a professional SOAP note.
+                    You can always edit the generated content.
+                  </p>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="quickNotes">Quick Notes</Label>
+                    <Textarea
+                      id="quickNotes"
+                      value={quickNotes}
+                      onChange={(e) => setQuickNotes(e.target.value)}
+                      placeholder="e.g., Pt reports 50% improvement in shoulder pain. ROM improved. Good tolerance to HEP. Progressing well toward goals..."
+                      className="min-h-[100px]"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Include key observations, patient feedback, and treatment notes.
+                      AI will expand into a professional SOAP note format.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs text-muted-foreground">
+                      {generationMetadata && (
+                        <span>
+                          Last generated: {generationMetadata.model} •{' '}
+                          {generationMetadata.tokensUsed} tokens •{' '}
+                          {((generationMetadata.generationTimeMs || 0) / 1000).toFixed(1)}s
+                        </span>
+                      )}
+                    </div>
+
+                    <Button
+                      onClick={handleGenerateSoapNote}
+                      disabled={generating || !quickNotes.trim()}
+                      className="gap-2"
+                    >
+                      {generating ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Generating...
+                        </>
+                      ) : hasGenerated ? (
+                        <>
+                          <RefreshCw className="h-4 w-4" />
+                          Regenerate
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-4 w-4" />
+                          Generate SOAP Note
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </Card>
           )}
 

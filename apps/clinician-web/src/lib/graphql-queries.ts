@@ -1688,3 +1688,24 @@ export const GET_INCOMPLETE_ENCOUNTERS_COUNT = gql`
   }
 `;
 
+// ============================================
+// AI SOAP NOTE GENERATION
+// ============================================
+
+export const GENERATE_SOAP_NOTE_MUTATION = gql`
+  mutation GenerateSoapNote($encounterId: ID!, $quickNotes: String!) {
+    generateSoapNote(encounterId: $encounterId, quickNotes: $quickNotes) {
+      subjective
+      objective
+      assessment
+      plan
+      metadata {
+        model
+        tokensUsed
+        generationTimeMs
+        requestId
+      }
+    }
+  }
+`;
+
