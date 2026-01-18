@@ -769,6 +769,13 @@ export const encounterResolvers = {
               previousValue: m.previousValue,
               changePercent: m.changePercent,
             })),
+            previousEncounters: soapContext.previousEncounters.map((e) => ({
+              date: e.date,
+              noteType: e.noteType,
+              subjective: e.subjective,
+              assessment: e.assessment,
+              plan: e.plan,
+            })),
           },
           metadata: {
             encounterId,

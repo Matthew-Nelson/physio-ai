@@ -37,6 +37,14 @@ export interface AIGenerationContext {
       previousValue?: number;
       changePercent?: number;
     }>;
+    /** Previous encounter summaries for continuity (last 5 completed) */
+    previousEncounters?: Array<{
+      date: string;
+      noteType: string;
+      subjective?: string;
+      assessment?: string;
+      plan?: string;
+    }>;
   };
 
   /** Additional metadata for logging/analytics (no PHI) */

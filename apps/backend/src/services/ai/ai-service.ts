@@ -249,6 +249,26 @@ export class AIService {
           .join('\n');
         parts.push(`Measurements:\n${measurementsText}`);
       }
+
+      // Add previous encounter summaries for continuity
+      if (cc.previousEncounters && cc.previousEncounters.length > 0) {
+        const encounterSummaries = cc.previousEncounters
+          .map((enc, index) => {
+            const lines: string[] = [`--- Previous Visit ${index + 1} (${enc.date}, ${enc.noteType}) ---`];
+            if (enc.subjective) {
+              lines.push(`Subjective: ${enc.subjective}`);
+            }
+            if (enc.assessment) {
+              lines.push(`Assessment: ${enc.assessment}`);
+            }
+            if (enc.plan) {
+              lines.push(`Plan: ${enc.plan}`);
+            }
+            return lines.join('\n');
+          })
+          .join('\n\n');
+        parts.push(`Previous Visit History (most recent first):\n${encounterSummaries}`);
+      }
     }
 
     // Add the clinician's quick notes
