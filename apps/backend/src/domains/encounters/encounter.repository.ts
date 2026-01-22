@@ -39,10 +39,24 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
 
   /**
    * Map database encounterClass to GraphQL format
-   * Database: 'home-health' → GraphQL: 'homeHealth'
+   * Handles both FHIR codes (AMB, VR, HH) and legacy values (home-health)
+   * Database: 'AMB' → GraphQL: 'outpatient'
+   * Database: 'VR' → GraphQL: 'telehealth'
+   * Database: 'HH' or 'home-health' → GraphQL: 'homeHealth'
    */
   private mapEncounterClassFromDb(encounterClass: string): 'outpatient' | 'telehealth' | 'homeHealth' {
-    return encounterClass === 'home-health' ? 'homeHealth' : encounterClass as 'outpatient' | 'telehealth' | 'homeHealth';
+    const classMap: Record<string, 'outpatient' | 'telehealth' | 'homeHealth'> = {
+      // FHIR standard codes
+      'AMB': 'outpatient',
+      'VR': 'telehealth',
+      'HH': 'homeHealth',
+      // Legacy/alternate values
+      'home-health': 'homeHealth',
+      'outpatient': 'outpatient',
+      'telehealth': 'telehealth',
+      'homeHealth': 'homeHealth',
+    };
+    return classMap[encounterClass] || 'outpatient'; // Default to outpatient if unknown
   }
 
   /**
