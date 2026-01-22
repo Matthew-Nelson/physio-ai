@@ -23,7 +23,13 @@ import {
   CancelEncounterInput,
   AddAmendmentInput,
 } from './encounter.types';
-import { CreateEncounterSchema, UpdateEncounterSchema } from '@physio-ai/utils';
+import {
+  CreateEncounterSchema,
+  UpdateEncounterSchema,
+  CancelEncounterSchema,
+  AddAmendmentSchema,
+  GenerateSoapNoteSchema,
+} from '@physio-ai/utils';
 import { getAIService, AIServiceError, getSoapContextService } from '../../services/ai';
 
 /**
@@ -620,6 +626,9 @@ export const encounterResolvers = {
       const orgId = getOrganizationId(context);
       const userId = getUserId(context);
 
+      // Validate input with Zod schema
+      const validatedInput = CancelEncounterSchema.parse(input);
+
       // Verify encounter exists
       const existing = await encounterRepository.findById(id, orgId);
       if (!existing) {
@@ -643,10 +652,10 @@ export const encounterResolvers = {
         orgId,
         userId,
         {
-          cancellationReason: input.reason,
-          cancellationNotes: input.notes,
-          cancelledAt: new Date().toISOString(),
-          cancelledBy: userId,
+          cancellation_reason: validatedInput.reason,
+          cancellation_notes: validatedInput.notes,
+          cancelled_at: new Date().toISOString(),
+          cancelled_by: userId,
         }
       );
 
@@ -655,7 +664,7 @@ export const encounterResolvers = {
         action: 'CANCEL_ENCOUNTER',
         fromStatus: existing.status,
         toStatus: 'cancelled',
-        reason: input.reason,
+        reason: validatedInput.reason,
       });
 
       return encounter;
@@ -673,6 +682,9 @@ export const encounterResolvers = {
       const user = requireStaff(context);
       const orgId = getOrganizationId(context);
       const userId = getUserId(context);
+
+      // Validate input with Zod schema
+      const validatedInput = AddAmendmentSchema.parse(input);
 
       // Verify encounter exists
       const existing = await encounterRepository.findById(id, orgId);
@@ -694,8 +706,8 @@ export const encounterResolvers = {
         id: crypto.randomUUID(),
         timestamp: new Date().toISOString(),
         authorId: userId,
-        reason: input.reason,
-        content: input.content,
+        reason: validatedInput.reason,
+        content: validatedInput.content,
       };
 
       // Add amendment
@@ -711,7 +723,7 @@ export const encounterResolvers = {
         riskLevel: 'HIGH',
         details: {
           action: 'ADD_AMENDMENT',
-          reason: input.reason,
+          reason: validatedInput.reason,
           authorId: userId,
         },
       });
@@ -732,13 +744,11 @@ export const encounterResolvers = {
       const orgId = getOrganizationId(context);
       const startTime = Date.now();
 
-      // Validate quickNotes is not empty
-      if (!quickNotes || quickNotes.trim().length === 0) {
-        throw new Error('Quick notes are required for AI generation');
-      }
+      // Validate input with Zod schema
+      const validatedInput = GenerateSoapNoteSchema.parse({ encounterId, quickNotes });
 
       // Verify encounter exists and belongs to user's org
-      const encounter = await encounterRepository.findById(encounterId, orgId);
+      const encounter = await encounterRepository.findById(validatedInput.encounterId, orgId);
       if (!encounter) {
         throw new Error('Encounter not found');
       }
@@ -752,10 +762,10 @@ export const encounterResolvers = {
       try {
         // Gather context for AI generation
         const soapContextService = getSoapContextService();
-        const soapContext = await soapContextService.gatherContext(encounterId, orgId);
+        const soapContext = await soapContextService.gatherContext(validatedInput.encounterId, orgId);
 
         // Generate SOAP note using AI
-        const result = await aiService.generateSOAPNote(quickNotes, {
+        const result = await aiService.generateSOAPNote(validatedInput.quickNotes, {
           noteType: encounter.noteType as 'initial_evaluation' | 'daily_note' | 'progress_note' | 're_evaluation' | 'discharge_summary',
           clinicalContext: {
             chiefComplaint: soapContext.case.chiefComplaint,
@@ -779,7 +789,7 @@ export const encounterResolvers = {
             })),
           },
           metadata: {
-            encounterId,
+            encounterId: validatedInput.encounterId,
             organizationId: orgId,
             clinicianId: user.id,
             timestamp: new Date().toISOString(),
@@ -796,7 +806,7 @@ export const encounterResolvers = {
           user,
           action: AuditAction.CREATE,
           resourceType: ResourceType.ENCOUNTER,
-          resourceId: encounterId,
+          resourceId: validatedInput.encounterId,
           containsPHI: false, // AI metadata only, no PHI
           riskLevel: 'MEDIUM',
           details: {
@@ -825,7 +835,7 @@ export const encounterResolvers = {
         if (error instanceof AIServiceError) {
           // Log the error (no PHI)
           console.error('[AI SOAP Generation Error]', {
-            encounterId,
+            encounterId: validatedInput.encounterId,
             code: error.code,
             message: error.message,
             retryable: error.retryable,

@@ -266,6 +266,26 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
   // ============================================
 
   /**
+   * Allowlist of valid field names for transitionStatus updates.
+   * This prevents SQL injection by ensuring only known fields can be updated.
+   */
+  private static readonly ALLOWED_TRANSITION_FIELDS: ReadonlySet<string> = new Set([
+    // Timestamp fields
+    'period_end',
+    'signed_at',
+    'cancelled_at',
+    // Documentation fields
+    'documentation_status',
+    'signed_by',
+    // Cancellation fields
+    'cancellation_reason',
+    'cancellation_notes',
+    'cancelled_by',
+    // Amendment field
+    'amendments',
+  ]);
+
+  /**
    * Transition encounter status with validation
    * Used by lifecycle mutations (start, end, cancel, complete)
    */
@@ -283,6 +303,11 @@ export class EncounterRepository extends BaseRepository<Encounter, DbEncounter> 
     // Add any additional updates (e.g., period_end, cancellation fields)
     if (additionalUpdates) {
       for (const [field, value] of Object.entries(additionalUpdates)) {
+        // Security: Only allow known field names to prevent SQL injection
+        if (!EncounterRepository.ALLOWED_TRANSITION_FIELDS.has(field)) {
+          throw new Error(`Invalid field name for status transition: ${field}`);
+        }
+
         if (field.includes('_at') || field === 'period_end') {
           updates.push(`${field} = $${paramIndex++}::timestamptz`);
         } else if (field === 'amendments') {
