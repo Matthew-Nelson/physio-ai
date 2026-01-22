@@ -1553,6 +1553,18 @@ export const GET_ENCOUNTER = gql`
         firstName
         lastName
       }
+      amendments {
+        id
+        timestamp
+        authorId
+        reason
+        content
+        author {
+          id
+          firstName
+          lastName
+        }
+      }
       createdAt
       updatedAt
     }
@@ -1614,6 +1626,44 @@ export const END_ENCOUNTER_SESSION_MUTATION = gql`
       status
       periodEnd
       documentationStatus
+    }
+  }
+`;
+
+export const COMPLETE_ENCOUNTER_MUTATION = gql`
+  mutation CompleteEncounter($id: ID!) {
+    completeEncounter(id: $id) {
+      id
+      status
+      documentationStatus
+      signedAt
+      signer {
+        id
+        firstName
+        lastName
+      }
+    }
+  }
+`;
+
+export const ADD_AMENDMENT_MUTATION = gql`
+  mutation AddAmendment($id: ID!, $input: AddAmendmentInput!) {
+    addAmendment(id: $id, input: $input) {
+      id
+      status
+      documentationStatus
+      amendments {
+        id
+        timestamp
+        authorId
+        reason
+        content
+        author {
+          id
+          firstName
+          lastName
+        }
+      }
     }
   }
 `;

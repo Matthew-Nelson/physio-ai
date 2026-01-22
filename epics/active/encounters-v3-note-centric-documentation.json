@@ -4,7 +4,7 @@
     "description": "Simplified clinical documentation system inspired by WebPT's note-centric approach. Key principles: (1) Use 'Note' terminology in UI (clinicians think in notes), keep 'Encounter' in backend for FHIR/billing, (2) No global state - each component queries what it needs, (3) AI-assisted documentation as an OPTIONAL accelerator - clinicians can write manually, (4) Note types (Initial Eval, Daily Note, Progress Note, etc.) for proper documentation classification. The workflow: Start Visit Note → Choose note type → Document (AI-assisted OR manual) → Sign. ROM and other measurements auto-populate in Objective section. AI transforms quick clinician notes into professional SOAP documentation.",
     "owner": "Matthew (AI-assisted)",
     "priority": "P0",
-    "progress": 69.2,
+    "progress": 76.9,
     "status": "In Progress",
     "targetRelease": "2025-Q1",
     "dependsOn": [],
@@ -207,10 +207,16 @@
         "effort": "M",
         "epic": "Encounters V3 - Note-Centric Clinical Documentation",
         "priorityOrder": 9,
-        "status": "To Do",
+        "status": "Done",
         "vertical": "Frontend",
         "id": "enc3-009-sign-complete-flow",
-        "aiNotes": []
+        "aiNotes": [
+          {
+            "timestamp": "2026-01-21T12:00:00.000Z",
+            "agent": "claude-code",
+            "note": "✅ Completed enc3-009. Implemented Sign and Complete Flow: (1) Sign confirmation dialog with empty section validation warnings, (2) Full sign → complete workflow (updateEncounter → signEncounterDocumentation → completeEncounter), (3) Navigation to patient page after signing, (4) Read-only mode with signed state display (clinician name and timestamp), (5) Add Amendment functionality with reason and content fields, (6) Amendments display section with HIPAA-compliant UI, (7) Added COMPLETE_ENCOUNTER_MUTATION and ADD_AMENDMENT_MUTATION to graphql-queries.ts. TypeScript build passes."
+          }
+        ]
       },
       {
         "name": "Build Notes Needing Attention Dashboard",

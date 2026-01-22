@@ -7,6 +7,12 @@
  * All SOAP fields visible at once (no tabs).
  * Patient info in compact header bar.
  * Billing section at bottom.
+ *
+ * Features (enc3-009):
+ * - Sign confirmation dialog with SOAP validation warnings
+ * - Sign → Complete workflow
+ * - Amendment functionality for signed notes
+ * - Navigation after signing
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -15,11 +21,27 @@ import { useQuery, useMutation } from '@apollo/client';
 import { toast } from 'sonner';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { Textarea, Button, Card, Badge, Skeleton, Label, Input } from '@physio-ai/ui';
+import {
+  Textarea,
+  Button,
+  Card,
+  Badge,
+  Skeleton,
+  Label,
+  Input,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@physio-ai/ui';
 import {
   GET_ENCOUNTER,
   UPDATE_ENCOUNTER_MUTATION,
   SIGN_ENCOUNTER_MUTATION,
+  COMPLETE_ENCOUNTER_MUTATION,
+  ADD_AMENDMENT_MUTATION,
   GENERATE_SOAP_NOTE_MUTATION,
 } from '@/lib/graphql-queries';
 import {
@@ -35,10 +57,27 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
+  AlertTriangle,
+  Plus,
+  Clock,
+  FilePlus,
 } from 'lucide-react';
 
 type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
 type NoteType = 'initial_evaluation' | 'daily_note' | 'progress_note' | 're_evaluation' | 'discharge_summary';
+
+interface Amendment {
+  id: string;
+  timestamp: string;
+  authorId: string;
+  reason: string;
+  content: string;
+  author?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  };
+}
 
 const NOTE_TYPE_LABELS: Record<NoteType, string> = {
   initial_evaluation: 'Initial Evaluation',
@@ -62,6 +101,15 @@ export default function NoteEditorPage() {
     plan: '',
   });
   const [billingNotes, setBillingNotes] = useState('');
+
+  // Sign confirmation dialog state
+  const [showSignDialog, setShowSignDialog] = useState(false);
+  const [emptySections, setEmptySections] = useState<string[]>([]);
+
+  // Amendment dialog state
+  const [showAmendmentDialog, setShowAmendmentDialog] = useState(false);
+  const [amendmentReason, setAmendmentReason] = useState('');
+  const [amendmentContent, setAmendmentContent] = useState('');
 
   // AI Generation state
   const [quickNotes, setQuickNotes] = useState('');
@@ -97,12 +145,29 @@ export default function NoteEditorPage() {
 
   // Sign encounter mutation
   const [signEncounter, { loading: signing }] = useMutation(SIGN_ENCOUNTER_MUTATION, {
+    onError: (err) => {
+      toast.error(`Failed to sign: ${err.message}`);
+    },
+  });
+
+  // Complete encounter mutation
+  const [completeEncounter, { loading: completing }] = useMutation(COMPLETE_ENCOUNTER_MUTATION, {
+    onError: (err) => {
+      toast.error(`Failed to complete encounter: ${err.message}`);
+    },
+  });
+
+  // Add amendment mutation
+  const [addAmendment, { loading: addingAmendment }] = useMutation(ADD_AMENDMENT_MUTATION, {
     onCompleted: () => {
-      toast.success('Note signed successfully');
+      toast.success('Amendment added successfully');
+      setShowAmendmentDialog(false);
+      setAmendmentReason('');
+      setAmendmentContent('');
       refetch();
     },
     onError: (err) => {
-      toast.error(`Failed to sign: ${err.message}`);
+      toast.error(`Failed to add amendment: ${err.message}`);
     },
   });
 
@@ -219,8 +284,27 @@ export default function NoteEditorPage() {
     });
   };
 
-  // Handle sign note - saves with 'complete' status, then signs
-  const handleSign = async () => {
+  // Check for empty SOAP sections
+  const checkEmptySections = () => {
+    const empty: string[] = [];
+    if (!soapData.subjective.trim()) empty.push('Subjective');
+    if (!soapData.objective.trim()) empty.push('Objective');
+    if (!soapData.assessment.trim()) empty.push('Assessment');
+    if (!soapData.plan.trim()) empty.push('Plan');
+    return empty;
+  };
+
+  // Handle sign button click - show confirmation dialog
+  const handleSignClick = () => {
+    const empty = checkEmptySections();
+    setEmptySections(empty);
+    setShowSignDialog(true);
+  };
+
+  // Handle confirmed sign - saves, signs, and completes
+  const handleConfirmedSign = async () => {
+    setShowSignDialog(false);
+
     // Clear any pending auto-save
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
@@ -262,12 +346,56 @@ export default function NoteEditorPage() {
       setSaveStatus('saved');
       setLastSaved(new Date());
 
-      // Now sign the encounter
-      await signEncounter({ variables: { id: encounterId } });
+      // Sign the encounter
+      const signResult = await signEncounter({ variables: { id: encounterId } });
+
+      if (signResult.errors) {
+        toast.error('Failed to sign note');
+        return;
+      }
+
+      // Complete the encounter (transition status to 'completed')
+      const completeResult = await completeEncounter({ variables: { id: encounterId } });
+
+      if (completeResult.errors) {
+        toast.error('Note signed but failed to complete encounter');
+        refetch();
+        return;
+      }
+
+      // Success!
+      toast.success('Note signed and completed successfully');
+
+      // Navigate to patient page
+      const patientId = data?.encounter?.patient?.id;
+      if (patientId) {
+        router.push(`/patients/${patientId}`);
+      } else {
+        // Fallback to documentation dashboard
+        router.push('/documentation');
+      }
     } catch (err) {
       setSaveStatus('error');
       toast.error('Failed to sign note');
     }
+  };
+
+  // Handle add amendment
+  const handleAddAmendment = async () => {
+    if (!amendmentReason.trim() || !amendmentContent.trim()) {
+      toast.error('Please provide both reason and content for the amendment');
+      return;
+    }
+
+    await addAmendment({
+      variables: {
+        id: encounterId,
+        input: {
+          reason: amendmentReason.trim(),
+          content: amendmentContent.trim(),
+        },
+      },
+    });
   };
 
   // Calculate age from DOB
@@ -280,6 +408,12 @@ export default function NoteEditorPage() {
       age--;
     }
     return age;
+  };
+
+  // Format date/time for display
+  const formatDateTime = (isoString: string) => {
+    const date = new Date(isoString);
+    return `${date.toLocaleDateString()} at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   };
 
   // Loading state
@@ -321,6 +455,7 @@ export default function NoteEditorPage() {
   const noteTypeLabel = NOTE_TYPE_LABELS[encounter.noteType as NoteType] || 'Note';
   const isSigned = !!encounter.signedAt;
   const visitDate = new Date(encounter.periodStart);
+  const amendments: Amendment[] = encounter.amendments || [];
 
   return (
     <ProtectedRoute>
@@ -384,13 +519,25 @@ export default function NoteEditorPage() {
                   </Button>
                   <Button
                     size="sm"
-                    onClick={handleSign}
-                    disabled={signing}
+                    onClick={handleSignClick}
+                    disabled={signing || completing}
                   >
                     <FileCheck className="h-4 w-4 mr-1" />
-                    {signing ? 'Signing...' : 'Sign Note'}
+                    {signing || completing ? 'Signing...' : 'Sign Note'}
                   </Button>
                 </>
+              )}
+
+              {/* Add Amendment button for signed notes */}
+              {isSigned && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAmendmentDialog(true)}
+                >
+                  <FilePlus className="h-4 w-4 mr-1" />
+                  Add Amendment
+                </Button>
               )}
             </div>
           </div>
@@ -402,8 +549,7 @@ export default function NoteEditorPage() {
                 <CheckCircle2 className="h-4 w-4" />
                 <span className="text-sm">
                   Signed by {encounter.signer?.firstName} {encounter.signer?.lastName} on{' '}
-                  {new Date(encounter.signedAt).toLocaleDateString()} at{' '}
-                  {new Date(encounter.signedAt).toLocaleTimeString()}
+                  {formatDateTime(encounter.signedAt)}
                 </span>
               </div>
             </Card>
@@ -569,6 +715,46 @@ export default function NoteEditorPage() {
             </div>
           </div>
 
+          {/* Amendments Section (only show if signed and has amendments) */}
+          {isSigned && amendments.length > 0 && (
+            <Card className="p-4">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <FilePlus className="h-5 w-5 text-amber-600" />
+                  <Label className="text-base font-semibold">Amendments</Label>
+                  <Badge variant="secondary">{amendments.length}</Badge>
+                </div>
+                <div className="space-y-3">
+                  {amendments.map((amendment) => (
+                    <Card key={amendment.id} className="p-3 bg-amber-50 border-amber-200">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-sm text-amber-700">
+                            <Clock className="h-3 w-3" />
+                            <span>{formatDateTime(amendment.timestamp)}</span>
+                            <span>•</span>
+                            <span>
+                              {amendment.author
+                                ? `${amendment.author.firstName} ${amendment.author.lastName}`
+                                : 'Unknown'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium text-amber-800">Reason: </span>
+                          <span className="text-amber-700">{amendment.reason}</span>
+                        </div>
+                        <div className="text-sm text-amber-900 whitespace-pre-wrap">
+                          {amendment.content}
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
+
           {/* Billing Section */}
           <Card className="p-4">
             <div className="space-y-3">
@@ -605,6 +791,117 @@ export default function NoteEditorPage() {
             </div>
           </Card>
         </div>
+
+        {/* Sign Confirmation Dialog */}
+        <Dialog open={showSignDialog} onOpenChange={setShowSignDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileCheck className="h-5 w-5" />
+                Sign and Complete Note
+              </DialogTitle>
+              <DialogDescription>
+                Signing this note will finalize the documentation. Once signed, the note can
+                only be modified via amendments.
+              </DialogDescription>
+            </DialogHeader>
+
+            {emptySections.length > 0 && (
+              <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-md">
+                <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-amber-800">
+                    Warning: Empty Sections
+                  </p>
+                  <p className="text-sm text-amber-700 mt-1">
+                    The following sections are empty: <strong>{emptySections.join(', ')}</strong>.
+                    You can still sign the note, but consider completing all sections for a
+                    comprehensive record.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button variant="outline" onClick={() => setShowSignDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmedSign} disabled={signing || completing}>
+                {signing || completing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Signing...
+                  </>
+                ) : (
+                  <>
+                    <FileCheck className="h-4 w-4 mr-2" />
+                    Sign Note
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Add Amendment Dialog */}
+        <Dialog open={showAmendmentDialog} onOpenChange={setShowAmendmentDialog}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FilePlus className="h-5 w-5" />
+                Add Amendment
+              </DialogTitle>
+              <DialogDescription>
+                Amendments are added to the record. The original signed content is preserved
+                as required by HIPAA regulations.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="amendmentReason">Reason for Amendment *</Label>
+                <Input
+                  id="amendmentReason"
+                  value={amendmentReason}
+                  onChange={(e) => setAmendmentReason(e.target.value)}
+                  placeholder="e.g., Correction to patient history, Additional findings..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="amendmentContent">Amendment Content *</Label>
+                <Textarea
+                  id="amendmentContent"
+                  value={amendmentContent}
+                  onChange={(e) => setAmendmentContent(e.target.value)}
+                  placeholder="Enter the correction or additional information..."
+                  className="min-h-[120px]"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button variant="outline" onClick={() => setShowAmendmentDialog(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleAddAmendment}
+                disabled={addingAmendment || !amendmentReason.trim() || !amendmentContent.trim()}
+              >
+                {addingAmendment ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Amendment
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </MainLayout>
     </ProtectedRoute>
   );
