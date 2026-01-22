@@ -601,14 +601,14 @@ export default function PatientDetailPage() {
             <CardContent>
               {/* Open Note Alert */}
               {openEncounter && (
-                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg dark:bg-amber-950 dark:border-amber-800">
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-950 dark:border-blue-800">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <PenLine className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                      <span className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                      <PenLine className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
                         Open note from {formatDate(openEncounter.periodStart)}
                       </span>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300">
                         {NOTE_TYPE_LABELS[openEncounter.noteType] || openEncounter.noteType}
                       </Badge>
                     </div>
@@ -627,12 +627,13 @@ export default function PatientDetailPage() {
                   {sortedEncounters.slice(0, 10).map((encounter: any) => {
                     const isOpen = encounter.status === 'in_progress' || encounter.status === 'needs_documentation';
                     const isSigned = encounter.documentationStatus === 'signed';
+                    const isDraft = !isSigned && !isOpen;
 
                     return (
                       <div
                         key={encounter.id}
                         className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${
-                          isOpen ? 'border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/30' : ''
+                          isOpen ? 'border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30' : ''
                         }`}
                         onClick={() => router.push(`/notes/${encounter.id}`)}
                       >
@@ -641,7 +642,7 @@ export default function PatientDetailPage() {
                           {isSigned ? (
                             <CheckCircle2 className="h-4 w-4 text-green-600" />
                           ) : isOpen ? (
-                            <PenLine className="h-4 w-4 text-amber-600" />
+                            <PenLine className="h-4 w-4 text-blue-600" />
                           ) : (
                             <Clock className="h-4 w-4 text-muted-foreground" />
                           )}
@@ -661,17 +662,20 @@ export default function PatientDetailPage() {
                               )}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
+                              {/* Show signed info only for signed notes */}
                               {isSigned && encounter.signer && (
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-xs text-green-600 dark:text-green-400">
                                   Signed by {encounter.signer.firstName} {encounter.signer.lastName}
                                 </span>
                               )}
-                              {isOpen && (
-                                <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                              {/* Show open status for in-progress notes (mutually exclusive with signed) */}
+                              {isOpen && !isSigned && (
+                                <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300">
                                   {encounter.status === 'in_progress' ? 'In Progress' : 'Needs Documentation'}
-                                </span>
+                                </Badge>
                               )}
-                              {!isSigned && !isOpen && (
+                              {/* Show draft for notes that are neither signed nor open */}
+                              {isDraft && (
                                 <span className="text-xs text-muted-foreground">Draft</span>
                               )}
                             </div>

@@ -272,8 +272,8 @@ export default function DocumentationDashboardPage() {
                         key={encounter.id}
                         className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${
                           isInProgress
-                            ? 'border-blue-300 bg-blue-50/50 dark:border-blue-700 dark:bg-blue-950/30'
-                            : 'border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/30'
+                            ? 'border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30'
+                            : 'border-orange-200 bg-orange-50/30 dark:border-orange-800 dark:bg-orange-950/20'
                         }`}
                         onClick={() => router.push(`/notes/${encounter.id}`)}
                       >
@@ -284,8 +284,8 @@ export default function DocumentationDashboardPage() {
                               <PenLine className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                             </div>
                           ) : (
-                            <div className="p-2 bg-amber-100 rounded-full dark:bg-amber-900">
-                              <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                            <div className="p-2 bg-orange-100 rounded-full dark:bg-orange-900">
+                              <Clock className="h-5 w-5 text-orange-600 dark:text-orange-400" />
                             </div>
                           )}
 
@@ -313,15 +313,15 @@ export default function DocumentationDashboardPage() {
 
                             {/* Time Since */}
                             <div className="mt-1">
-                              <span
-                                className={`text-xs font-medium ${
-                                  isInProgress
-                                    ? 'text-blue-600 dark:text-blue-400'
-                                    : 'text-amber-600 dark:text-amber-400'
-                                }`}
-                              >
-                                {isInProgress ? 'In Progress' : `Needs documentation • ${timeSince}`}
-                              </span>
+                              {isInProgress ? (
+                                <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300">
+                                  In Progress
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-xs border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300">
+                                  Needs documentation • {timeSince}
+                                </Badge>
+                              )}
                             </div>
                           </div>
                         </div>
