@@ -13,30 +13,29 @@ import DataLoader from 'dataloader';
 import { query } from '../database/db';
 
 // Mapping function (snake_case DB → camelCase GraphQL)
-// This should match the mapCase function from resolvers-mvp.ts
+// Must match the Case type in case.types.ts and case.schema.ts
 function mapCase(row: any) {
   if (!row) return null;
   return {
     id: row.id,
     organizationId: row.organization_id,
     patientId: row.patient_id,
-    caseNumber: row.case_number,
-    diagnosis: row.diagnosis,
-    goals: row.goals,
+    caseName: row.case_name || 'Unnamed Case', // Required field with fallback
+    chiefComplaint: row.chief_complaint || undefined,
+    diagnosis: row.diagnosis || undefined,
     status: row.status,
     startDate: row.start_date?.toISOString?.() || row.start_date,
     endDate: row.end_date?.toISOString?.() || row.end_date,
-    assignedClinicianId: row.assigned_clinician_id,
-    insuranceProvider: row.insurance_provider,
-    insurancePolicy: row.insurance_policy,
-    insuranceAuthCode: row.insurance_auth_code,
-    insuranceAuthExpiry: row.insurance_auth_expiry?.toISOString?.() || row.insurance_auth_expiry,
-    insuranceVisitsAuthorized: row.insurance_visits_authorized,
-    insuranceVisitsUsed: row.insurance_visits_used,
+    primaryCoverageId: row.primary_coverage_id || undefined,
+    authorizationNumber: row.authorization_number || undefined,
+    authorizedVisits: row.authorized_visits || undefined,
+    visitsUsed: row.visits_used,
+    authorizationExpiryDate: row.authorization_expiry_date?.toISOString?.() || row.authorization_expiry_date,
+    treatmentGoals: row.treatment_goals || undefined,
     createdAt: row.created_at?.toISOString?.() || row.created_at,
     updatedAt: row.updated_at?.toISOString?.() || row.updated_at,
     createdBy: row.created_by,
-    updatedBy: row.updated_by,
+    updatedBy: row.updated_by || undefined,
   };
 }
 
