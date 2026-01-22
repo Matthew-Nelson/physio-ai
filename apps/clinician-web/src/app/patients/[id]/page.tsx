@@ -62,10 +62,16 @@ export default function PatientDetailPage() {
   });
 
   // Fetch encounters/visit notes for this patient
-  const { data: encountersData } = useQuery(GET_ENCOUNTERS_BY_PATIENT, {
+  const { data: encountersData, error: encountersError } = useQuery(GET_ENCOUNTERS_BY_PATIENT, {
     variables: { patientId },
     skip: !patientId,
+    fetchPolicy: 'network-only', // Always fetch fresh data
   });
+
+  // Log any errors fetching encounters (for debugging)
+  if (encountersError) {
+    console.error('Failed to fetch encounters:', encountersError.message);
+  }
 
   // Note type labels for display
   const NOTE_TYPE_LABELS: Record<string, string> = {
