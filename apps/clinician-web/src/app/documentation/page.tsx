@@ -272,27 +272,27 @@ export default function DocumentationDashboardPage() {
                         key={encounter.id}
                         className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors ${
                           isInProgress
-                            ? 'border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30'
-                            : 'border-orange-200 bg-orange-50/30 dark:border-orange-800 dark:bg-orange-950/20'
+                            ? 'border-sky-300 bg-sky-50'
+                            : 'border-amber-300 bg-amber-50'
                         }`}
                         onClick={() => router.push(`/notes/${encounter.id}`)}
                       >
                         <div className="flex items-center gap-4">
                           {/* Status Icon */}
                           {isInProgress ? (
-                            <div className="p-2 bg-blue-100 rounded-full dark:bg-blue-900">
-                              <PenLine className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                            <div className="p-2 bg-sky-200 rounded-full">
+                              <PenLine className="h-5 w-5 text-sky-700" />
                             </div>
                           ) : (
-                            <div className="p-2 bg-orange-100 rounded-full dark:bg-orange-900">
-                              <Clock className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                            <div className="p-2 bg-amber-200 rounded-full">
+                              <Clock className="h-5 w-5 text-amber-700" />
                             </div>
                           )}
 
                           <div>
                             {/* Patient Name and Note Type */}
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold">
+                              <span className="font-semibold text-gray-900">
                                 {encounter.patient.firstName} {encounter.patient.lastName}
                               </span>
                               <Badge variant="secondary" className="text-xs">
@@ -301,7 +301,7 @@ export default function DocumentationDashboardPage() {
                             </div>
 
                             {/* Date and Status */}
-                            <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-3 mt-1 text-sm text-gray-600">
                               <span className="flex items-center gap-1">
                                 <Calendar className="h-3 w-3" />
                                 {formatDate(encounter.periodStart)} at {formatTime(encounter.periodStart)}
@@ -314,11 +314,11 @@ export default function DocumentationDashboardPage() {
                             {/* Time Since */}
                             <div className="mt-1">
                               {isInProgress ? (
-                                <Badge variant="outline" className="text-xs border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300">
+                                <Badge className="text-xs bg-sky-200 text-sky-800 hover:bg-sky-200">
                                   In Progress
                                 </Badge>
                               ) : (
-                                <Badge variant="outline" className="text-xs border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300">
+                                <Badge className="text-xs bg-amber-200 text-amber-800 hover:bg-amber-200">
                                   Needs documentation • {timeSince}
                                 </Badge>
                               )}
