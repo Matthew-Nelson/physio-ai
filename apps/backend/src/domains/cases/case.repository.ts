@@ -20,7 +20,7 @@ export class CaseRepository extends BaseRepository<Case, DbCase> {
       id: row.id,
       organizationId: row.organization_id,
       patientId: row.patient_id,
-      caseName: row.case_name,
+      caseName: row.case_name || 'Unnamed Case', // Fallback for legacy data with null caseName
       chiefComplaint: row.chief_complaint || undefined,
       diagnosis: row.diagnosis || undefined,
       status: row.status as CaseStatus,
