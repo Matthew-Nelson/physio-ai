@@ -40,7 +40,7 @@ physio-ai/
 │   ├── types/            # Shared TypeScript types
 │   ├── utils/            # Utility functions + Zod validation
 │   ├── auth/             # Authentication & RBAC
-│   ├── ui/               # 28 shared React components (shadcn/ui)
+│   ├── ui/               # 30 shared React components (shadcn/ui)
 │   ├── sample-lib/       # Sample library
 │   └── ml/               # Machine learning utilities
 └── documentation/        # Project documentation
@@ -125,7 +125,7 @@ Each app and library is a separate npm workspace:
 - **@physio-ai/types** - Shared TypeScript types
 - **@physio-ai/utils** - Utility functions + Zod validation schemas
 - **@physio-ai/auth** - Authentication & RBAC
-- **@physio-ai/ui** - 28 shared React components (shadcn/ui based)
+- **@physio-ai/ui** - 30 shared React components (shadcn/ui based)
 - **@physio-ai/ml** - ML/AI utilities
 - **@physio-ai/sample-lib** - Sample shared library
 
