@@ -13,7 +13,7 @@ real-time biomechanical analysis. TypeScript monorepo using npm workspaces.
 
 - **AI-Powered SOAP Notes** - Google Gemini integration for automated clinical documentation with full patient context awareness
 - **Range of Motion Analysis** - Real-time pose detection using MediaPipe at 30 FPS with client-side AES-256-GCM encryption
-- **USCDI v3 Compliant** - 46 FHIR-aligned database tables achieving 100% USCDI v3 healthcare interoperability compliance
+- **USCDI v3 Aligned** - 47-table schema modeled on FHIR resources and USCDI v3 data classes
 - **Multi-Tenant Architecture** - Organization-based isolation with role-based access control and comprehensive PHI audit logging
 - **Domain-Driven Design** - 17 modular clinical domains following FHIR resource patterns
 
