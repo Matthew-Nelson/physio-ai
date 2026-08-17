@@ -1,6 +1,13 @@
 # Physio AI Platform
 
-A HIPAA-compliant healthcare platform for physical therapy and rehabilitation, featuring AI-powered clinical documentation and real-time biomechanical analysis. Built as a TypeScript monorepo using npm workspaces.
+A healthcare platform for physical therapy and rehabilitation, built to HIPAA
+technical-safeguard requirements, featuring AI-powered clinical documentation and
+real-time biomechanical analysis. TypeScript monorepo using npm workspaces.
+
+> **Not for clinical use.** This is a personal engineering project. It has not been
+> deployed, assessed for HIPAA compliance by a third party, or cleared for use with
+> real protected health information. All data in this repository — seeds, fixtures,
+> and tests — is synthetic. Do not use it to document real patient care.
 
 ## Key Features
 
@@ -234,4 +241,8 @@ npm install
 
 ## 📄 License
 
-MIT
+MIT — see [LICENSE](./LICENSE).
+
+The MIT license permits reuse, but note the disclaimer at the top of this file:
+the software is provided as-is, with no warranty, and it is not fit for clinical
+use as written.
