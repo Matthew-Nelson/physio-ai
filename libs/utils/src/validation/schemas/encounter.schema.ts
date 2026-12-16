@@ -45,11 +45,8 @@ export const EncounterTypeEnum = z.enum([
   're-evaluation',
 ]);
 
-/**
- * Schema for createEncounter mutation
- * Validates encounter creation with SOAP notes and timing
- */
-export const CreateEncounterSchema = z.object({
+// Kept separate from CreateEncounterSchema because zod refuses .partial() on a schema that has refinements.
+const EncounterFields = z.object({
   patientId: uuid,
   encounterClass: EncounterClassEnum,
   encounterType: z.string().max(100).optional(),
@@ -73,27 +70,32 @@ export const CreateEncounterSchema = z.object({
 
   // Documentation workflow
   documentationStatus: DocumentationStatusEnum.optional(),
-})
-  .refine(
-    (data) => {
-      if (data.periodEnd) {
-        const start = new Date(data.periodStart);
-        const end = new Date(data.periodEnd);
-        return end > start;
-      }
-      return true;
-    },
-    {
-      message: 'Encounter end time must be after start time',
-      path: ['periodEnd'],
+});
+
+/**
+ * Schema for createEncounter mutation
+ * Validates encounter creation with SOAP notes and timing
+ */
+export const CreateEncounterSchema = EncounterFields.refine(
+  (data) => {
+    if (data.periodEnd) {
+      const start = new Date(data.periodStart);
+      const end = new Date(data.periodEnd);
+      return end > start;
     }
-  );
+    return true;
+  },
+  {
+    message: 'Encounter end time must be after start time',
+    path: ['periodEnd'],
+  }
+);
 
 /**
  * Schema for updateEncounter mutation
  * Validates partial encounter updates
  */
-export const UpdateEncounterSchema = CreateEncounterSchema.partial();
+export const UpdateEncounterSchema = EncounterFields.partial();
 
 /**
  * Schema for completing an encounter (finishing SOAP note)

@@ -27,46 +27,47 @@ export const ResistanceUnitEnum = z.enum(['lbs', 'kg', 'band-color', 'body-weigh
  */
 export const PrescriptionStatusEnum = z.enum(['ACTIVE', 'COMPLETED', 'DISCONTINUED', 'ON_HOLD']);
 
+// Kept separate from CreateExercisePrescriptionSchema because zod refuses .partial() on a schema that has refinements.
+const ExercisePrescriptionFields = z.object({
+  patientId: uuid,
+  caseId: uuid.optional(),
+  encounterId: uuid.optional(),
+  prescriptionName: nonEmptyString('Prescription name', 255),
+  description: z.string().max(2000).optional(),
+  startDate: date,
+  endDate: date.optional(),
+  frequency: z.string().max(100).optional(),
+  durationWeeks: z.number().int().min(1).max(52).optional(),
+  frequencyPerWeek: z.number().int().min(1).max(21).optional(),
+  generalInstructions: z.string().max(5000).optional(),
+  notes: z.string().max(5000).optional(),
+  totalSessionsTarget: z.number().int().min(1).optional(),
+});
+
 /**
  * Schema for createExercisePrescription mutation
  * Aligned with GraphQL CreateExercisePrescriptionInput
  * Validates prescription creation with date range validation
  */
-export const CreateExercisePrescriptionSchema = z
-  .object({
-    patientId: uuid,
-    caseId: uuid.optional(),
-    encounterId: uuid.optional(),
-    prescriptionName: nonEmptyString('Prescription name', 255),
-    description: z.string().max(2000).optional(),
-    startDate: date,
-    endDate: date.optional(),
-    frequency: z.string().max(100).optional(),
-    durationWeeks: z.number().int().min(1).max(52).optional(),
-    frequencyPerWeek: z.number().int().min(1).max(21).optional(),
-    generalInstructions: z.string().max(5000).optional(),
-    notes: z.string().max(5000).optional(),
-    totalSessionsTarget: z.number().int().min(1).optional(),
-  })
-  .refine(
-    (data: { startDate: string; endDate?: string }) => {
-      if (data.endDate) {
-        return new Date(data.endDate) >= new Date(data.startDate);
-      }
-      return true;
-    },
-    {
-      message: 'End date must be on or after start date',
-      path: ['endDate'],
+export const CreateExercisePrescriptionSchema = ExercisePrescriptionFields.refine(
+  (data: { startDate: string; endDate?: string }) => {
+    if (data.endDate) {
+      return new Date(data.endDate) >= new Date(data.startDate);
     }
-  );
+    return true;
+  },
+  {
+    message: 'End date must be on or after start date',
+    path: ['endDate'],
+  }
+);
 
 /**
  * Schema for updateExercisePrescription mutation
  * Aligned with GraphQL UpdateExercisePrescriptionInput
  * Validates partial updates with status enum
  */
-export const UpdateExercisePrescriptionSchema = CreateExercisePrescriptionSchema.partial()
+export const UpdateExercisePrescriptionSchema = ExercisePrescriptionFields.partial()
   .omit({ patientId: true })
   .extend({
     status: PrescriptionStatusEnum.optional(),
